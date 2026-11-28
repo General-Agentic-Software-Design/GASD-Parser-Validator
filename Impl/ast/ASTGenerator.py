@@ -174,6 +174,9 @@ class ASTGenerator(GASDParserVisitor):
         alias = ctx.soft_id().getText() if ctx.soft_id() else None
         return Directive(directiveType="IMPORT", values=[val], alias=alias, **self._get_loc(ctx))
 
+    def visitEntrypoint_stmt(self, ctx: GASDParser.Entrypoint_stmtContext):
+        return Directive(directiveType="ENTRYPOINT", values=[ctx.soft_id().getText()], **self._get_loc(ctx))
+
     def visitDecision_blk(self, ctx: GASDParser.Decision_blkContext):
         loc = self._get_loc(ctx)
         sl = ctx.STRING_LITERAL()

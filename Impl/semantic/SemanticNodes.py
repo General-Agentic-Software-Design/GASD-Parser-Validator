@@ -462,6 +462,15 @@ class SystemMetadata:
         return d
 
 
+class ResolvedEntrypoint:
+    def __init__(self, document_path: str, flow_name: str):
+        self.document_path = document_path
+        self.flow_name = flow_name
+
+    def to_dict(self):
+        return {"document_path": self.document_path, "flow_name": self.flow_name}
+
+
 class ProjectFileNode(SemanticNodeBase):
     def __init__(self, file_path: str, namespace: str, imports: List[Dict[str, str]], syntactic_root: Any):
         super().__init__("ProjectFileNode", SourceRange(file_path, 0, 0, 0, 0))
@@ -470,6 +479,7 @@ class ProjectFileNode(SemanticNodeBase):
         self.namespace = namespace
         self.imports = imports # List of {"path": str, "alias": str}
         self.syntacticRoot = syntactic_root
+        self.entrypoint: Optional[ResolvedEntrypoint] = None
 
 
     def to_dict(self):
@@ -479,6 +489,8 @@ class ProjectFileNode(SemanticNodeBase):
             "namespace": self.namespace,
             "imports": self.imports
         })
+        if self.entrypoint is not None:
+            d["entrypoint"] = self.entrypoint.to_dict()
         return d
 
 
@@ -641,6 +653,7 @@ class SemanticSystem(SemanticNodeBase):
         self.models = models or []
         self.assumptions = assumptions or []
         self.postconditions = postconditions or []
+        self.entrypoint: Optional[ResolvedEntrypoint] = None
 
     def to_dict(self):
         d = super().to_dict()
@@ -653,4 +666,6 @@ class SemanticSystem(SemanticNodeBase):
             "models": [m.to_dict() for m in self.models],
             "assumptions": [a.to_dict() for a in self.assumptions]
         })
+        if self.entrypoint is not None:
+            d["entrypoint"] = self.entrypoint.to_dict()
         return d

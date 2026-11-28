@@ -89,6 +89,15 @@ class GASDParserListener(ParseTreeListener):
         pass
 
 
+    # Enter a parse tree produced by GASDParser#entrypoint_stmt.
+    def enterEntrypoint_stmt(self, ctx:GASDParser.Entrypoint_stmtContext):
+        pass
+
+    # Exit a parse tree produced by GASDParser#entrypoint_stmt.
+    def exitEntrypoint_stmt(self, ctx:GASDParser.Entrypoint_stmtContext):
+        pass
+
+
     # Enter a parse tree produced by GASDParser#decision_blk.
     def enterDecision_blk(self, ctx:GASDParser.Decision_blkContext):
         pass

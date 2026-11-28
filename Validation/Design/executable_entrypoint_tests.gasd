@@ -1,0 +1,16 @@
+VERSION 1.2
+CONTEXT: "GEP-8 parser design validation"
+TARGET: "Python3"
+TRACE: "GEP-8", "AT-GEP8-001", "AT-GEP8-003", "NT-GEP8-001"
+
+FLOW check_entrypoint_export():
+    1. ACHIEVE "Export a document with a startup directive using syntax-only and executable semantic modes":
+        POSTCONDITION: "The syntax AST retains the single-value directive and its line and column. The validated AST contains the same flow name and its declaring path in both the per-file and executable selections."
+    2. ACHIEVE "Check source reconciliation, exact-byte digest, and the content fingerprint":
+        POSTCONDITION: "The entrypoint inventory record points to the per-file selection and reports the authored location. Invalid documents never publish an AST. Choosing a different flow changes the content fingerprint."
+    3. ACHIEVE "Compare stdout and file output for the same executable":
+        POSTCONDITION: "Both contain the same selection and inventory. The reported digest matches the exact bytes at each destination."
+
+FLOW check_executable_validation_api():
+    1. ACHIEVE "Select executable validation directly through the semantic API for two documents with independent local declarations":
+        POSTCONDITION: "Executable validation reports both declarations. Ordinary semantic validation of the same documents permits their independent selections."

@@ -20,12 +20,13 @@ from .semantic.ASTProvenance import (
     report_fingerprints,
 )
 from .semantic.CPCInventory import CPCInventory, CPCReconciliationError
+from .semantic.EntrypointResolver import EntrypointValidationError, resolve_entrypoints
 from .semantic.SemanticASTExporter import SemanticASTExporter
 from .semantic.VersionResolver import VersionResolver
 try:
     from . import __version__, __build_time__
 except ImportError:
-    __version__ = "2.1.14"
+    __version__ = "2.2.0"
     __build_time__ = "DEVELOPMENT-BUILD"
 
 
@@ -51,6 +52,15 @@ def _write_ast_file(destination, payload):
             os.unlink(temporary)
 
 
+def _report_entrypoint_errors(reporters, failure):
+    for diagnostic in failure.diagnostics:
+        location = diagnostic.location
+        reporters[location.file].add_semantic_error(ValidationSemanticError(
+            code=diagnostic.code, severity=diagnostic.level.value, message=diagnostic.message,
+            line=location.startLine, column=location.startCol, sourceFile=location.file,
+        ))
+
+
 def main():
     # === Phase 1: Setup and Versioning ===
     parser = argparse.ArgumentParser(prog="gasd_parser", description="GASD-Parser: Validation for Agentic Software Design.")
@@ -58,6 +68,7 @@ def main():
     parser.add_argument("--json", action="store_true", help="Write AST JSON to stdout unless --ast-output is set, and report as JSON on stderr.")
     parser.add_argument("--ast-sem", action="store_true", default=True, help="Full semantic AST validation (Default).")
     parser.add_argument("--ast-combine", action="store_true", help="Combine multiple files into a single SemanticSystem.")
+    parser.add_argument("--executable", action="store_true", help="Validate all inputs and their imports as one executable.")
     parser.add_argument("--ast-output", help="Write AST JSON exclusively to this file.")
     parser.add_argument("--gasd-ver", help="Force specific GASD version (1.1 or 1.2).")
     parser.add_argument("--no-validate", action="store_true", help="Parse syntax only and produce a syntactic AST if requested.")
@@ -69,6 +80,8 @@ def main():
         sys.exit(1)
 
     args = parser.parse_args()
+    if args.executable and args.no_validate:
+        parser.error("--executable requires semantic validation and cannot be used with --no-validate")
     has_ast_output = args.ast_output is not None
     export_requested = args.json or has_ast_output or args.ast_combine
     semantic_validation_requested = args.ast_sem and not args.no_validate
@@ -113,6 +126,7 @@ def main():
     exporter = SemanticASTExporter(source_paths)
     cwd = os.getcwd()
     reporters = {}
+    parsed_asts = {}
     valid_asts = []
     collected_asts = []
     processed_files = set()
@@ -164,6 +178,8 @@ def main():
         # AST Generation
         generator = ASTGenerator(source_file=file_path, cpc=semantic_validation_requested)
         ast = generator.visit(tree)
+        if semantic_validation_requested:
+            parsed_asts[file_path] = ast
 
         # Semantic Validation (syntactic/local)
         if not args.no_validate:
@@ -182,6 +198,9 @@ def main():
                     path=file_path, operation="READ",
                 ))
 
+        if semantic_sources is not None and (args.executable or not reporter.has_errors()):
+            queue.extend(path for path in semantic_sources.discover(ast) if path not in processed_files)
+
         if not reporter.has_errors():
             valid_asts.append((file_path, ast))
             if args.ast_sem:
@@ -189,7 +208,6 @@ def main():
             
             # Recursive Discovery of Imports
             if semantic_sources is not None:
-                queue.extend(path for path in semantic_sources.discover(ast) if path not in processed_files)
                 continue
             for d in ast.directives:
                 if d.directiveType == "IMPORT" and d.values:
@@ -201,13 +219,25 @@ def main():
     
     target_files = sorted(processed_files)
     if semantic_sources is not None:
-        semantic_sources.resolve(valid_asts, reporters, require_captured=semantic_export_requested)
+        semantic_sources.resolve(
+            valid_asts, reporters, require_captured=semantic_export_requested or args.executable,
+        )
+
+    entrypoint_failure = False
+    if semantic_validation_requested and len(parsed_asts) != len(valid_asts):
+        # Local validation can exclude a parsed file (for example, one with an
+        # ambiguous FLOW name). Its authored declarations still count.
+        try:
+            resolve_entrypoints(parsed_asts, executable=args.executable)
+        except EntrypointValidationError as exc:
+            _report_entrypoint_errors(reporters, exc)
+            entrypoint_failure = True
 
     # === Phase 4: Semantic AST Generation (Cross-File) ===
     semantic_system = None
     sem_pipeline = None
     inventory = None
-    if semantic_validation_requested and valid_asts:
+    if semantic_validation_requested and valid_asts and not entrypoint_failure:
         from .semantic.SemanticPipeline import SemanticPipeline
         from .semantic.SymbolTable import SemanticError
 
@@ -216,13 +246,13 @@ def main():
         # Capture expected occurrences before semantic conversion mutates the model.
         if semantic_export_requested and not any(reporter.has_errors() for reporter in reporters.values()):
             try:
-                inventory = CPCInventory(asts, source_paths, source_digests)
+                inventory = CPCInventory(asts, source_paths, source_digests, executable=args.executable)
             except CPCReconciliationError as exc:
                 inventory_error = exc
 
         sem_pipeline = SemanticPipeline(validate_built_in_types=True, cpc=True)
         try:
-            semantic_system = sem_pipeline.run(asts, global_version=args.gasd_ver)
+            semantic_system = sem_pipeline.run(asts, global_version=args.gasd_ver, executable=args.executable)
             sem_rep = sem_pipeline.get_reporter()
             for sem_err in sem_rep.errors:
                 file_key = sem_err.location.file if sem_err.location and sem_err.location.file else "unknown"
@@ -240,6 +270,8 @@ def main():
                         endLine=sem_err.location.endLine, endColumn=sem_err.location.endCol,
                         sourceFile=file_key
                     ))
+        except EntrypointValidationError as exc:
+            _report_entrypoint_errors(reporters, exc)
         except SemanticError as exc:
             location = exc.location
             key = location.file if location and location.file in reporters else next(iter(reporters))

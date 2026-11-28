@@ -46,6 +46,15 @@ class ParseTreeAPI:
         parser.addErrorListener(error_listener)
         
         tree = parser.gasd_file()
+        if not self.reporter.has_errors():
+            has_context = has_target = False
+            for section in tree.section():
+                has_context |= section.context_dir() is not None
+                has_target |= section.target_dir() is not None
+                if section.entrypoint_stmt() and not (has_context and has_target):
+                    parser.notifyErrorListeners(
+                        "ENTRYPOINT must follow CONTEXT and TARGET", section.start
+                    )
         
         return tree, self.reporter
 
