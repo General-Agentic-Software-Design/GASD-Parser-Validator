@@ -64,7 +64,7 @@ class SemanticASTExporter:
 
     def relativize_dict(self, obj: Any, cwd: str) -> Any:
         """Recursively walks the object and relativizes path fields, keys, and values."""
-        path_keys = {"sourceFile", "path", "filePath"}
+        path_keys = {"sourceFile", "path", "filePath", "document_path"}
         if isinstance(obj, dict):
             new_obj = {}
             for k, v in obj.items():

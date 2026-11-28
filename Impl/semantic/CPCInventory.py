@@ -95,12 +95,14 @@ def _difference(expected, actual, field="value"):
 class CPCInventory:
     """Immutable expectations taken from syntax before semantic conversion."""
 
-    def __init__(self, sources, paths, digests):
+    def __init__(self, sources, paths, digests, *, executable=False):
         self.paths = dict(paths)
         self.sources = [{"path": path, "sha512": digest} for path, digest in sorted(digests.items())]
         self.syntax = {source.sourceFile: source for source in sources}
         self.namespaces = {source.sourceFile: _namespace(source) for source in sources}
         self.occurrences = []
+        self.entrypoints = {}
+        self.executable = executable
         self.annotations = AnnotationResolver()
         self.root_counts = dict.fromkeys(
             ("annotations", "contracts", "models", "assumptions", "globalConstraints", "postconditions", "matches"), 0,
@@ -306,10 +308,17 @@ class CPCInventory:
         self.root_counts["annotations"] += len(
             self._include_annotations(source, ScopeEnum.GLOBAL, namespace, (), offset=offset)
         )
-        other_directives = [directive for directive in source.directives if directive.directiveType != "IMPORT"]
+        other_directives = [
+            directive for directive in source.directives if directive.directiveType not in ("IMPORT", "ENTRYPOINT")
+        ]
         for index, directive in enumerate(other_directives):
             self._add(directive, directive.directiveType.lower(), namespace, file_address + ("directives", index),
                       {"directive": directive.directiveType, "values": directive.values})
+        for directive in source.directives:
+            if directive.directiveType == "ENTRYPOINT":
+                self._add(directive, "entrypoint", namespace, file_address + ("entrypoint",),
+                          {"document_path": path, "flow_name": directive.values[0]}, map_location=False)
+                self.entrypoints[path] = self.occurrences[-1]
         imports = [directive for directive in source.directives if directive.directiveType == "IMPORT"]
         for index, (directive, resolved) in enumerate(zip(imports, source.cpc_imports)):
             self._add(directive, "import", namespace, file_address + ("imports", index),
@@ -440,6 +449,16 @@ class CPCInventory:
     def reconcile(self, artifact):
         if artifact.get("provenance", {}).get("sources") != self.sources:
             raise CPCReconciliationError(self.first, "source file inventory changed")
+        files = (artifact.get("compilationUnit") or {}).get("fileNodes", {})
+        actual_entrypoints = {path for path, document in files.items() if "entrypoint" in document}
+        if actual_entrypoints - set(self.entrypoints):
+            raise CPCReconciliationError(self.first, "unexpected document ENTRYPOINT")
+        selection = next(iter(self.entrypoints.values()), None) if self.executable else None
+        if selection is not None:
+            if _difference(selection.fields, artifact.get("entrypoint", _MISSING)):
+                raise CPCReconciliationError(selection, "executable ENTRYPOINT differs from the source")
+        elif "entrypoint" in artifact:
+            raise CPCReconciliationError(self.first, "unexpected executable ENTRYPOINT")
         for occurrence in self.occurrences:
             value = artifact
             try:

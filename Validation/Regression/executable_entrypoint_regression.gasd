@@ -1,0 +1,10 @@
+VERSION 1.2
+CONTEXT: "GEP-8 backward compatibility validation"
+TARGET: "Python3"
+TRACE: "GEP-8", "RT-GEP8-001"
+
+FLOW check_legacy_inputs():
+    1. ACHIEVE "Validate combined library designs with zero declarations or independent declarations in distinct files":
+        POSTCONDITION: "Ordinary semantic validation succeeds and the executable root selection is absent. Documents with no directive retain their existing export shape."
+    2. ACHIEVE "Use ENTRYPOINT as an ordinary identifier in both GASD 1.1 and GASD 1.2":
+        POSTCONDITION: "Existing identifier positions still accept the spelling, including a flow name and an expression that calls it. A GASD 1.2 directive can select a FLOW whose name is ENTRYPOINT."

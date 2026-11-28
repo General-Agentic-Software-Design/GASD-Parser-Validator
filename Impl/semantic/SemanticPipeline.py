@@ -22,6 +22,7 @@ from .DecisionResolver import DecisionResolver
 from .NamespaceResolver import NamespaceResolver
 from .ImportResolver import ImportResolver
 from .DirectiveResolver import DirectiveResolver
+from .EntrypointResolver import EntrypointValidationError, resolve_entrypoints
 from .ResourceResolver import ResourceResolver
 from .HumanInLoopResolver import HumanInLoopResolver
 from .SemanticHasher import SemanticHasher
@@ -313,8 +314,9 @@ class SemanticPipeline:
             
         return True
 
-    def run(self, ast: Union[GASDFile, List[GASDFile]], global_version: Optional[str] = None) -> SemanticSystem:
-        """§13. Execute the full semantic pipeline and return the enriched system AST"""
+    def run(self, ast: Union[GASDFile, List[GASDFile]], global_version: Optional[str] = None,
+            *, executable: bool = False) -> SemanticSystem:
+        """Validate the supplied ASTs. Executable validation requires the complete import set."""
         if self.reporter is None:
             self.reporter = SemanticErrorReporter()
         self.reporter.reset()
@@ -327,10 +329,14 @@ class SemanticPipeline:
         file_nodes = {}
         unknown_counter = 0
         for ast in asts:
-            if self.cpc and ast.sourceFile == "stdin":
+            if (self.cpc or executable) and ast.sourceFile == "stdin":
                 fpath = "stdin"
             elif ast.sourceFile and ast.sourceFile != "unknown":
                 fpath = os.path.abspath(ast.sourceFile)
+                if executable and ast.sourceFile != "<string>":
+                    fpath = os.path.realpath(fpath)
+                    if fpath in file_nodes:
+                        continue
             else:
                 fpath = f"unknown_{unknown_counter}"
                 unknown_counter += 1
@@ -348,6 +354,8 @@ class SemanticPipeline:
                     if val_clean.endswith(".gasd") and fpath and not fpath.startswith("unknown"):
                         # Resolve relative path to absolute
                         abs_import = os.path.abspath(os.path.join(os.path.dirname(fpath), val_clean))
+                        if executable:
+                            abs_import = os.path.realpath(abs_import)
                         imports.append({"path": abs_import, "alias": d.alias})
                     else:
                         imports.append({"path": val_clean, "alias": d.alias})
@@ -358,11 +366,33 @@ class SemanticPipeline:
                 file_nodes[fpath].cpc_fields = {"directives": [
                     {"directive": directive.directiveType, "values": directive.values,
                      "sourceMap": self._get_range(directive, fpath).to_dict()}
-                    for directive in ast.directives if directive.directiveType != "IMPORT"
+                    for directive in ast.directives if directive.directiveType not in ("IMPORT", "ENTRYPOINT")
                 ]}
 
+        try:
+            entrypoints = resolve_entrypoints(
+                {path: node.syntacticRoot for path, node in file_nodes.items()}, executable=executable,
+            )
+        except EntrypointValidationError as exc:
+            for diagnostic in exc.diagnostics:
+                self.reporter.report(diagnostic)
+            raise
+        for path, selection in entrypoints.items():
+            file_nodes[path].entrypoint = selection
+
+        if executable and not self.cpc:
+            namespaces = {node.namespace for node in file_nodes.values()}
+            for node in file_nodes.values():
+                for dependency in node.imports:
+                    path = dependency["path"]
+                    if path not in file_nodes and path.lower() not in namespaces:
+                        raise SemanticError(
+                            f"Executable import {path!r} must be supplied as a resolved source AST",
+                            location=node.sourceMap,
+                        )
         
         comp_unit = CompilationUnit(file_nodes, sorted(file_nodes.keys()))
+        asts = [node.syntacticRoot for node in file_nodes.values()]
         
         # AC-X-SEMAST-002-03: Topological Sort
         dep_graph = self.namespace_resolver.build_dependency_graph(comp_unit)
@@ -717,6 +747,8 @@ class SemanticPipeline:
             postconditions=system_postconditions
         )
         system.annotations = system_annotations
+        if executable:
+            system.entrypoint = next(iter(entrypoints.values()), None)
         if self.cpc:
             system.cpc_fields = {
                 "postconditions": [

@@ -1,0 +1,22 @@
+VERSION 1.2
+CONTEXT: "GEP-8 entry-point rejection validation"
+TARGET: "Python3"
+TRACE: "GEP-8", "NT-GEP8-001", "NT-GEP8-004", "NT-GEP8-005", "NT-GEP8-006"
+
+FLOW reject_invalid_document_directive():
+    1. ACHIEVE "Parse quoted and qualified values, misplaced directives, and nested directives":
+        POSTCONDITION: "Only one unquoted FLOW identifier at the top level after CONTEXT and TARGET is valid."
+    2. ACHIEVE "Validate duplicate directives, earlier or omitted VERSION, and missing, case-mismatched, ambiguous, or imported-only flow names":
+        POSTCONDITION: "Document semantics reject each design and identify the affected directives. The existing FLOW validation still reports invalid flow types or statements."
+
+FLOW reject_conflicting_executable_directives():
+    1. ACHIEVE "Select executable validation for files with shared, distinct, or omitted namespaces and matching or different identifiers":
+        POSTCONDITION: "Report a duplicate-entry-point error at each declaration, including declarations in transitive imports. Also report all locations when a file repeats its declaration and a second file has a declaration."
+    2. ACHIEVE "Request an AST output path for an invalid executable design and combine executable mode with syntax-only mode in a separate invocation":
+        POSTCONDITION: "A semantic validation failure cannot publish or replace an AST. The CLI rejects the incompatible flags."
+
+FLOW reject_unsupported_generation():
+    1. ACHIEVE "Ask the downstream generator to emit a standalone executable for a target that cannot produce one":
+        POSTCONDITION: "Generation fails with the target and the standalone requirement."
+    2. ACHIEVE "Ask the downstream generator to implement a valid flow requiring unsupported types, statements, input bindings, or result adaptations":
+        POSTCONDITION: "Generation fails with the target and the unsupported requirement. Target capabilities do not derail the parser's ordinary flow validation."

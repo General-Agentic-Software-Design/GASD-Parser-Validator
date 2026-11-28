@@ -2,7 +2,7 @@
 
 The official, canonical parser and validator for the **General Agentic Software Design (GASD)** specification language (Version **1.2**).
 
-Version **2.1.14** accepts GASD `VERSION 1.2`, `1.2.0`, and `1.2.1` headers and applies GASD 1.2 validation rules to each. AST exports preserve the declared version, and the CLI prints each syntax diagnostic once. [Release notes](Build/ver-2.1/RELEASE_NOTES_2.1.14.md)
+Version **2.2.0** supports the optional GASD 1.2 `ENTRYPOINT` directive and validates startup selection across an executable's inputs and transitive imports. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.0.md)
 
 ## Project Structure
 
@@ -41,7 +41,7 @@ By enforcing strict, language-level compliance through standard compiler design,
 The easiest way to use the parser is to install it as a standalone tool:
 
 ```bash
-python3 -m pip install Build/Installation/dist/gasd_parser-2.1.14-py3-none-any.whl
+python3 -m pip install Build/Installation/dist/gasd_parser-2.2.0-py3-none-any.whl
 ```
 
 To uninstall the standalone CLI:
@@ -96,6 +96,16 @@ gasd_parser spec1.gasd spec2.gasd --ast-combine --ast-output combined.json
 ```
 
 `--json` selects a JSON validation report on stderr and sends the AST to stdout unless `--ast-output` selects a file. File export without `--json` prints a human-readable report on stderr. Validated exports have a top-level `SemanticSystem`. Separate invocations can have different generated node IDs and validation timestamps.
+
+### Validate an executable
+
+In a GASD 1.2 document, add `ENTRYPOINT: greet` after `CONTEXT` and `TARGET` to select the top-level `FLOW greet` in that file. Use `--executable` to check that the combined design contains at most one declaration, including across transitive imports and namespaces. [Hello World example](Specs/examples/gasd-1.2/hello_world_entrypoint.gasd)
+
+```bash
+gasd_parser --executable --ast-combine --ast-output executable.json app.gasd helpers.gasd
+```
+
+With a declaration, the validated executable AST includes a root `entrypoint` with `document_path` and `flow_name`. The declaring record in `compilationUnit.fileNodes` has the same selection, and the source inventory records the directive's location. Downstream generators can use the declaring file's target and the resolved flow to emit startup code.
 
 ### AST provenance
 

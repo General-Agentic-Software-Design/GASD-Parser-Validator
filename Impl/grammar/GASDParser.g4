@@ -18,6 +18,7 @@ section
     | trace_dir
     | namespace_stmt
     | import_stmt
+    | entrypoint_stmt
     | decision_blk
     | type_def
     | component_def
@@ -52,6 +53,7 @@ target_dir      : TARGET_KW COLON value_list NEWLINE ;
 trace_dir       : TRACE_KW COLON value_list NEWLINE ;
 namespace_stmt  : NAMESPACE_KW COLON STRING_LITERAL NEWLINE ;
 import_stmt     : IMPORT_KW STRING_LITERAL (AS_KW soft_id)? NEWLINE ;
+entrypoint_stmt : ENTRYPOINT_KW COLON soft_id NEWLINE ;
 
 // ===================================================================
 // Decisions
@@ -219,6 +221,7 @@ action
 
 action_id
     : IDENTIFIER
+    | ENTRYPOINT_KW
     | ACHIEVE_KW
     | CREATE_KW
     | PERSIST_KW
@@ -518,7 +521,7 @@ annotation
     : AT name=soft_id (LPAREN args=value_list? RPAREN | param_id=param_val (COMMA param_val)*)? (AS_KW alias=alias_val)?
     ;
 
-param_val : IDENTIFIER | STRING_LITERAL ;
+param_val : IDENTIFIER | ENTRYPOINT_KW | STRING_LITERAL ;
 alias_val : soft_id | STRING_LITERAL ;
 // ===================================================================
 // Soft Identifier (Allows keywords to be used as IDs in certain contexts)
@@ -526,6 +529,7 @@ alias_val : soft_id | STRING_LITERAL ;
 
 soft_id
     : IDENTIFIER
+    | ENTRYPOINT_KW
     | CONTEXT_KW
     | TARGET_KW
     | TRACE_KW

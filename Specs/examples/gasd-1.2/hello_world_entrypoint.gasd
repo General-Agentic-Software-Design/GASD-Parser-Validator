@@ -1,0 +1,13 @@
+VERSION 1.2
+CONTEXT: "Command-line application"
+TARGET: "Go"
+NAMESPACE: "example.hello"
+ENTRYPOINT: greet
+
+CONSTRAINT: "Exit successfully on normal completion." @trace("GEP-8") AS NORMAL_EXIT
+
+FLOW greet():
+    1. ACHIEVE "Write Hello, World! followed by a newline to standard output":
+        POSTCONDITION:
+            stdout.line_count == 1
+            stdout.last_line == "Hello, World!"

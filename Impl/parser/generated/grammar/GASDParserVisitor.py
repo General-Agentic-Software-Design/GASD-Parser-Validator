@@ -54,6 +54,11 @@ class GASDParserVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by GASDParser#entrypoint_stmt.
+    def visitEntrypoint_stmt(self, ctx:GASDParser.Entrypoint_stmtContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by GASDParser#decision_blk.
     def visitDecision_blk(self, ctx:GASDParser.Decision_blkContext):
         return self.visitChildren(ctx)

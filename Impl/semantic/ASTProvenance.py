@@ -34,8 +34,18 @@ def _semantic_root(artifact):
         root["metadata"] = {key: value for key, value in root["metadata"].items() if key != "files"}
 
     files = (artifact.get("compilationUnit") or {}).get("fileNodes", {})
+    selections = {}
     edges = {}
-    for source in files.values():
+    for path, source in files.items():
+        if "entrypoint" in source:
+            selections[path] = {
+                "namespace": source["namespace"],
+                "flow_name": source["entrypoint"]["flow_name"],
+                "target": [
+                    value for directive in source.get("directives", ())
+                    if directive["directive"] == "TARGET" for value in directive["values"]
+                ],
+            }
         for dependency in source["imports"]:
             path = dependency["path"]
             target = {"namespace": files[path]["namespace"]} if path in files else {"external": path}
@@ -43,6 +53,10 @@ def _semantic_root(artifact):
             edges[_encode(edge)] = edge
     if edges:
         root["imports"] = [edges[key] for key in sorted(edges)]
+    if selections:
+        root["entrypoints"] = sorted(selections.values(), key=_encode)
+        if "entrypoint" in root:
+            root["entrypoint"] = selections.get(root["entrypoint"]["document_path"], root["entrypoint"])
     return root
 
 
