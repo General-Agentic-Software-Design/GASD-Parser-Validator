@@ -30,7 +30,7 @@ DECISION "Self-Definition Level":
 TYPE Directive:
     type: Enum(VERSION, CONTEXT, TARGET, TRACE, NAMESPACE, IMPORT)
     value: String @min_length(1) AS DIRECTIVE_VALUE_MIN
-    alias: String @optional AS DIRECTIVE_ALIAS_OPTIONAL // Used for IMPORT AS
+    alias: Optional<String> // Used for IMPORT AS
 
 // --- 3. Abstract Data Types (Section 5) ---
 
@@ -58,12 +58,12 @@ TYPE PrimitiveType @status("OFFICIAL") AS PRIMITIVE_TYPE_STATUS:
 
 TYPE ResultResult: // Correct syntax: Result<T> is handled by Parser, but here we define its properties
     value: Any
-    error: Any @optional AS RESULT_RESULT_ERROR_OPTIONAL
+    error: Optional<Any>
 
 TYPE Annotation:
     name: String
-    args: Map<String, Any> @optional AS ANNOTATION_ARGS_OPTIONAL
-    alias: String @optional AS ANNOTATION_ALIAS_OPTIONAL // AS identifier (GASD 1.2)
+    args: Optional<Map<String, Any>>
+    alias: Optional<String> // AS identifier (GASD 1.2)
 
 TYPE Parameter:
     name: String
@@ -77,21 +77,21 @@ TYPE Diagnostic:
 TYPE GasdDocument:
     path: String
     content: String
-    directives: List<Directive> @optional AS GASD_DOCUMENT_DIRECTIVES_OPTIONAL
-    decisions: List<DecisionDefinition> @optional AS GASD_DOCUMENT_DECISIONS_OPTIONAL
-    types: List<TypeDefinition> @optional AS GASD_DOCUMENT_TYPES_OPTIONAL
-    components: List<ComponentDefinition> @optional AS GASD_DOCUMENT_COMPONENTS_OPTIONAL
-    contracts: List<ContractDefinition> @optional AS GASD_DOCUMENT_CONTRACTS_OPTIONAL
-    flows: List<FlowDefinition> @optional AS GASD_DOCUMENT_FLOWS_OPTIONAL
-    strategies: List<StrategyDefinition> @optional AS GASD_DOCUMENT_STRATEGIES_OPTIONAL
-    constraints: List<ConstraintDefinition> @optional AS GASD_DOCUMENT_CONSTRAINTS_OPTIONAL
-    invariants: List<InvariantDefinition> @optional AS GASD_DOCUMENT_INVARIANTS_OPTIONAL
-    ensures: List<EnsureDefinition> @optional AS GASD_DOCUMENT_ENSURES_OPTIONAL
-    models: List<ModelDefinition> @optional AS GASD_DOCUMENT_MODELS_OPTIONAL
-    assumptions: List<AssumptionDefinition> @optional AS GASD_DOCUMENT_ASSUMPTIONS_OPTIONAL
-    resources: List<ResourceItem> @optional AS GASD_DOCUMENT_RESOURCES_OPTIONAL
-    questions: List<Question> @optional AS GASD_DOCUMENT_QUESTIONS_OPTIONAL
-    approvals: List<Approval> @optional AS GASD_DOCUMENT_APPROVALS_OPTIONAL
+    directives: Optional<List<Directive>>
+    decisions: Optional<List<DecisionDefinition>>
+    types: Optional<List<TypeDefinition>>
+    components: Optional<List<ComponentDefinition>>
+    contracts: Optional<List<ContractDefinition>>
+    flows: Optional<List<FlowDefinition>>
+    strategies: Optional<List<StrategyDefinition>>
+    constraints: Optional<List<ConstraintDefinition>>
+    invariants: Optional<List<InvariantDefinition>>
+    ensures: Optional<List<EnsureDefinition>>
+    models: Optional<List<ModelDefinition>>
+    assumptions: Optional<List<AssumptionDefinition>>
+    resources: Optional<List<ResourceItem>>
+    questions: Optional<List<Question>>
+    approvals: Optional<List<Approval>>
 
 // --- 4. Assumptions for Annotations with Environmental Dependencies (Section 9.2 / Section 14.7) ---
 // NOTE: Declared before StandardAnnotation to satisfy LINT-012 ordering requirements.
@@ -334,42 +334,42 @@ TYPE DecisionDefinition:
     name: String
     chosen: String
     rationale: String
-    alternatives: List<String> @optional AS DECISION_DEFINITION_ALTERNATIVES_OPTIONAL
+    alternatives: Optional<List<String>>
     affects: List<String>
-    annotations: List<Annotation> @optional AS DECISION_DEFINITION_ANNOTATIONS_OPTIONAL
+    annotations: Optional<List<Annotation>>
 
 /// A data contract field.
 TYPE Field:
     name: String
     type: String
-    annotations: List<Annotation> @optional AS FIELD_ANNOTATIONS_OPTIONAL
+    annotations: Optional<List<Annotation>>
 
 /// A design-level object definition.
 TYPE TypeDefinition:
     name: String
     fields: List<Field>
-    annotations: List<Annotation> @optional AS TYPE_DEFINITION_ANNOTATIONS_OPTIONAL
+    annotations: Optional<List<Annotation>>
 
 /// A component method contract.
 TYPE MethodSignature:
     name: String
     args: List<Parameter>
     return_type: String
-    annotations: List<Annotation> @optional AS METHOD_SIGNATURE_ANNOTATIONS_OPTIONAL
+    annotations: Optional<List<Annotation>>
 
 /// A reference to an external document, pattern, or asset.
 TYPE ResourceItem:
     name: String
-    annotations: List<Annotation> @optional AS RESOURCE_ITEM_ANNOTATIONS_OPTIONAL
+    annotations: Optional<List<Annotation>>
 
 /// An architectural building block.
 /// @compliance V005: MUST have an INTERFACE block with at least one method.
 TYPE ComponentDefinition:
     name: String
-    pattern: String @optional AS COMPONENT_DEFINITION_PATTERN_OPTIONAL
-    dependencies: List<String> @optional AS COMPONENT_DEFINITION_DEPENDENCIES_OPTIONAL
+    pattern: Optional<String>
+    dependencies: Optional<List<String>>
     interface_methods: List<MethodSignature>
-    annotations: List<Annotation> @optional AS COMPONENT_DEFINITION_ANNOTATIONS_OPTIONAL
+    annotations: Optional<List<Annotation>>
 
 /// A contract definition for an external dependency boundary.
 TYPE ContractDefinition:
@@ -377,16 +377,16 @@ TYPE ContractDefinition:
     input: List<Parameter>
     output: String
     behaviors: List<CaseDefinition>
-    idempotent: Boolean @default(false) AS CONTRACT_DEFINITION_IDEMPOTENT_DEFAULT
-    version: String @optional AS CONTRACT_DEFINITION_VERSION_OPTIONAL
+    idempotent: Boolean @default(false) AS CONTRACT_IDEMPOTENT_DEFAULT
+    version: Optional<String>
 
 /// A specific outcome case within a CONTRACT.
 TYPE CaseDefinition:
     name: String
-    when: List<String> @optional AS CASE_DEFINITION_WHEN_OPTIONAL
-    postcondition: List<String> @optional AS CASE_DEFINITION_POSTCONDITION_OPTIONAL
-    throws: String @optional AS CASE_DEFINITION_THROWS_OPTIONAL
-    after: String @optional AS CASE_DEFINITION_AFTER_OPTIONAL
+    when: Optional<List<String>>
+    postcondition: Optional<List<String>>
+    throws: Optional<String>
+    after: Optional<String>
 
 /// An external formal verification model reference.
 TYPE ModelDefinition:
@@ -394,7 +394,7 @@ TYPE ModelDefinition:
     type: String
     file: String
     verifies: List<String>
-    assumptions: List<String> @optional AS MODEL_DEFINITION_ASSUMPTIONS_OPTIONAL
+    assumptions: Optional<List<String>>
 
 /// An environmental dependency declaration.
 TYPE AssumptionDefinition:
@@ -414,37 +414,37 @@ TYPE FlowStep:
     number: Integer
     action: Enum(VALIDATE, ACHIEVE, CREATE, PERSIST, RETURN, LOG, ENSURE, MATCH, IF, UPDATE, APPLY, THROW)
     target: String
-    binding: String @optional AS FLOW_STEP_BINDING_OPTIONAL // AS TYPE.X binding — REQUIRED for VALIDATE steps (GEP-5)
-    postcondition: List<String> @optional AS FLOW_STEP_POSTCONDITION_OPTIONAL // REQUIRED for ACHIEVE in 1.2
-    on_error: String @optional AS FLOW_STEP_ON_ERROR_OPTIONAL // ON_ERROR clause — action to take on failure (e.g., THROW ErrorType). §7
-    timeout: String @optional AS FLOW_STEP_TIMEOUT_OPTIONAL // TIMEOUT duration (e.g., "3000ms"). §7.1
-    otherwise: String @optional AS FLOW_STEP_OTHERWISE_OPTIONAL // OTHERWISE clause for ENSURE steps (e.g., THROW ErrorType). §7
-    depends_on: List<Integer> @optional AS FLOW_STEP_DEPENDS_ON_OPTIONAL // Explicit step dependencies
-    assignments: Map<String, Any> @optional AS FLOW_STEP_ASSIGNMENTS_OPTIONAL
-    update_set: String @optional AS FLOW_STEP_UPDATE_SET_OPTIONAL
-    apply_to: String @optional AS FLOW_STEP_APPLY_TO_OPTIONAL
-    match_construct: MatchConstruct @optional AS FLOW_STEP_MATCH_CONSTRUCT_OPTIONAL
-    if_construct: IfConstruct @optional AS FLOW_STEP_IF_CONSTRUCT_OPTIONAL
-    annotations: List<Annotation> @optional AS FLOW_STEP_ANNOTATIONS_OPTIONAL
+    binding: Optional<String> // AS TYPE.X binding — REQUIRED for VALIDATE steps (GEP-5)
+    postcondition: Optional<List<String>> // REQUIRED for ACHIEVE in 1.2
+    on_error: Optional<String> // ON_ERROR clause — action to take on failure (e.g., THROW ErrorType). §7
+    timeout: Optional<String> // TIMEOUT duration (e.g., "3000ms"). §7.1
+    otherwise: Optional<String> // OTHERWISE clause for ENSURE steps (e.g., THROW ErrorType). §7
+    depends_on: Optional<List<Integer>> // Explicit step dependencies
+    assignments: Optional<Map<String, Any>>
+    update_set: Optional<String>
+    apply_to: Optional<String>
+    match_construct: Optional<MatchConstruct>
+    if_construct: Optional<IfConstruct>
+    annotations: Optional<List<Annotation>>
 
 /// A design-level logic flow.
 TYPE FlowDefinition:
     name: String
     args: List<Parameter>
-    return_type: String @optional AS FLOW_DEFINITION_RETURN_TYPE_OPTIONAL
+    return_type: Optional<String>
     steps: List<FlowStep>
-    annotations: List<Annotation> @optional AS FLOW_DEFINITION_ANNOTATIONS_OPTIONAL
+    annotations: Optional<List<Annotation>>
 
 /// An algorithmic approach specification.
 /// @compliance V013: MUST define an ALGORITHM as a String (Section 8).
 TYPE StrategyDefinition:
     name: String
     algorithm: String
-    precondition: String @optional AS STRATEGY_DEFINITION_PRECONDITION_OPTIONAL
-    complexity: String @optional AS STRATEGY_DEFINITION_COMPLEXITY_OPTIONAL
+    precondition: Optional<String>
+    complexity: Optional<String>
     input: List<Parameter>
     output: String
-    annotations: List<Annotation> @optional AS STRATEGY_DEFINITION_ANNOTATIONS_OPTIONAL
+    annotations: Optional<List<Annotation>>
 
 // --- 6. Human-in-the-Loop (Section 10) ---
 
@@ -452,7 +452,7 @@ TYPE StrategyDefinition:
 TYPE Question:
     text: String
     blocking: Boolean @default(true) AS QUESTION_BLOCKING_DEFAULT
-    context: String @optional AS QUESTION_CONTEXT_OPTIONAL
+    context: Optional<String>
 
 /// A human architectural approval.
 TYPE Approval:
@@ -460,7 +460,7 @@ TYPE Approval:
     status: Enum(APPROVED, REJECTED)
     by: String
     date: DateTime
-    notes: String @optional AS APPROVAL_NOTES_OPTIONAL
+    notes: Optional<String>
 
 /// A design-time TODO marker for deferred work.
 TYPE TodoMarker:
@@ -482,7 +482,7 @@ TYPE MatchConstruct:
 TYPE IfConstruct:
     condition: String
     then_steps: List<FlowStep>
-    else_steps: List<FlowStep> @optional AS IF_CONSTRUCT_ELSE_STEPS_OPTIONAL
+    else_steps: Optional<List<FlowStep>>
 
 // --- 8. Linting Engine (Section 15) ---
 
