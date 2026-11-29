@@ -2,7 +2,7 @@
 
 The official, canonical parser and validator for the **General Agentic Software Design (GASD)** specification language (Version **1.2**).
 
-Version **2.2.0** supports the optional GASD 1.2 `ENTRYPOINT` directive and validates startup selection across an executable's inputs and transitive imports. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.0.md)
+Version **2.2.1** preserves inline `DEPENDS_ON` clauses as explicit step dependencies in GASD 1.2 AST exports, including on nested `RETURN` steps. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.1.md)
 
 ## Project Structure
 
@@ -41,7 +41,7 @@ By enforcing strict, language-level compliance through standard compiler design,
 The easiest way to use the parser is to install it as a standalone tool:
 
 ```bash
-python3 -m pip install Build/Installation/dist/gasd_parser-2.2.0-py3-none-any.whl
+python3 -m pip install Build/Installation/dist/gasd_parser-2.2.1-py3-none-any.whl
 ```
 
 To uninstall the standalone CLI:

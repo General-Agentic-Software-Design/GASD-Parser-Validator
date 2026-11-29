@@ -1,0 +1,11 @@
+VERSION 1.2
+CONTEXT: "Compatibility validation for flow-step action operands"
+TARGET: "Python3"
+NAMESPACE: "validation.inline_step_dependency.regression"
+TRACE: "BUG-6", "AC-V2-001-03", "AC-V2-005-01", "RT-V2-205"
+
+FLOW verify_unambiguous_operands():
+    1. ACHIEVE "Export a RETURN with no clause whose operand is the DEPENDS_ON identifier or a qualified DEPENDS_ON member in GASD 1.1 and GASD 1.2."
+        POSTCONDITION: "Syntax-only exports retain the full operand and an empty explicit dependency list."
+    2. ACHIEVE "Export a RETURN with a quoted operand that contains DEPENDS_ON STEP 99."
+        POSTCONDITION: "The quoted text is preserved and no explicit dependency is added."

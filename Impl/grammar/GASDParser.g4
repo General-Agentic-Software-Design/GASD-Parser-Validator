@@ -203,20 +203,25 @@ permissive_token
     | GLOBAL_KW | LOCAL_KW
     ;
 
+// Leave DEPENDS_ON STEP for flow_step while retaining DEPENDS_ON as a soft identifier.
+permissive_action_token
+    : {not (self._input.LA(1) == self.DEPENDS_ON_KW and self._input.LA(2) == self.STEP_KW)}? permissive_token
+    ;
+
 action
     : VALIDATE_KW expr AS_KW TYPE_KW DOT type_expr
-    | ACHIEVE_KW STRING_LITERAL (AND_KW STRING_LITERAL)* (COLON | EQUALS)? permissive_token*
-    | CREATE_KW (type_expr | soft_id) (COLON | EQUALS)? permissive_token* (COLON permissive_token*)?
-    | PERSIST_KW expr (VIA_KW expr)? (COLON | EQUALS)? permissive_token*
-    | RETURN_KW (expr | type_expr)? permissive_token*
-    | LOG_KW (STRING_LITERAL | expr)? permissive_token*
-    | THROW_KW expr? permissive_token*
-    | EXECUTE_KW (STRING_LITERAL | expr)? permissive_token*
-    | TRANSFORM_KW expr ((VIA_KW | COMMA) expr)? (COLON | EQUALS)? permissive_token*
+    | ACHIEVE_KW STRING_LITERAL (AND_KW STRING_LITERAL)* (COLON | EQUALS)? permissive_action_token*
+    | CREATE_KW (type_expr | soft_id) (COLON | EQUALS)? permissive_action_token* (COLON permissive_action_token*)?
+    | PERSIST_KW expr (VIA_KW expr)? (COLON | EQUALS)? permissive_action_token*
+    | RETURN_KW (expr | type_expr)? permissive_action_token*
+    | LOG_KW (STRING_LITERAL | expr)? permissive_action_token*
+    | THROW_KW expr? permissive_action_token*
+    | EXECUTE_KW (STRING_LITERAL | expr)? permissive_action_token*
+    | TRANSFORM_KW expr ((VIA_KW | COMMA) expr)? (COLON | EQUALS)? permissive_action_token*
     | TRANSFORM_KW LPAREN annotation RPAREN
-    | UPDATE_KW expr? permissive_token*
+    | UPDATE_KW expr? permissive_action_token*
     | APPLY_KW STRATEGY_KW soft_id (LPAREN value_list? RPAREN)?
-    | action_id (DOT soft_id)* (LPAREN value_list? RPAREN)? permissive_token* (COLON permissive_token*)?
+    | action_id (DOT soft_id)* (LPAREN value_list? RPAREN)? permissive_action_token* (COLON permissive_action_token*)?
     ;
 
 action_id

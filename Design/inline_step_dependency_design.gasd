@@ -1,0 +1,10 @@
+VERSION 1.2
+CONTEXT: "Preserve explicit flow-step dependencies in AST exports"
+TARGET: "ANTLR4", "Python3"
+NAMESPACE: "design.inline_step_dependency"
+TRACE: "BUG-6", "US-V2-005", "AC-V2-005-01", "AC-V2-005-02", "AC-V2-005-03", "AT-V2-107", "AT-V2-108"
+
+CONSTRAINT: "At the end of a flow-step action operand, DEPENDS_ON followed by STEP begins the step's dependency clause. Permissive action tails must stop at that token pair and leave the clause to the flow-step rule."
+CONSTRAINT: "Apply the boundary to RETURN and other actions that share permissive tails. Keep ordinary expression grammar and soft identifiers, including DEPENDS_ON as an operand or member name, and preserve dependency text inside quoted literals."
+CONSTRAINT: "Use the existing step-reference grammar for the inline clause, including comma-separated references. Both inline and indented clauses preserve reference order and leave the action operand intact in syntactic and semantic ASTs, including for nested RETURN steps."
+CONSTRAINT: "Resolve explicit dependencies through the existing dependency checks. In the same flow, missing step references report LINT-008 and circular references report LINT-009 regardless of clause layout. A semantic error prevents validated AST publication."
