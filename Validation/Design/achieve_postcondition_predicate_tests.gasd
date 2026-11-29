@@ -1,0 +1,11 @@
+VERSION 1.2
+CONTEXT: "Verify the syntax boundary for ACHIEVE postconditions"
+TARGET: "Python3"
+NAMESPACE: "validation.achieve_postcondition_predicate.design"
+TRACE: "BUG-7", "DT-BUG7-01", "AC-V2-003-02", "AC-PARSER-007-04"
+
+FLOW verify_syntax_boundary():
+    1. ACHIEVE "Parse an explicit GASD 1.2 source containing an ACHIEVE step with a bare predicate in syntax-only mode."
+        POSTCONDITION: "The parser reports a syntax error at the start of the expression, explains the required comparison or IS check, and emits no syntax AST."
+    2. ACHIEVE "Put the same statement in an IF branch and parse the file in syntax-only mode."
+        POSTCONDITION: "The diagnostic points to the nested postcondition."

@@ -44,8 +44,8 @@ def create_gasd(path, content):
     ("AT-V2-106", "VERSION 1.2\nNAMESPACE: 'Test'\nTARGET: 'Python'\nCONTRACT 'C':\n  CASE 'Invalid':\n    ENSURE 'No Outcome'\n", 1, "LINT-007", ["--ast-sem"]),
     
     # 5. DEPENDS_ON - Semantic Checks (AT-V2-107, 108)
-    ("AT-V2-107", "VERSION 1.2\nNAMESPACE: 'T'\nTARGET: 'P'\nFLOW f():\n  1. ACHIEVE 'T1'\n  2. ACHIEVE 'T2'\n    DEPENDS_ON STEP 'NonExistent'\n    POSTCONDITION: true\n", 1, "LINT-008", ["--ast-sem"]),
-    ("AT-V2-108", "VERSION 1.2\nNAMESPACE: 'T'\nTARGET: 'P'\nFLOW f():\n  1. ACHIEVE 'T1'\n    DEPENDS_ON STEP 'T2'\n    POSTCONDITION: true\n  2. ACHIEVE 'T2'\n    DEPENDS_ON STEP 'T1'\n    POSTCONDITION: true\n", 1, "LINT-009", ["--ast-sem"]),
+    ("AT-V2-107", "VERSION 1.2\nNAMESPACE: 'T'\nTARGET: 'P'\nFLOW f():\n  1. ACHIEVE 'T1'\n  2. ACHIEVE 'T2'\n    DEPENDS_ON STEP 'NonExistent'\n    POSTCONDITION: result == true\n", 1, "LINT-008", ["--ast-sem"]),
+    ("AT-V2-108", "VERSION 1.2\nNAMESPACE: 'T'\nTARGET: 'P'\nFLOW f():\n  1. ACHIEVE 'T1'\n    DEPENDS_ON STEP 'T2'\n    POSTCONDITION: result == true\n  2. ACHIEVE 'T2'\n    DEPENDS_ON STEP 'T1'\n    POSTCONDITION: result == true\n", 1, "LINT-009", ["--ast-sem"]),
     
     # 6. INVARIANT - Scope required (AT-V2-109)
     ("AT-V2-109", "VERSION 1.2\nNAMESPACE: 'Test'\nTARGET: 'Python'\nINVARIANT 'Inv': true\n", 1, "LINT-003", ["--ast-sem"]),

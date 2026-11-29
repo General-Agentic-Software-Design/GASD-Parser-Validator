@@ -1,6 +1,6 @@
 # GASD Parser-Validator Installation
 
-Version 2.2.1
+Version 2.2.2
 
 ## Prerequisites
 
@@ -10,7 +10,7 @@ Version 2.2.1
 ## Installation
 From this directory, run:
 ```bash
-python3 -m pip install dist/gasd_parser-2.2.1-py3-none-any.whl
+python3 -m pip install dist/gasd_parser-2.2.2-py3-none-any.whl
 ```
 
 ## Running the Parser
@@ -42,4 +42,4 @@ Use `--executable` to validate GASD 1.2 startup selection across a combined expo
 gasd_parser --executable --ast-combine --ast-output executable.json app.gasd helpers.gasd
 ```
 
-Use `gasd_parser --version` to check the installed version and build timestamp. [Release notes](../ver-2.2/RELEASE_NOTES_2.2.1.md) · [AST export requirements](../../Requirements/ver-2.x/ver-2.1/GASD_Parser_AST_Requirements.md)
+Use `gasd_parser --version` to check the installed version and build timestamp. [Release notes](../ver-2.2/RELEASE_NOTES_2.2.2.md) · [AST export requirements](../../Requirements/ver-2.x/ver-2.1/GASD_Parser_AST_Requirements.md)

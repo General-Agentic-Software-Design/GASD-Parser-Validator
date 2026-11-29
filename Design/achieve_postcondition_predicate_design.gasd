@@ -1,0 +1,11 @@
+VERSION 1.2
+CONTEXT: "Validate the predicate in a GASD 1.2 ACHIEVE postcondition"
+TARGET: "Python3"
+NAMESPACE: "design.achieve_postcondition_predicate"
+TRACE: "BUG-7", "US-V2-001", "US-V2-003", "AC-V2-001-02", "AC-V2-001-03", "AC-V2-003-01", "AC-V2-003-02", "AC-PARSER-007-04", "AC-PARSER-007-05", "AC-PARSER-008-06"
+
+CONSTRAINT: "In a file selecting GASD 1.2, an unquoted ACHIEVE postcondition must have an outer comparison (==, !=, >, <, >=, <=) or an IS type check. Apply this rule to every expression in inline and indented POSTCONDITION statements, including ACHIEVE steps in nested blocks. Allow parentheses around a complete predicate."
+CONSTRAINT: "Determine the outer operation from parsed syntax. An identifier, a standalone literal, a function call, or an arithmetic expression by itself has no predicate. Operators in quoted text, comments, call arguments, or type parameters do not supply the required outer operation."
+CONSTRAINT: "Apply the syntax check to files declaring 1.2, 1.2.0, or 1.2.1, and to unversioned files explicitly selected as GASD 1.2 by the CLI. Explicit GASD 1.1 and unversioned legacy source retain their existing postcondition syntax. Resolve selection per source in a batch."
+CONSTRAINT: "Preserve quoted outcome descriptions used by the bundled examples and design documents. Keep CONTRACT CASE outcomes and general expressions under their existing rules, and preserve the AST representation of accepted ACHIEVE postconditions."
+CONSTRAINT: "Report a syntax error at the start of each invalid postcondition, identifying the required comparison or IS type check. A rejected source produces no AST, including in syntax-only mode. A failed semantic export leaves any previous artifact intact."

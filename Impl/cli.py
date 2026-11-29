@@ -119,7 +119,7 @@ def main():
         sys.exit(1)
 
     # === Phase 2: Syntactic Validation and Local Analysis ===
-    parser_api = ParseTreeAPI()
+    parser_api = ParseTreeAPI(gasd_version=args.gasd_ver)
     semantic_sources = CPCSources() if semantic_validation_requested else None
     source_paths = {}
     source_digests = {}
