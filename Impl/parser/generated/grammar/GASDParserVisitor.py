@@ -219,6 +219,11 @@ class GASDParserVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by GASDParser#permissive_action_token.
+    def visitPermissive_action_token(self, ctx:GASDParser.Permissive_action_tokenContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by GASDParser#action.
     def visitAction(self, ctx:GASDParser.ActionContext):
         return self.visitChildren(ctx)

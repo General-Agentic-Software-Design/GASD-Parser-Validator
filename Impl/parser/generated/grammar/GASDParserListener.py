@@ -386,6 +386,15 @@ class GASDParserListener(ParseTreeListener):
         pass
 
 
+    # Enter a parse tree produced by GASDParser#permissive_action_token.
+    def enterPermissive_action_token(self, ctx:GASDParser.Permissive_action_tokenContext):
+        pass
+
+    # Exit a parse tree produced by GASDParser#permissive_action_token.
+    def exitPermissive_action_token(self, ctx:GASDParser.Permissive_action_tokenContext):
+        pass
+
+
     # Enter a parse tree produced by GASDParser#action.
     def enterAction(self, ctx:GASDParser.ActionContext):
         pass

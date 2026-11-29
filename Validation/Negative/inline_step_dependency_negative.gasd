@@ -1,0 +1,11 @@
+VERSION 1.2
+CONTEXT: "Rejection validation for invalid explicit flow-step dependencies"
+TARGET: "Python3"
+NAMESPACE: "validation.inline_step_dependency.negative"
+TRACE: "BUG-6", "AC-V2-005-02", "AC-V2-005-03", "AT-V2-107", "AT-V2-108", "AC-PARSER-008-06"
+
+FLOW verify_invalid_dependencies():
+    1. ACHIEVE "Attempt semantic export of a top-level RETURN referencing STEP 99 in inline and indented layouts."
+        POSTCONDITION: "Both runs exit with status 1, report one LINT-008 error for STEP 99 at the RETURN step, and publish no AST."
+    2. ACHIEVE "Attempt semantic export of two top-level steps where each depends on the other, with the RETURN dependency in inline and indented layouts."
+        POSTCONDITION: "Both runs exit with status 1, report LINT-009, and publish no AST."
