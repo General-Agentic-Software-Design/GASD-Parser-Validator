@@ -2,7 +2,7 @@
 
 The official, canonical parser and validator for the **General Agentic Software Design (GASD)** specification language (Version **1.2**).
 
-Version **2.2.8** adds regression coverage for rejecting `RETURN` operands that reference `ENSURE` guards. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.8.md)
+Version **2.2.10** rejects mixed `Float` and `Integer` equality comparisons on GASD 1.2 `ACHIEVE` results with explicit or uniquely inferred types. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.10.md)
 
 ## Project Structure
 
@@ -41,7 +41,7 @@ By enforcing strict, language-level compliance through standard compiler design,
 The easiest way to use the parser is to install it as a standalone tool:
 
 ```bash
-python3 -m pip install Build/Installation/dist/gasd_parser-2.2.8-py3-none-any.whl
+python3 -m pip install Build/Installation/dist/gasd_parser-2.2.10-py3-none-any.whl
 ```
 
 To uninstall the standalone CLI:

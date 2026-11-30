@@ -535,12 +535,25 @@ class ASTGenerator(GASDParserVisitor):
         # Handle internal_block content for properties/dependencies
         if ctx.internal_block():
             if isinstance(res, FlowStepNode) and res.action != "CREATE":
-                res.resultTypeAssertions = [
-                    asserted_type
+                conditions = [
+                    condition
                     for statement in ctx.internal_block().postcondition_stmt()
                     for condition in statement.postcondition_expr()
+                ]
+                res.resultTypeAssertions = [
+                    asserted_type
+                    for condition in conditions
                     if (asserted_type := self._whole_result_type(condition)) is not None
                 ]
+                if res.action == "ACHIEVE":
+                    res.resultEqualities = [
+                        equality for condition in conditions
+                        if (equality := self._result_equality(condition)) is not None
+                    ]
+                    if res.resultEqualities and not res.resultTypeAssertions:
+                        res.resultMemberPaths = {
+                            path for condition in conditions for path in self._result_member_paths(condition)
+                        }
             block_items = self.visit(ctx.internal_block())
             for item in block_items:
                 if isinstance(item, list) and len(item) > 0 and isinstance(item[0], str) and item[0] == "DEPENDS":
@@ -596,6 +609,62 @@ class ASTGenerator(GASDParserVisitor):
         if subject.getText() == "result":
             return self.visit(predicate.type_expr())
         return None
+
+    @staticmethod
+    def _result_member_path(value) -> Optional[Tuple[str, ...]]:
+        members = []
+        while value.DOT() is not None:
+            members.append((value.soft_id() or value.INTEGER()).getText())
+            value = value.value(0)
+        if value.start is value.stop and value.start.text == "result":
+            return tuple(reversed(members))
+        return None
+
+    @classmethod
+    def _result_member_paths(cls, node):
+        if isinstance(node, GASDParser.ValueContext):
+            path = cls._result_member_path(node)
+            if path:
+                yield path
+                return
+        for child in getattr(node, "children", None) or ():
+            yield from cls._result_member_paths(child)
+
+    @classmethod
+    def _result_equality_operand(cls, expr) -> Optional[ResultEqualityOperand]:
+        text = expr.getText()
+        while isinstance(expr, GASDParser.ParenExprContext):
+            expr = expr.expr()
+        if not isinstance(expr, GASDParser.ValueExprContext):
+            return None
+
+        value = expr.value()
+        if value.start is value.stop:
+            if value.start.type == GASDParser.INTEGER:
+                return ResultEqualityOperand(text, literal_type="Integer")
+            if value.start.type == GASDParser.FLOAT_LITERAL:
+                return ResultEqualityOperand(text, literal_type="Float")
+
+        path = cls._result_member_path(value)
+        if path is not None:
+            return ResultEqualityOperand(text, member_path=path)
+        return None
+
+    def _result_equality(self, condition) -> Optional[ResultEquality]:
+        expr = condition.expr()
+        while isinstance(expr, GASDParser.ParenExprContext):
+            expr = expr.expr()
+        if not isinstance(expr, GASDParser.ComparisonExprContext):
+            return None
+        operator = expr.comparison_op()
+        if operator is None or operator.EQ_OP() is None:
+            return None
+
+        left = self._result_equality_operand(expr.left)
+        right = self._result_equality_operand(expr.right)
+        if left is None or right is None or (left.member_path is None and right.member_path is None):
+            return None
+        return ResultEquality(left, right, condition.start.line, condition.start.column)
 
     def _cpc_condition(self, ctx):
         def expression(node):

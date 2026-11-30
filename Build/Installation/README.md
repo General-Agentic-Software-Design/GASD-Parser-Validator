@@ -1,6 +1,6 @@
 # GASD Parser-Validator Installation
 
-Version 2.2.8
+Version 2.2.10
 
 ## Prerequisites
 
@@ -10,7 +10,7 @@ Version 2.2.8
 ## Installation
 From this directory, run:
 ```bash
-python3 -m pip install dist/gasd_parser-2.2.8-py3-none-any.whl
+python3 -m pip install dist/gasd_parser-2.2.10-py3-none-any.whl
 ```
 
 ## Running the Parser
@@ -48,4 +48,6 @@ Ordinary GASD 1.2 validation checks that producers referenced by `RETURN result_
 
 Returning the result of an `ENSURE` guard raises `StepHasNoResult` at the `RETURN` and blocks validated AST export.
 
-Use `gasd_parser --version` to check the installed version and build timestamp. [Release notes](../ver-2.2/RELEASE_NOTES_2.2.8.md) · [AST export requirements](../../Requirements/ver-2.x/ver-2.1/GASD_Parser_AST_Requirements.md)
+In GASD 1.2, equality between a `Float` result field and an `Integer` literal raises `PostconditionTypeMismatch` when the `ACHIEVE` result type is explicit or can be inferred from a unique record that contains all referenced paths. Use a `Float` literal such as `100.0` to compare a `Float` field with that value.
+
+Use `gasd_parser --version` to check the installed version and build timestamp. [Release notes](../ver-2.2/RELEASE_NOTES_2.2.10.md) · [AST export requirements](../../Requirements/ver-2.x/ver-2.1/GASD_Parser_AST_Requirements.md)

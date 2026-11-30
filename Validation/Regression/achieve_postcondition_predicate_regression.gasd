@@ -2,7 +2,7 @@ VERSION 1.2
 CONTEXT: "Verify version and outcome compatibility around ACHIEVE postconditions"
 TARGET: "Python3"
 NAMESPACE: "validation.achieve_postcondition_predicate.regression"
-TRACE: "BUG-7", "RT-BUG7-01", "AC-V2-001-03", "AC-V2-004-02", "AC-PARSER-007-05"
+TRACE: "BUG-7", "BUG-13", "RT-BUG7-01", "RT-BUG13-01", "AC-V2-001-03", "AC-V2-004-02", "AC-PARSER-007-05"
 
 FLOW verify_existing_outcomes():
     1. ACHIEVE "Validate an explicit GASD 1.1 source and an unversioned legacy source with a bare postcondition."
@@ -11,3 +11,11 @@ FLOW verify_existing_outcomes():
         POSTCONDITION: "Both quoted outcomes survive semantic export."
     3. ACHIEVE "Validate explicit GASD 1.1 and 1.2 files with the same bare postcondition in one batch."
         POSTCONDITION: "The syntax diagnostic belongs only to the GASD 1.2 source. No combined semantic AST is published."
+
+FLOW preserve_equality_scope():
+    1. ACHIEVE "Validate the explicitly typed mixed numeric equality in GASD 1.1 and in GASD 1.2 with syntax-only export."
+        POSTCONDITION: "Both modes accept the source. The syntax-only export carries no PASSED marker."
+    2. ACHIEVE "Validate GASD 1.2 with an implicit result matching multiple records, a quoted outcome naming a disambiguating field, and an inequality on a typed result."
+        POSTCONDITION: "Validation succeeds. Quoted outcomes and type evidence from another step do not select an implicit record."
+    3. ACHIEVE "Assert result IS Any in a step whose comparison would otherwise match a unique Float field."
+        POSTCONDITION: "Validation succeeds with the explicit dynamic type."
