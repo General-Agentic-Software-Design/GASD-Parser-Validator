@@ -2,7 +2,7 @@ VERSION 1.2
 CONTEXT: "Verify rejection of malformed GASD 1.2 ACHIEVE postconditions"
 TARGET: "Python3"
 NAMESPACE: "validation.achieve_postcondition_predicate.negative"
-TRACE: "BUG-7", "BUG-13", "NT-BUG7-01", "NT-BUG13-01", "NT-BUG13-02", "AC-V2-003-02", "AC-PARSER-008-06", "AST-AC-003-01"
+TRACE: "BUG-7", "BUG-13", "BUG-14", "NT-BUG7-01", "NT-BUG13-01", "NT-BUG13-02", "NT-BUG14-01", "AC-V2-003-02", "AC-PARSER-008-06", "AST-AC-003-01"
 
 FLOW reject_missing_predicate():
     1. ACHIEVE "Export a bare postcondition in inline and indented layouts, including indented content after a valid comparison."
@@ -17,5 +17,5 @@ FLOW reject_mixed_numeric_equality():
         POSTCONDITION: "Every run exits 1 and reports PostconditionTypeMismatch at the equality with both operands and their types. The export report is marked FAILED. No AST is published, and an existing file is preserved."
     2. ACHIEVE "Repeat with VERSION 1.2.1, and with an unversioned file explicitly selected as GASD 1.2."
         POSTCONDITION: "Both version selections report the same numeric type mismatch."
-    3. ACHIEVE "Remove the whole-result assertion while keeping one CoverageReport in the step's namespace that declares coverage_percentage. Compare the Float field to 100 in default validation and both semantic export destinations."
+    3. ACHIEVE "Remove the whole-result assertion while keeping one CoverageReport in the step's namespace that declares coverage_percentage. Compare the Float field to 100 in default validation and both semantic export destinations." @trace("NT-BUG14-01") AS NT_BUG14_01
         POSTCONDITION: "The parser infers CoverageReport, reports PostconditionTypeMismatch at the comparison and blocks AST publication."

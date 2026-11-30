@@ -2,7 +2,7 @@ VERSION 1.2
 CONTEXT: "Verify accepted GASD 1.2 ACHIEVE postconditions and semantic AST export"
 TARGET: "Python3"
 NAMESPACE: "validation.achieve_postcondition_predicate.acceptance"
-TRACE: "BUG-7", "BUG-13", "AT-BUG7-01", "AT-BUG13-01", "AC-V2-003-01", "AC-V2-003-02", "AC-PARSER-008-02"
+TRACE: "BUG-7", "BUG-13", "BUG-14", "AT-BUG7-01", "AT-BUG13-01", "AT-BUG14-01", "AC-V2-003-01", "AC-V2-003-02", "AC-PARSER-008-02"
 
 FLOW verify_predicates():
     1. ACHIEVE "Export an inline comparison and an indented block with comparisons and IS type checks, including a generic type and a parenthesized comparison."
@@ -11,5 +11,5 @@ FLOW verify_predicates():
 FLOW accept_matching_numeric_types():
     1. ACHIEVE "Declare result IS CoverageReport with a Float coverage_percentage field and compare that field to 100.0. Also compare an Integer field to 100."
         POSTCONDITION: "Default validation and validated exports to stdout and a file exit 0. Both ASTs are marked PASSED and retain the predicates."
-    2. ACHIEVE "Remove the whole-result assertion and keep CoverageReport as the unique record with the referenced fields."
+    2. ACHIEVE "Remove the whole-result assertion and keep CoverageReport as the unique record with the referenced fields." @trace("AT-BUG14-01") AS AT_BUG14_01
         POSTCONDITION: "The matching numeric types still pass default validation and both export destinations."
