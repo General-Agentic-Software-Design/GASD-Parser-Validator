@@ -1,0 +1,21 @@
+VERSION 1.2
+CONTEXT: "Extraction patch: Typed Lean predicates and declaration safety"
+TARGET: "Go-lang and Lean 4"
+NAMESPACE: "pox.patch.epic007"
+TRACE: "#EPIC-007"
+TRACE: "PX-AC-004-01"
+TRACE: "PX-AC-004-06"
+TRACE: "PX-REQ-004"
+
+COMPONENT ExtractionPatch007:
+    INTERFACE:
+        validate_contract(input: Any) -> Boolean
+
+FLOW extraction_patch_epic007(input: Any) -> Boolean:
+    // PX-AC-004-01: Generated behavioral/data predicates MUST use typed variables, literals, and declared operations with documented semantics. An arbitrary `Formalized : String -> Prop` application without a defined interpretation MUST NOT serve as the complete formalization of an enforceable constraint. Foundational vocabulary axioms remain permitted under AC-029-04; unsupported constraint shapes MUST fail with UNVERIFIABLE_OBLIGATION instead of falling back to opaque text.
+    1. ACHIEVE "Validate PX-AC-004-01"
+        POSTCONDITION: result == true
+    // PX-AC-004-06: Lean declarations and POT records MUST agree on constraints, scopes, tiers, and IDs. Declaration names MUST be unique across namespaces and tiers. Parameterized declarations MUST retain explicit binder types and semantic arguments. Proof-template compilation MUST follow the acceptance boundary above.
+    2. ACHIEVE "Validate PX-AC-004-06"
+        POSTCONDITION: result == true
+    3. RETURN true

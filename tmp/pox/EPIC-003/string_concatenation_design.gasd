@@ -1,0 +1,62 @@
+VERSION 1.2
+CONTEXT: "POX derivation of string concatenation in typed claims"
+TARGET: "Go and Lean 4"
+NAMESPACE: "pox.cpc.string_concatenation"
+TRACE: "#EPIC-003", "BUG-1", "LPO-REQ-002", "LPO-AC-004-01"
+TRACE: "US-PARSER-013", "AC-PARSER-013-01", "AC-PARSER-013-02", "AC-PARSER-013-03"
+TRACE: "AT-PARSER-013-01", "RT-PARSER-013-01", "NT-PARSER-013-01"
+
+TYPE StringExpressionClaim:
+    typed_expression: Any
+    bindings: List<Any>
+    source_location: Any
+    rule_form: String
+
+COMPONENT StringExpressionDerivation:
+    INTERFACE:
+        derive(expression: Any, scope: Any) -> Result<StringExpressionClaim>
+
+// Read the parser's structured comparison and concatenation tree. Support
+// equality and inequality over String operands with nested binary concatenation,
+// exact string literals and typed input or result references. Preserve grouping
+// and operand order. Emit Lean ++ and the matching typed string_concat subtree.
+// Use the same lowering for flow and contract postconditions, RETURN values,
+// IF, ENSURE and flow PRECONDITION conditions, and String-valued assignments in
+// CREATE and UPDATE. Reuse the same lowering for action operands with a declared
+// String observation and an existing verification route.
+// Read native expression trees when present. For a parser field that preserves
+// expression text only, lex the supported fragment with quoted string tokens,
+// qualified references, parentheses, +, == and !=. Keep literal and type-test
+// claims on their existing forms. Quoted directives and annotations are data.
+//
+// Resolve input roots and field paths against the declaring flow signature.
+// Resolve result fields against the declared result record when available.
+// For a signature-free tutorial flow, resolve both participating slots against a
+// single compatible same-namespace interface signature. A compatible signature
+// supplies every missing root and result field involved in the comparison, and
+// agrees with the available flow declarations. Require a unique match. Use the
+// method as the source of the slot types and preserve the authored flow and step
+// as the claim scope. A signature match alone does not establish an invocation
+// link to a public operation. Never infer one from a similar operation name.
+//
+// Emit one binding per distinct referenced slot. Capture inputs before invocation
+// and results and assignments after the relevant step in the same invocation.
+// A return or assignment compares its observed destination against the lowered
+// expression. A condition retains the authored guard and path relationships.
+// Structured contract outcomes participate in their original CASE with its
+// existing eligibility and completion requirements. The contract WHEN grammar
+// has no arithmetic operand position. Keep the authored occurrence as the source
+// location and include the normalized claim in the behavior revision.
+//
+// Reject ambiguity, unresolved paths, unsupported operators and non-String
+// concatenation operands with UNVERIFIABLE_OBLIGATION at the expression source.
+// When an expression-bearing action has no supported typed observation or slot
+// mapping, report the unsupported claim rather than treating its text as proof.
+// Publish a pair only after claim agreement and Lean elaboration succeed.
+
+FLOW derive_string_expression() -> Boolean:
+    1. ACHIEVE "Resolve scoped String operands for a source-checked comparison"
+        POSTCONDITION: result == true
+    2. ACHIEVE "Publish matching typed Lean and POT claims with invocation bindings"
+        POSTCONDITION: result == true
+    3. RETURN true

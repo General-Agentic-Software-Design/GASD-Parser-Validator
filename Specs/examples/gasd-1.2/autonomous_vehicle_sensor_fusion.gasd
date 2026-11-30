@@ -49,5 +49,6 @@ FLOW merge_sensors() -> Result<List<DetectedObject>>:
         POSTCONDITION: result.length >= 0
     3. ACHIEVE "Perform Kalman Filter Fusion"
         DEPENDS_ON: [step 1, step 2]
+        POSTCONDITION: result IS List<DetectedObject>
         POSTCONDITION: "Fused object confidence > individual sensor confidence"
     4. RETURN result_of(step 3)

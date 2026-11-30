@@ -68,7 +68,6 @@ def main():
     parser.add_argument("--json", action="store_true", help="Write AST JSON to stdout unless --ast-output is set, and report as JSON on stderr.")
     parser.add_argument("--ast-sem", action="store_true", default=True, help="Full semantic AST validation (Default).")
     parser.add_argument("--ast-combine", action="store_true", help="Combine multiple files into a single SemanticSystem.")
-    parser.add_argument("--executable", action="store_true", help="Validate all inputs and their imports as one executable.")
     parser.add_argument("--ast-output", help="Write AST JSON exclusively to this file.")
     parser.add_argument("--gasd-ver", help="Force specific GASD version (1.1 or 1.2).")
     parser.add_argument("--no-validate", action="store_true", help="Parse syntax only and produce a syntactic AST if requested.")
@@ -80,8 +79,6 @@ def main():
         sys.exit(1)
 
     args = parser.parse_args()
-    if args.executable and args.no_validate:
-        parser.error("--executable requires semantic validation and cannot be used with --no-validate")
     has_ast_output = args.ast_output is not None
     export_requested = args.json or has_ast_output or args.ast_combine
     semantic_validation_requested = args.ast_sem and not args.no_validate
@@ -119,7 +116,7 @@ def main():
         sys.exit(1)
 
     # === Phase 2: Syntactic Validation and Local Analysis ===
-    parser_api = ParseTreeAPI()
+    parser_api = ParseTreeAPI(gasd_version=args.gasd_ver)
     semantic_sources = CPCSources() if semantic_validation_requested else None
     source_paths = {}
     source_digests = {}
@@ -198,7 +195,7 @@ def main():
                     path=file_path, operation="READ",
                 ))
 
-        if semantic_sources is not None and (args.executable or not reporter.has_errors()):
+        if semantic_sources is not None and (semantic_export_requested or not reporter.has_errors()):
             queue.extend(path for path in semantic_sources.discover(ast) if path not in processed_files)
 
         if not reporter.has_errors():
@@ -219,16 +216,14 @@ def main():
     
     target_files = sorted(processed_files)
     if semantic_sources is not None:
-        semantic_sources.resolve(
-            valid_asts, reporters, require_captured=semantic_export_requested or args.executable,
-        )
+        semantic_sources.resolve(valid_asts, reporters, require_captured=semantic_export_requested)
 
     entrypoint_failure = False
     if semantic_validation_requested and len(parsed_asts) != len(valid_asts):
         # Local validation can exclude a parsed file (for example, one with an
         # ambiguous FLOW name). Its authored declarations still count.
         try:
-            resolve_entrypoints(parsed_asts, executable=args.executable)
+            resolve_entrypoints(parsed_asts, executable=semantic_export_requested)
         except EntrypointValidationError as exc:
             _report_entrypoint_errors(reporters, exc)
             entrypoint_failure = True
@@ -246,13 +241,13 @@ def main():
         # Capture expected occurrences before semantic conversion mutates the model.
         if semantic_export_requested and not any(reporter.has_errors() for reporter in reporters.values()):
             try:
-                inventory = CPCInventory(asts, source_paths, source_digests, executable=args.executable)
+                inventory = CPCInventory(asts, source_paths, source_digests, executable=True)
             except CPCReconciliationError as exc:
                 inventory_error = exc
 
         sem_pipeline = SemanticPipeline(validate_built_in_types=True, cpc=True)
         try:
-            semantic_system = sem_pipeline.run(asts, global_version=args.gasd_ver, executable=args.executable)
+            semantic_system = sem_pipeline.run(asts, global_version=args.gasd_ver, executable=semantic_export_requested)
             sem_rep = sem_pipeline.get_reporter()
             for sem_err in sem_rep.errors:
                 file_key = sem_err.location.file if sem_err.location and sem_err.location.file else "unknown"
@@ -276,7 +271,7 @@ def main():
             location = exc.location
             key = location.file if location and location.file in reporters else next(iter(reporters))
             reporters[key].add_semantic_error(ValidationSemanticError(
-                code="SEMANTIC", severity="ERROR", message=str(exc),
+                code=exc.code, severity="ERROR", message=str(exc),
                 line=location.startLine if location else 1,
                 column=location.startCol if location else 1,
                 endLine=location.endLine if location else None,
@@ -293,7 +288,9 @@ def main():
             ))
 
     # === Phase 5: Result Reporting ===
+    semantic_incomplete = semantic_validation_requested and semantic_system is None
     failure_count = 0
+    incomplete_count = 0
     success_count = 0
     warning_total = 0
     all_reports = []
@@ -303,24 +300,35 @@ def main():
         abs_file_path = os.path.abspath(file_path)
         file_ver = sem_pipeline.file_versions.get(abs_file_path, sem_pipeline.file_versions.get(file_path, args.gasd_ver)) if sem_pipeline else args.gasd_ver
         
-        has_warnings = reporter.get_warning_count() > 0
-        is_failure = reporter.has_errors() or (file_ver == "1.2" and has_warnings)
+        has_errors = reporter.has_errors()
+        warning_count = reporter.get_warning_count()
+        has_diagnostics = has_errors or warning_count or reporter.get_info_count()
+        is_failure = has_errors or (file_ver == "1.2" and warning_count > 0)
+        is_incomplete = semantic_incomplete and not is_failure
         
         if is_failure:
             failure_count += 1
+        elif is_incomplete:
+            incomplete_count += 1
         else:
             success_count += 1
         
-        warning_total += reporter.get_warning_count()
+        warning_total += warning_count
 
         if args.json:
-            all_reports.append(reporter.to_dict())
-        elif reporter.has_errors() or reporter.get_warning_count() > 0 or reporter.get_info_count() > 0:
+            file_report = reporter.to_dict()
+            if is_incomplete:
+                file_report.update(success=False, validationStatus="INCOMPLETE")
+            all_reports.append(file_report)
+        elif is_incomplete or has_diagnostics:
             if is_failure:
                 print(f"ERROR: {reporter.source_file} failed validation", file=sys.stderr)
+            elif is_incomplete:
+                print(f"INCOMPLETE: {reporter.source_file} semantic validation did not complete", file=sys.stderr)
             else:
                 print(f"OK Passed (with warnings): {reporter.source_file}", file=sys.stderr)
-            print(reporter.to_console(), file=sys.stderr)
+            if has_diagnostics:
+                print(reporter.to_console(), file=sys.stderr)
         elif not has_ast_output:
             print(f"OK Passed: {reporter.source_file}", file=sys.stderr)
 
@@ -339,7 +347,7 @@ def main():
             status = "PASSED"
             if args.no_validate:
                 status = "NOT_PERFORMED"
-            elif failure_count > 0:
+            elif failure_count or incomplete_count:
                 status = "FAILED"
             
             gasd_file_version = VersionResolver.resolve_metadata_version(
@@ -358,7 +366,7 @@ def main():
     # === AST Export ===
     output_error = None
     export_fingerprints = None
-    if export_requested and not failure_count:
+    if export_requested and not (failure_count or incomplete_count):
         ast_json = None
         content_fields = None
         try:
@@ -417,11 +425,13 @@ def main():
 
     if args.json:
         report = {
-            "success": failure_count == 0 and output_error is None,
+            "success": not (failure_count or incomplete_count or output_error),
             "successCount": success_count,
             "failureCount": failure_count,
             "reports": all_reports,
         }
+        if incomplete_count:
+            report["incompleteCount"] = incomplete_count
         if export_fingerprints is not None:
             report["semantic_validate"] = {**(marker or {}), **export_fingerprints}
             report["semantic_ast_sha512"] = export_fingerprints[BYTE_HASH_KEY]
@@ -440,12 +450,15 @@ def main():
         if output_error:
             print(f"Error: Could not write AST to {args.ast_output!r}: {output_error}", file=sys.stderr)
         print("\n--- Summary ---", file=sys.stderr)
-        print(f"Files Validated: {len(target_files)}", file=sys.stderr)
+        file_count_label = "Files Processed" if incomplete_count else "Files Validated"
+        print(f"{file_count_label}: {len(target_files)}", file=sys.stderr)
         print(f"Pass:            {success_count}", file=sys.stderr)
         print(f"Failed:          {failure_count}", file=sys.stderr)
+        if incomplete_count:
+            print(f"Incomplete:      {incomplete_count}", file=sys.stderr)
         print(f"Warnings:        {warning_total}", file=sys.stderr)
 
-    sys.exit(1 if failure_count or output_error else 0)
+    sys.exit(1 if failure_count or incomplete_count or output_error else 0)
 
 if __name__ == "__main__":
     main()

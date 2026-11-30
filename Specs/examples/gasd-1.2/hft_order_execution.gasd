@@ -42,6 +42,7 @@ FLOW execute_trade(req: OrderRequest) -> Result<ExecutionReport>:
         POSTCONDITION: "Buffer is ready for DMA transfer"
     3. ACHIEVE "ExchangeGateway.submit_order"
         DEPENDS_ON: [step 1, step 2]
+        POSTCONDITION: result IS ExecutionReport
         POSTCONDITION: result.filled_qty <= req.quantity
         POSTCONDITION: result.latency_ns < 50000 // 50 microsecond budget
     4. RETURN result_of(step 3)

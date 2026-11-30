@@ -1,0 +1,29 @@
+VERSION 1.2
+CONTEXT: "Extraction patch: Artifact provenance and rationale compatibility"
+TARGET: "Go-lang and Lean 4"
+NAMESPACE: "pox.patch.epic008"
+TRACE: "#EPIC-008"
+TRACE: "PX-AC-008-01"
+TRACE: "PX-AC-008-02"
+TRACE: "PX-AC-008-03"
+TRACE: "PX-AC-008-04"
+TRACE: "PX-REQ-008"
+
+COMPONENT ExtractionPatch008:
+    INTERFACE:
+        validate_contract(input: Any) -> Boolean
+
+FLOW extraction_patch_epic008(input: Any) -> Boolean:
+    // PX-AC-008-01: After parser and extractor corrections, regenerate both Hello World AST files, POT JSON, Lean output, coverage checks, and any summaries or packaged copies derived from them. Counts and hashes MUST be generated from the corrected artifacts; 122 obligations and 19 design POs are review observations, not required final counts.
+    1. ACHIEVE "Validate PX-AC-008-01"
+        POSTCONDITION: result == true
+    // PX-AC-008-02: Regeneration MUST record source paths and content hashes for all design/validation inputs, parser and POX versions, applicable registry/schema versions, and the Lean toolchain used for checking. The artifact workflow MUST detect a source change that makes a cached AST stale and require regeneration. POX's AST-only mode is not required to discover unavailable source files.
+    2. ACHIEVE "Validate PX-AC-008-02"
+        POSTCONDITION: result == true
+    // PX-AC-008-03: Cached and freshly parsed inputs representing the same sources MUST agree on semantic values and trace/branch inventory. The stale C target MUST be removed by reparsing current sources, rather than manually editing generated obligations to resemble lean-4 output.
+    3. ACHIEVE "Validate PX-AC-008-03"
+        POSTCONDITION: result == true
+    // PX-AC-008-04: End-to-end checks MUST run through the actual supported parser and POX CLI, as well as focused normalized-AST cases. Merely repairing handwritten AST fixtures or golden output MUST NOT satisfy acceptance. Equivalent file and stdin inputs MUST produce equivalent semantic results. Deterministic output checks MUST follow NFR-002 and document reproducible timestamp/provenance handling; discarding headers does not establish byte-identical Lean output.
+    4. ACHIEVE "Validate PX-AC-008-04"
+        POSTCONDITION: result == true
+    5. RETURN true

@@ -18,7 +18,7 @@ FLOW validate_rationale_negative():
         @trace(#BUG-2) AS ACHIEVE_BUG2_NEG_01
 
     2. ACHIEVE "Reject: DECISION block with RATIONALE as empty string":
-        POSTCONDITION: result IS SyntaxError OR result.rationale == ""
+        POSTCONDITION: "The result is a syntax error or its rationale is empty."
         @trace(#BUG-2) AS ACHIEVE_BUG2_NEG_02
 
     3. ACHIEVE "Reject: DECISION block with RATIONALE placed before CHOSEN":

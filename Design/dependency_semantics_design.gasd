@@ -32,7 +32,7 @@ DECISION "Inference Fallback":
 // ===================================================================
 
 /// DEPENDS_ON clause grammar rule.
-TYPE DependsOnRule @trace #AC-V2-005-01:
+TYPE DependsOnRule @trace("AC-V2-005-01") AS TRACE_AC_V2_005_01:
     syntax: "DEPENDS_ON step_ref (',' step_ref)*"
     step_ref: "STEP INTEGER"
 
@@ -41,7 +41,7 @@ TYPE DependsOnRule @trace #AC-V2-005-01:
 // ===================================================================
 
 /// Builds a directed acyclic graph from FLOW step dependencies.
-COMPONENT DependencyGraphBuilder @trace #AC-V2-005-01:
+COMPONENT DependencyGraphBuilder @trace("AC-V2-005-01") AS TRACE_AC_V2_005_01_2:
     PATTERN: "Builder"
     DEPENDENCIES: []
     INTERFACE:
@@ -51,22 +51,28 @@ COMPONENT DependencyGraphBuilder @trace #AC-V2-005-01:
 
 /// Validates DEPENDS_ON references and detects cycles.
 FLOW validate_dependencies(ast: GASDFile) -> List<SemanticError>:
-    @trace #AC-V2-005-02, #AC-V2-005-03
-    1. ACHIEVE "Collect all FLOW definitions from AST"
-    2. ACHIEVE "For each FLOW, extract all DEPENDS_ON step references"
-    3. ACHIEVE "For each DEPENDS_ON, verify referenced step number exists in the same FLOW"
+    @trace("AC-V2-005-02", "AC-V2-005-03") AS TRACE_AC_V2_005_02
+    1. ACHIEVE "Collect all FLOW definitions from AST":
+        POSTCONDITION: "The collection contains every FLOW definition in the input syntax tree."
+    2. ACHIEVE "For each FLOW, extract all DEPENDS_ON step references":
+        POSTCONDITION: "Each FLOW has a list of its authored DEPENDS_ON step references."
+    3. ACHIEVE "For each DEPENDS_ON, verify referenced step number exists in the same FLOW":
+        POSTCONDITION: "Each referenced step number resolves within its FLOW or is recorded as missing."
     4. ENSURE "All DEPENDS_ON step references are valid"
         OTHERWISE THROW "LINT-008: DEPENDS_ON references non-existent step"
-    5. ACHIEVE "Build dependency graph and run cycle detection"
+    5. ACHIEVE "Build dependency graph and run cycle detection":
+        POSTCONDITION: "The dependency graph contains the resolved step references and every cycle is detected."
     6. ENSURE "No circular dependencies exist in graph"
         OTHERWISE THROW "LINT-009: Circular dependency detected"
     7. RETURN "List of errors"
 
 /// Infers dependencies when DEPENDS_ON is absent.
 FLOW infer_dependencies(flow: FlowRule) -> List<List<Integer>>:
-    @trace #AC-V2-005-04
-    1. ACHIEVE "Analyze variable usage: if step N uses output of step M, N depends on M"
-    2. ACHIEVE "Apply sequential ordering: step N implicitly depends on step N-1 unless overridden"
+    @trace("AC-V2-005-04") AS TRACE_AC_V2_005_04
+    1. ACHIEVE "Analyze variable usage: if step N uses output of step M, N depends on M":
+        POSTCONDITION: "An inferred dependency connects each consuming step to the step that produces its input."
+    2. ACHIEVE "Apply sequential ordering: step N implicitly depends on step N-1 unless overridden":
+        POSTCONDITION: "Each eligible step after the first depends on its predecessor unless an explicit dependency overrides that order."
     3. ENSURE "Inference produces deterministic results"
         OTHERWISE THROW "Non-deterministic dependency inference"
     4. RETURN "Inferred dependency graph"
@@ -75,8 +81,8 @@ FLOW infer_dependencies(flow: FlowRule) -> List<List<Integer>>:
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "DEPENDS_ON MUST reference only step numbers that exist within the same FLOW" @trace #AC-V2-005-02
-CONSTRAINT: "LINT-008: Error if DEPENDS_ON references a non-existent step" @trace #AC-V2-005-02
-CONSTRAINT: "LINT-009: Error if DEPENDS_ON creates circular dependencies" @trace #AC-V2-005-03
-CONSTRAINT: "In VERSION 1.2, steps with unambiguous inferred dependencies MAY omit DEPENDS_ON" @trace #AC-V2-005-04
-CONSTRAINT: "Dependency inference MUST produce deterministic results" @trace #AC-V2-005-04
+CONSTRAINT: "DEPENDS_ON MUST reference only step numbers that exist within the same FLOW" @trace("AC-V2-005-02") AS TRACE_AC_V2_005_02_2
+CONSTRAINT: "LINT-008: Error if DEPENDS_ON references a non-existent step" @trace("AC-V2-005-02") AS TRACE_AC_V2_005_02_3
+CONSTRAINT: "LINT-009: Error if DEPENDS_ON creates circular dependencies" @trace("AC-V2-005-03") AS TRACE_AC_V2_005_03
+CONSTRAINT: "In VERSION 1.2, steps with unambiguous inferred dependencies MAY omit DEPENDS_ON" @trace("AC-V2-005-04") AS TRACE_AC_V2_005_04_2
+CONSTRAINT: "Dependency inference MUST produce deterministic results" @trace("AC-V2-005-04") AS TRACE_AC_V2_005_04_3

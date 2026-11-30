@@ -1,0 +1,11 @@
+VERSION 1.2
+CONTEXT: "Verify compatibility and fingerprints for RETURN step results"
+TARGET: "Python3"
+NAMESPACE: "validation.step_result_reference.regression"
+TRACE: "BUG-8", "RT-BUG8-01", "RT-SEMAST-006-01", "AC-AST-PROVENANCE-017-02"
+
+FLOW verify_compatibility():
+    1. ACHIEVE "Export a legacy FLOW with an explicit dependency, a step result, a quoted lookalike, and a call whose argument is the single identifier step1."
+        POSTCONDITION: "The step result is resolved and its dependency clause is retained. The other operands retain their existing String representation."
+    2. ACHIEVE "Export equivalent sources to stdout and a file, then change only which existing step is referenced."
+        POSTCONDITION: "Each export links to its local step id. Equivalent references have matching content fingerprints across different generated ids. Changing the referenced step changes the content fingerprint."

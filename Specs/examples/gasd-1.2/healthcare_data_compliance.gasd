@@ -38,6 +38,7 @@ FLOW request_access(user_id: String, record_id: UUID) -> Result<PatientRecord>:
         POSTCONDITION: "User has READ permission on record_id"
     3. ACHIEVE "Retrieve Record from Vault"
         DEPENDS_ON: [step 2]
+        POSTCONDITION: result IS PatientRecord
         POSTCONDITION: result.id == record_id
         POSTCONDITION: "PHI fields are decrypted in-memory"
     4. ACHIEVE "AuditService.log_access"

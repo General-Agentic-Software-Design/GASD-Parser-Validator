@@ -11,27 +11,24 @@ CONTEXT: "Compiler / Language Tooling — GASD File Versioning"
 TARGET: "Python3"
 TRACE: "US-PARSER-009"
 
-TYPE ValidationMarker:
-    _internal: Boolean
-
-TYPE JSON:
-    _internal: Boolean
+IMPORT "semantic_validation_marker_design.gasd"
+IMPORT "semantic_ast_model_design.gasd"
 
 // ===================================================================
 // Decisions
 // ===================================================================
 
-DECISION "Version Field Placement" @trace(#AC-PARSER-009-01, #AC-PARSER-009-05, #AC-PARSER-009-06):
+DECISION "Version Field Placement" @trace("AC-PARSER-009-01", "AC-PARSER-009-05", "AC-PARSER-009-06") AS DEC_VERSION_FIELD_PLACEMENT:
     CHOSEN: "Dual projection: semantic_validate.gasd_file_version and metadata.version"
     RATIONALE: "The validation marker exposes parser certificate metadata, while semantic metadata exposes the effective GASD file version beside context, target, and trace for downstream semantic consumers."
     ALTERNATIVES: ["Only semantic_validate.gasd_file_version", "Only metadata.version", "Root-level key 'gasd_file_version'"]
-    AFFECTS: [ValidationMarker, SemanticAstMetadata]
+    AFFECTS: [GasdFileVersion, SemanticAstMetadata]
 
-DECISION "Missing Version Fallback" @trace(#AC-PARSER-009-03):
+DECISION "Missing Version Fallback" @trace("AC-PARSER-009-03") AS DEC_VERSION_MISSING_FALLBACK:
     CHOSEN: "Literal string 'unknown'"
     RATIONALE: "Provides a non-null, unambiguous signal that the version was omitted in the source, triggering manual review or fallback rules."
     ALTERNATIVES: ["Omit the field", "Empty string", "Literal string 'unknown'"]
-    AFFECTS: [GasdFileVersion]
+    AFFECTS: [resolve_gasd_file_version]
 
 // ===================================================================
 // Semantic Model Extension
@@ -80,6 +77,6 @@ FLOW export_ast_sem_version_metadata(metadata: SemanticAstMetadata, marker: Vali
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "The 'gasd_file_version' MUST always be correctly populated as long as 'semantic_validate' is emitted, even in cases of partial semantic failure." @trace(#AC-PARSER-009-03) AS CONST_VERSION_ROBUSTNESS
-CONSTRAINT: "The root metadata object MUST contain 'version' whenever --ast-sem emits Semantic AST JSON." @trace(#AC-PARSER-009-05) AS CONST_METADATA_VERSION_PRESENT
-CONSTRAINT: "The metadata.version value MUST match semantic_validate.gasd_file_version whenever semantic_validate is present." @trace(#AC-PARSER-009-06) AS CONST_VERSION_VALUES_MATCH
+CONSTRAINT: "The 'gasd_file_version' MUST always be correctly populated as long as 'semantic_validate' is emitted, even in cases of partial semantic failure." @trace("AC-PARSER-009-03") AS CONST_VERSION_ROBUSTNESS
+CONSTRAINT: "The root metadata object MUST contain 'version' whenever --ast-sem emits Semantic AST JSON." @trace("AC-PARSER-009-05") AS CONST_METADATA_VERSION_PRESENT
+CONSTRAINT: "The metadata.version value MUST match semantic_validate.gasd_file_version whenever semantic_validate is present." @trace("AC-PARSER-009-06") AS CONST_VERSION_VALUES_MATCH

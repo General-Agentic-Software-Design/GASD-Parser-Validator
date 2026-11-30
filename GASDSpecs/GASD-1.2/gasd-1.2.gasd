@@ -594,4 +594,5 @@ FLOW transpile_process(source: String, target: String) -> String:
     6. ACHIEVE "Platform Optimization" @optimize("target-specific") AS PLATFORM_OPTIMIZE
         POSTCONDITION: result.optimized == true
     7. APPLY "Code Generation" TO intermediate_model @algorithm(target) AS CODEGEN_ALGORITHM
+        POSTCONDITION: result IS String
     8. RETURN result_of(step 7)

@@ -1,4 +1,5 @@
 import os
+from collections import defaultdict
 from typing import List, Dict, Any, Optional, Union, Set
 from ..ast.ASTNodes import (
     GASDFile, TypeDefinition, ComponentDefinition, FlowDefinition, StrategyDefinition, Decision, 
@@ -10,13 +11,13 @@ from .SemanticNodes import (
     ResolvedTypeNode, ResolvedComponentNode, ResolvedFlowNode, ResolvedStrategyNode, ResolvedDecisionNode,
     ResolvedConstraintNode, ResolvedFieldNode, TypeContract, ScopeEnum, ResolvedParameter,
     ResolvedQuestionNode, ResolvedApprovalNode, ResolvedReviewNode, SymbolLink, SemanticFlowStep,
-    ResolvedExpression, ResolvedMethodNode, SemanticNodeBase, ResolvedAnnotation,
+    ResolvedExpression, ResolvedMethodNode, SemanticNodeBase, ResolvedAnnotation, StepReferenceNode,
     ResolvedContractNode, ResolvedModelNode, ResolvedAssumptionNode
 )
 from .SymbolTable import SymbolTable, SymbolEntry, SymbolKind, SemanticError
 from .AnnotationResolver import AnnotationResolver
 from .TypeContractBinder import BinderEngine
-from .FlowAnalyzer import FlowAnalyzer
+from .FlowAnalyzer import FlowAnalyzer, describe_step_result_type, step_result_types_match
 from .StrategyResolver import StrategyResolver
 from .DecisionResolver import DecisionResolver
 from .NamespaceResolver import NamespaceResolver
@@ -69,11 +70,12 @@ class SemanticPipeline:
             getattr(node, 'endColumn', getattr(node, 'column', 0))
         )
 
-    def _res_type_expr(self, expr, file: str = "unknown") -> Optional[TypeContract]:
+    def _res_type_expr(self, expr, file: str = "unknown", *, assertion_location=None) -> Optional[TypeContract]:
         """Convert a syntactic type expression into its semantic form."""
         if not expr: return None
         
-        args = [self._res_type_expr(a, file) for a in getattr(expr, "genericArgs", []) or []]
+        args = [self._res_type_expr(a, file, assertion_location=assertion_location)
+                for a in getattr(expr, "genericArgs", []) or []]
         
         # GASD 1.1: Literal types (baseType == "literal") are self-resolving; skip resolution.
         # @trace #AC-X-SEMAST-004-05
@@ -83,7 +85,10 @@ class SemanticPipeline:
 
         # AC-X-SEMAST-004-04: Resolve type reference
         symbol = self.symbol_table.resolve(expr.baseType)
-        if not symbol:
+        if not symbol or (assertion_location is not None and symbol.kind != SymbolKind.Type):
+             if assertion_location is not None:
+                 raise SemanticError(f"Unknown step result type '{expr.baseType}'.",
+                                     location=assertion_location, code="InvalidStepResultType")
              # Builtins are already registered in global_scope, so if not found, it's truly unknown
              file_ver = self.file_versions.get(file, self.global_version)
              level = ErrorLevel.INFO if file_ver == "1.1" else ErrorLevel.ERROR
@@ -104,6 +109,8 @@ class SemanticPipeline:
         from .SymbolTable import BuiltinTypeRegistry
         arity_err = BuiltinTypeRegistry.validateGenerics(symbol.name, len(args))
         if arity_err:
+             if assertion_location is not None:
+                 raise SemanticError(arity_err, location=assertion_location, code="InvalidStepResultType")
              file_ver = self.file_versions.get(file, self.global_version)
              level = ErrorLevel.INFO if file_ver == "1.1" else ErrorLevel.ERROR
              from .SemanticErrorReporter import StructuredSemanticError
@@ -118,10 +125,12 @@ class SemanticPipeline:
                  raise SemanticError(err.message, location=err.location)
 
         # Use the canonical name (FQN) for the type reference
-        return self._type_contract(expr, symbol.name, args, file)
+        return self._type_contract(expr, symbol.name, args, file,
+                                   qualified_name=getattr(symbol.nodeLink, "fqn", symbol.name))
 
-    def _type_contract(self, expr, name, args, file, literal=None):
-        resolved = TypeContract(name, args=args, literal_value=literal)
+    def _type_contract(self, expr, name, args, file, literal=None, *, qualified_name=None):
+        resolved = TypeContract(name, args=args, literal_value=literal, qualified_name=qualified_name,
+                                optional=expr.isOptional, enum_values=expr.enumValues)
         if self.cpc:
             resolved.cpc_fields = {
                 "declaredType": expr.baseType,
@@ -157,7 +166,7 @@ class SemanticPipeline:
                                      **self._node_fields(parameter, file, ScopeEnum.FIELD)}
         return resolved
 
-    def _res_match(self, node: MatchNode, file: str) -> SemanticFlowStep:
+    def _res_match(self, node: MatchNode, file: str, step_sources: dict) -> SemanticFlowStep:
         """Resolve a MATCH node into a SemanticFlowStep tree."""
         target_expr = ResolvedExpression("String", TypeContract("String"), node.expression)
         cases = []
@@ -170,7 +179,7 @@ class SemanticPipeline:
             )
             if self.cpc:
                 case_step.cpc_fields = {"patterns": c.patterns}
-                case_step.subSteps = [self._res_step(step, file) for step in c.steps]
+                case_step.subSteps = [self._res_step(step, file, step_sources) for step in c.steps]
                 cases.append(case_step)
                 continue
             # MatchCase.target is currently a string representation of the result
@@ -193,11 +202,12 @@ class SemanticPipeline:
             resolved.stepNumber = getattr(node, "stepNumber", None)
             resolved.annotations = self.annotation_resolver.resolve(node.annotations, ScopeEnum.STEP)
             resolved.cpc_fields = {"stepId": getattr(node, "stepId", None), "branch": getattr(node, "branch", None)}
+        step_sources[resolved] = node
         return resolved
 
-    def _res_step(self, step: Any, file: str) -> SemanticFlowStep:
+    def _res_step(self, step: Any, file: str, step_sources: dict) -> SemanticFlowStep:
         if isinstance(step, MatchNode):
-            return self._res_match(step, file)
+            return self._res_match(step, file, step_sources)
             
         # Robust handling for non-FlowStepNodes (like FieldNode if it appears in flow)
         if not hasattr(step, "action") or not hasattr(step, "target"):
@@ -241,7 +251,7 @@ class SemanticPipeline:
              bindings[step.asBinding] = SymbolLink(step.typePath)
              
         # Resolve sub-steps
-        subs = [self._res_step(s, file) for s in (getattr(step, "subSteps", []) or [])]
+        subs = [self._res_step(s, file, step_sources) for s in (getattr(step, "subSteps", []) or [])]
         
         # Handle block-level OTHERWISE from sub-steps
         for i, s in enumerate(subs):
@@ -258,6 +268,7 @@ class SemanticPipeline:
                 if self.cpc:
                     otherwise_path.annotations = s.annotations
                     otherwise_path.cpc_fields = {"branch": "otherwise"}
+                step_sources[otherwise_path] = step_sources.pop(s)
                 # Remove from sub-steps as it's now in otherwise_path
                 subs.pop(i)
                 break
@@ -288,7 +299,79 @@ class SemanticPipeline:
             if len(handlers) == 1:
                 resolved.errorPath = handlers[0]
                 resolved.subSteps.remove(handlers[0])
+        step_sources[resolved] = step
         return resolved
+
+    def _created_result_type(self, expr, file: str) -> TypeContract:
+        symbol = self.symbol_table.resolve(expr.baseType) if expr else None
+        if not symbol or symbol.kind != SymbolKind.Type:
+            return TypeContract("Any")
+        args = [self._created_result_type(arg, file) for arg in expr.genericArgs or ()]
+        return self._type_contract(expr, symbol.name, args, file,
+                                   qualified_name=getattr(symbol.nodeLink, "fqn", symbol.name))
+
+    def _asserted_step_result_type(self, producer, file: str, return_location: SourceRange) -> Optional[TypeContract]:
+        known_type = None
+        for expr in getattr(producer, "resultTypeAssertions", ()):
+            asserted_type = self._res_type_expr(expr, file, assertion_location=return_location)
+            if asserted_type.qualifiedName == "Any":
+                continue
+            if known_type is not None and not step_result_types_match(known_type, asserted_type):
+                raise SemanticError(
+                    f"Step {producer.stepNumber} has conflicting whole-result type assertions "
+                    f"{describe_step_result_type(known_type)} and {describe_step_result_type(asserted_type)}.",
+                    location=return_location, code="InvalidStepResultType",
+                )
+            known_type = asserted_type
+        return known_type
+
+    def _project_step_result_type(self, result_type: TypeContract, member_path) -> TypeContract:
+        for member in member_path:
+            symbol = self.symbol_table.resolve(result_type.qualifiedName)
+            if not symbol or symbol.kind != SymbolKind.Type:
+                return TypeContract("Any")
+            field = symbol.nodeLink.fields.get(member)
+            if field is None:
+                return TypeContract("Any")
+            result_type = field.typeRef
+        return result_type
+
+    def _res_flow_steps(self, flow: FlowDefinition, resolved: ResolvedFlowNode, file: str) -> List[SemanticFlowStep]:
+        step_sources = {}
+        pipeline = [self._res_step(step, file, step_sources) for step in flow.steps]
+        numbered_steps = defaultdict(list)
+        for step in step_sources:
+            if step.stepNumber is not None:
+                numbered_steps[step.stepNumber].append(step)
+
+        for step, source in step_sources.items():
+            reference = getattr(source, "stepReference", None)
+            if reference is None:
+                continue
+            matches = numbered_steps[reference.stepNumber]
+            description = f"result_of references step {reference.stepNumber} in FLOW '{flow.name}'"
+            if not matches:
+                raise SemanticError(f"{description}, but that step does not exist.", location=step.sourceMap)
+            if len(matches) > 1:
+                raise SemanticError(f"{description}, but that step number is ambiguous.", location=step.sourceMap)
+            producer = matches[0]
+            if producer is step:
+                raise SemanticError(f"{description}, but a step cannot reference its own result.", location=step.sourceMap)
+            if producer.operation in {"ENSURE", "VALIDATE", "IF", "ELSE", "ON_ERROR", "LOG", "RETURN", "THROW"}:
+                raise SemanticError(
+                    f"{description}, but {producer.operation} does not produce a result.",
+                    location=step.sourceMap, code="StepHasNoResult",
+                )
+            producer_source = step_sources[producer]
+            asserted_type = self._asserted_step_result_type(producer_source, file, step.sourceMap)
+            producer_type = asserted_type or self._created_result_type(getattr(producer_source, "createdType", None), file)
+            result_type = self._project_step_result_type(producer_type, reference.memberPath)
+            operand = StepReferenceNode(
+                result_type, reference.stepNumber, producer.id, reference.memberPath,
+            )
+            self.flow_analyzer.validate_step_result_return(step, resolved, operand)
+            step.targetExpression = operand
+        return pipeline
 
     def _signatures_match(self, flow: ResolvedFlowNode, method: ResolvedMethodNode) -> bool:
         if len(flow.inputs) != len(method.inputs):
@@ -494,6 +577,7 @@ class SemanticPipeline:
             self.symbol_table.exit_scope()
 
         # Pass 2: Resolution & Cross-linking
+        flows_to_resolve = []
         for fpath in processing_order:
             node = file_nodes[fpath]
             ast = node.syntacticRoot
@@ -566,7 +650,7 @@ class SemanticPipeline:
                 res_f: ResolvedFlowNode = self.symbol_table.resolve(fqn).nodeLink
                 res_f.inputs = self._res_params(f.parameters, fpath if self.cpc else "unknown")
                 res_f.output = self._res_type_expr(f.returnType, fpath)
-                res_f.pipeline = [self._res_step(s, fpath) for s in f.steps]
+                flows_to_resolve.append((node.namespace, fpath, f, res_f))
 
             for s in ast.strategies:
                 fqn = f"{node.namespace}.{s.name}" if node.namespace != "global" else s.name
@@ -589,6 +673,15 @@ class SemanticPipeline:
                     }
 
             self.symbol_table.exit_scope()
+
+        # Step results can use fields from any imported type. Bind them after all field contracts.
+        for namespace, fpath, flow, resolved in flows_to_resolve:
+            self.symbol_table.enter_scope(namespace)
+            try:
+                self.flow_analyzer.set_version(VersionResolver.resolve_version(file_nodes[fpath].syntacticRoot, global_version))
+                resolved.pipeline = self._res_flow_steps(flow, resolved, fpath)
+            finally:
+                self.symbol_table.exit_scope()
 
         # Pass 3: Global Validation & GEP-6 Collections
         all_contracts = []

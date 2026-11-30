@@ -31,18 +31,18 @@ DECISION "Annotation Inheritance":
 // Components
 // ===================================================================
 
-COMPONENT AnnotationProcessor @trace #AC-SEMAST-004-03, #AC-X-SEMAST-003-01:
+COMPONENT AnnotationProcessor @trace("AC-SEMAST-004-03", "AC-X-SEMAST-003-01") AS TRACE_AC_SEMAST_004_03:
     INTERFACE:
         /// Parse and validate an annotation on a construct.
-        process(annotation: AnnotationRule) -> ResolvedAnnotation @trace #AC-SEMAST-004-02, #AC-X-SEMAST-003-01
+        process(annotation: AnnotationRule) -> ResolvedAnnotation @trace("AC-SEMAST-004-02", "AC-X-SEMAST-003-01") AS TRACE_AC_SEMAST_004_02
         /// Validate annotation usage against scope and arguments.
-        validate(annotation: ResolvedAnnotation, node: SemanticNodeBase) -> Void @trace #AC-SEMAST-004-03
+        validate(annotation: ResolvedAnnotation, node: SemanticNodeBase) -> Void @trace("AC-SEMAST-004-03") AS TRACE_AC_SEMAST_004_03_2
         /// Extract specific annotation by name with hierarchy walking.
-        get(node: SemanticNodeBase, name: String) -> ResolvedAnnotation @optional
+        get(node: SemanticNodeBase, name: String) -> ResolvedAnnotation @optional AS OPTIONAL_ANNOTATION_LOOKUP
 
 // ===================================================================
 // Standard Annotations (§14 Reference)
 // ===================================================================
 
-CONSTRAINT: "Annotations MUST be validated for correct argument types (e.g. @trace requires String)." @trace #AC-SEMAST-004-05
-CONSTRAINT: "Scoped annotations (e.g. @sensitive) MUST propagate to child nodes if not overridden." @trace #AC-SEMAST-004-06
+CONSTRAINT: "Annotations MUST be validated for correct argument types (e.g. @trace requires String)." @trace("AC-SEMAST-004-05") AS TRACE_AC_SEMAST_004_05
+CONSTRAINT: "Scoped annotations (e.g. @sensitive) MUST propagate to child nodes if not overridden." @trace("AC-SEMAST-004-06") AS TRACE_AC_SEMAST_004_06

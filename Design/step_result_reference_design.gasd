@@ -1,0 +1,10 @@
+VERSION 1.2
+CONTEXT: "Resolve RETURN step results in the semantic AST"
+TARGET: "ANTLR4", "Python3"
+NAMESPACE: "design.step_result_reference"
+TRACE: "BUG-8", "AC-SEMAST-001-12", "AC-SEMAST-006-03", "RT-SEMAST-006-01", "AST-AC-003-01", "AC-AST-PROVENANCE-017-02"
+
+CONSTRAINT: "Capture the integer in RETURN result_of(step N) from parser tokens before flattening the operand into text. Preserve optional grouping and dotted member paths on the reference. Keep the existing textual target in syntax-only output and preserve the existing behavior of other RETURN operands, including quoted lookalikes and calls with a single identifier argument such as step1."
+CONSTRAINT: "Resolve a RETURN reference against numbered steps in its enclosing FLOW. Include steps in nested flow blocks and keep separate FLOW scopes even for identical step numbers. Report missing, ambiguous, and self references as semantic errors at the RETURN action and prevent validated AST publication. Syntax-only parsing preserves unresolved step numbers."
+CONSTRAINT: "Export the resolved operand as a StepReferenceNode with kind StepReference, a numeric stepNumber, a symbolId matching the referenced SemanticFlowStep id, and an ordered memberPath. Infer and validate its type according to BUG-10 in step_result_return_type_design.gasd. The enclosing FLOW return declaration does not supply the producer type."
+CONSTRAINT: "Preserve explicit DEPENDS_ON independently of the result reference. A resolved reference uses the same JSON schema for stdout and file export and projects its symbolId to the target node's stable identity in the semantic content fingerprint."

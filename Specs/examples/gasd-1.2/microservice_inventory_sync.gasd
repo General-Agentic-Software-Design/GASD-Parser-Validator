@@ -44,6 +44,10 @@ TYPE OrderEvent:
     items: List<{sku: String, qty: Integer}>
     timestamp: DateTime
 
+TYPE OrderRecord:
+    id: UUID
+    status: String
+
 COMPONENT InventoryService:
     INTERFACE:
         reserve_stock(event: OrderEvent) -> Result<Boolean>
@@ -76,6 +80,7 @@ COMPONENT OrderPlacement:
 
 FLOW place_order(items: List<Any>) -> Result<UUID>:
     1. ACHIEVE "Create Order Record"
+        POSTCONDITION: result IS OrderRecord
         POSTCONDITION: result.status == "PENDING"
     2. ACHIEVE "Pay.execute_payment"
         POSTCONDITION: result.is_success == true

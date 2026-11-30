@@ -227,7 +227,13 @@ class CPCInventory:
             operation = operation if operation in ("THROW", "RETURN") else "RETURN"
             kind = "branch"
         annotations = self._include_annotations(node, ScopeEnum.STEP, owner, address)
-        fields = {"operation": operation, "targetExpression": {"value": target}, "annotations": annotations}
+        operand = {"value": target}
+        if node.stepReference is not None:
+            operand = {
+                "kind": "StepReference", "stepNumber": node.stepReference.stepNumber,
+                "memberPath": node.stepReference.memberPath,
+            }
+        fields = {"operation": operation, "targetExpression": operand, "annotations": annotations}
         if kind != "branch":
             fields.update(
                 stepNumber=node.stepNumber, stepId=getattr(node, "stepId", None),
@@ -459,6 +465,8 @@ class CPCInventory:
                 raise CPCReconciliationError(selection, "executable ENTRYPOINT differs from the source")
         elif "entrypoint" in artifact:
             raise CPCReconciliationError(self.first, "unexpected executable ENTRYPOINT")
+        step_ids = defaultdict(list)
+        step_references = []
         for occurrence in self.occurrences:
             value = artifact
             try:
@@ -469,6 +477,18 @@ class CPCInventory:
             field = _difference(occurrence.fields, value)
             if field:
                 raise CPCReconciliationError(occurrence, f"semantic {field} differs from the source")
+            if occurrence.address[2:3] == ("flows",):
+                flow = occurrence.address[:4]
+                number = occurrence.fields.get("stepNumber")
+                if number is not None:
+                    step_ids[flow, number].append(value.get("id"))
+                operand = occurrence.fields.get("targetExpression", {})
+                if operand.get("kind") == "StepReference":
+                    step_references.append((occurrence, (flow, operand["stepNumber"]), value["targetExpression"]))
+        for occurrence, target, operand in step_references:
+            symbol_id = operand.get("symbolId")
+            if not symbol_id or step_ids[target] != [symbol_id]:
+                raise CPCReconciliationError(occurrence, "semantic step result points to the wrong step")
         for name, count in self.root_counts.items():
             if len(artifact.get(name, ())) != count:
                 raise CPCReconciliationError(self.first, f"unexpected occurrence count in {name}")

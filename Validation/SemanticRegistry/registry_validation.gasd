@@ -15,7 +15,9 @@ FLOW validate_standard_annotations():
     // --- Data Validation ---
     
     1. ACHIEVE "Verify @range(min, max)":
-        POSTCONDITION: result.structural == "AST_PATTERN_MATCH" AND result.runtime == "PROPERTY_BASED_TEST"
+        POSTCONDITION:
+            result.structural == "AST_PATTERN_MATCH"
+            result.runtime == "PROPERTY_BASED_TEST"
         @trace(#AC-V2-002-02) AS ACHIEVE_REG_01_TRACE
     
     2. ACHIEVE "Verify @min_length(n)":

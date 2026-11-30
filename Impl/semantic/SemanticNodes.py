@@ -105,11 +105,17 @@ class SemanticNodeBase:
 
 
 class TypeContract:
-    def __init__(self, base_type: str, args: Optional[List['TypeContract']] = None, constraints: Optional[List[str]] = None, literal_value: Optional[str] = None):
+    def __init__(self, base_type: str, args: Optional[List['TypeContract']] = None,
+                 constraints: Optional[List[str]] = None, literal_value: Optional[str] = None,
+                 *, qualified_name: Optional[str] = None, optional: bool = False,
+                 enum_values: Optional[List[str]] = None):
         self.baseType = base_type
         self.args = args or []
         self.constraints = constraints or []
         self.literalValue = literal_value
+        self.qualifiedName = qualified_name or base_type
+        self.isOptional = optional
+        self.enumValues = tuple(enum_values or ())
 
     def to_dict(self):
         d = {
@@ -167,6 +173,20 @@ class ResolvedExpression:
         if self.value is not None:
             d["value"] = self.value
         return d
+
+
+class StepReferenceNode(ResolvedExpression):
+    def __init__(self, type_contract: TypeContract, step_number: int, symbol_id: str, member_path: List[str]):
+        super().__init__("StepReference", type_contract)
+        self.stepNumber = step_number
+        self.symbolId = symbol_id
+        self.memberPath = list(member_path)
+
+    def to_dict(self):
+        return {
+            **super().to_dict(), "stepNumber": self.stepNumber,
+            "symbolId": self.symbolId, "memberPath": self.memberPath,
+        }
 
 
 class SemanticFlowStep(SemanticNodeBase):

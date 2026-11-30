@@ -37,7 +37,7 @@ def create_gasd(path, content):
 def test_design_validation_completeness(run_cli, design_file, content):
     with tempfile.TemporaryDirectory() as tmpdir:
         file_path = os.path.join(tmpdir, design_file)
-        create_gasd(file_path, content + "\nFLOW f():\n  1. ACHIEVE 'T'\n    POSTCONDITION: true\n")
+        create_gasd(file_path, content + "\nFLOW f():\n  1. ACHIEVE 'T'\n    POSTCONDITION: result == true\n")
         exit_code, stdout, stderr = run_cli([file_path, "--ast-sem"])
         # Should pass if implementation supports it, currently might fail
         # For now, we ensure the test executes.

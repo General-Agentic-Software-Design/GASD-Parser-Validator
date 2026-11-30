@@ -87,6 +87,12 @@ class ComponentDefinition(ASTNodeBase):
     dependencies: Optional[List[str]] = None
 
 @dataclass
+class StepResultReference:
+    stepNumber: int
+    memberPath: List[str] = field(default_factory=list)
+
+
+@dataclass
 class FlowStepNode(ASTNodeBase):
     stepNumber: Optional[int] = None
     action: str = ""
@@ -99,6 +105,7 @@ class FlowStepNode(ASTNodeBase):
     dependsOn: Optional[List[str]] = field(default_factory=list) # GASD 1.2
     postconditions: Optional[List[str]] = field(default_factory=list) # GASD 1.2 (for ACHIEVE)
     timeout: Optional[str] = None # GASD 1.2
+    stepReference: Optional[StepResultReference] = None
 
 @dataclass
 class FlowDefinition(ASTNodeBase):

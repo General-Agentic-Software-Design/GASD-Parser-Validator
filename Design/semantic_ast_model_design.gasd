@@ -92,7 +92,7 @@ IMPORT "symbol_resolution_design.gasd"
 IMPORT "global_invariants_design.gasd"
 IMPORT "semantic_error_reporting_design.gasd"
 IMPORT "type_contract_binding_design.gasd"
-IMPORT "grammar_design.gasd"
+IMPORT "ast_design.gasd"
 
 TYPE SystemMetadata:
     version: String
@@ -199,8 +199,13 @@ TYPE ResolvedMethodNode:
     isAsync: Boolean @default(false)
 
 // ===================================================================
-// Symbol Table Design
+// Semantic Model Construction
 // ===================================================================
+
+COMPONENT SemanticPipeline:
+    PATTERN: "Pipeline"
+    INTERFACE:
+        run(fileNodes: List<ProjectFileNode>) -> SemanticSystem
 
 COMPONENT SemanticModelBuilder @trace("AC-SEMAST-001-11"):
     INTERFACE:

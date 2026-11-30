@@ -1,0 +1,565 @@
+/*
+   Design: EPIC-006 — Input Validation & Semantic AST Enforcement
+   ==============================================================
+   Enforces that all input to POX is a well-formed GASD Semantic AST
+   (output of gasd-parser --ast-sem), rejecting raw .gasd source text,
+   syntactic-only ASTs, and malformed payloads before extraction.
+
+   Covers: #US-023, #US-024, #US-025, #US-026
+   Requirements: #REQ-023, #REQ-024, #REQ-025, #REQ-026
+   Tests: AT-020, AT-021, AT-022
+*/
+
+VERSION 1.2
+CONTEXT: "POX Input Validation and Semantic AST Enforcement"
+TARGET: "Go-lang and Lean 4"
+NAMESPACE: "pox.core.input_validation"
+
+IMPORT "../EPIC-005/component_design.gasd" AS EPIC005
+
+TRACE: "#EPIC-006"
+TRACE: "#US-023", "#US-024", "#US-025", "#US-026"
+TRACE: "#REQ-023", "#REQ-024", "#REQ-025", "#REQ-026"
+TRACE: "#AC-023-08", "#AC-024-05", "#AC-025-07", "#AC-026-01", "#AC-026-02"
+TRACE: "#NFR-005", "#NFR-007"
+TRACE: "AT-020", "AT-021", "AT-022"
+
+// ===================================================================
+// DECISIONS
+// ===================================================================
+
+/// @trace #AC-023-01, #AC-023-03
+DECISION "Semantic AST Detection Strategy":
+    CHOSEN: "Metadata field inspection for semantic_validate object"
+    RATIONALE: "AC-023-03 requires detection based on presence of 'semantic_validate' object with status PASSED in AST root. Syntactic-only ASTs lack this field."
+    ALTERNATIVES: ["Heuristic node analysis", "File extension detection"]
+    AFFECTS: [SemanticASTGate]
+
+/// @trace #AC-026-01, #AC-026-02
+DECISION "GASD Version Check Target":
+    CHOSEN: "Extract version from semantic_validate.gasd_file_version"
+    RATIONALE: "US-026 explicitly bounds version compatibility checks to the parser's semantic certification stamp instead of raw unverified root metadata."
+    ALTERNATIVES: ["Extract from root-level version property", "Do not enforce version compatibility"]
+    AFFECTS: [ASTEnvelope, SemanticValidateMarker]
+
+/// @trace #AC-024-08
+DECISION "Maximum AST Depth":
+    CHOSEN: "Configurable depth limit with default 256"
+    RATIONALE: "AC-024-08 requires configurable max depth to prevent stack overflow during recursive extraction."
+    ALTERNATIVES: ["Fixed depth limit", "No depth limit"]
+    AFFECTS: [NodeIntegrityValidator]
+
+/// @trace #AC-025-04, #AC-025-05
+DECISION "Stdin Detection Strategy":
+    CHOSEN: "TTY check via os.IsTerminal on stdin file descriptor"
+    RATIONALE: "AC-025-04 requires reading from stdin when no file path and stdin is not TTY. AC-025-05 requires printing usage when stdin IS TTY."
+    ALTERNATIVES: ["Always require file path", "Timeout-based detection"]
+    AFFECTS: [InputSourceRouter]
+
+/// @trace #AC-025-07
+DECISION "Batch Partial Failure Policy":
+    CHOSEN: "Process all valid files, consolidated error report for invalid"
+    RATIONALE: "AC-025-07 requires POX to continue processing valid files even when some fail. Exit 1 if partial, exit 2 if all fail."
+    ALTERNATIVES: ["Fail-fast on first invalid", "Skip invalid silently"]
+    AFFECTS: [BatchProcessor]
+
+// ===================================================================
+// TYPES
+// ===================================================================
+
+// --- US-023: Semantic AST Format Gate ---
+
+/// Nested semantic validation marker securely tracking payload origin and GASD version.
+/// @trace #AC-026-01, #AC-026-02
+TYPE SemanticValidateMarker:
+    status: String
+    parser_version: String
+    build_time: String
+    validation_time: String
+    gasd_file_version: String
+        @min_length(3) AS ENV_VERSION_MIN
+
+/// AST envelope — mandatory top-level fields in Semantic AST.
+/// @trace #AC-023-04, #AC-023-05
+TYPE ASTEnvelope:
+    semantic_validate: SemanticValidateMarker
+    namespace: String
+        @min_length(1) AS ENV_NAMESPACE_MIN
+    nodes: List<Any>
+
+/// Input validation result.
+/// @trace #AC-023-01
+TYPE InputValidationResult:
+    is_valid: Boolean
+    input_source: Enum(FILE, STDIN)
+    error_code: String @optional AS INPUT_VALIDATION_RESULT_ERROR_CODE_OPTIONAL
+    error_message: String @optional AS INPUT_VALIDATION_RESULT_ERROR_MESSAGE_OPTIONAL
+
+/// Input format detection result.
+/// @trace #AC-023-02, #AC-023-03, #AC-023-08
+TYPE InputFormatDetection:
+    is_json: Boolean
+    is_semantic_ast: Boolean
+    is_syntactic_ast: Boolean
+    is_raw_source: Boolean
+    detection_detail: String @optional AS INPUT_FORMAT_DETECTION_DETECTION_DETAIL_OPTIONAL
+
+// --- US-024: AST Node Structural Integrity ---
+
+/// Recognized GASD 1.2 node type enumeration.
+/// @trace #AC-024-01, #AC-024-02
+TYPE GASDNodeType:
+    type_name: Enum(VERSION, CONTEXT, TARGET, NAMESPACE, IMPORT, TRACE, DECISION, TYPE, COMPONENT, INTERFACE, CONTRACT, FLOW, STRATEGY, CONSTRAINT, INVARIANT, ASSUMPTION, MODEL, RESOURCES, QUESTION, APPROVE)
+
+/// Source coordinate record for every node.
+/// @trace #AC-024-03
+TYPE SourceCoordinate:
+    file: String
+        @min_length(1) AS SC_FILE_MIN
+    line: Integer
+        @range(1, 2147483647) AS SC_LINE_RANGE
+    column: Integer
+        @range(0, 2147483647) AS SC_COLUMN_RANGE
+
+/// Node validation result.
+/// @trace #AC-024-01, #AC-024-04
+TYPE NodeValidationResult:
+    node_index: Integer
+        @range(0, 2147483647) AS NVR_INDEX_RANGE
+    node_type: String
+        @min_length(1) AS NVR_TYPE_MIN
+    is_valid: Boolean
+    error_code: String @optional AS NODE_VALIDATION_RESULT_ERROR_CODE_OPTIONAL
+    errors: List<String>
+    children_valid: Boolean
+
+/// Annotation node integrity record.
+/// @trace #AC-024-05
+TYPE AnnotationNodeIntegrity:
+    name: String
+        @min_length(2) AS ANI_NAME_MIN
+    as_identifier: String @optional AS ANNOTATION_NODE_INTEGRITY_AS_IDENTIFIER_OPTIONAL
+    has_valid_as: Boolean
+    lint_011_emitted: Boolean
+
+/// Reference integrity check result.
+/// @trace #AC-024-07
+TYPE ReferenceIntegrity:
+    ref_source: String
+        @min_length(1) AS RI_SOURCE_MIN
+    ref_target: String
+        @min_length(1) AS RI_TARGET_MIN
+    ref_type: Enum(IMPORT_TARGET, DEPENDS_ON_STEP, VALIDATE_AS_TYPE, AFFECTS_SCOPE, COMPONENT_REF)
+    resolved: Boolean
+
+// --- US-025: Input Source Modes & Batch Validation ---
+
+/// Input source configuration.
+/// @trace #AC-025-01, #AC-025-04
+TYPE InputSourceConfig:
+    source_type: Enum(FILE_PATH, STDIN, DIRECTORY)
+    path: String @optional AS INPUT_SOURCE_CONFIG_PATH_OPTIONAL
+    is_tty: Boolean
+
+/// Batch processing result.
+/// @trace #AC-025-06, #AC-025-07
+TYPE BatchResult:
+    total_files: Integer
+        @range(0, 2147483647) AS BR_TOTAL_RANGE
+    passed_files: Integer
+        @range(0, 2147483647) AS BR_PASSED_RANGE
+    failed_files: Integer
+        @range(0, 2147483647) AS BR_FAILED_RANGE
+    per_file_errors: List<Any>
+    exit_code: Integer
+        @range(0, 2) AS BR_EXIT_RANGE
+
+// ===================================================================
+// COMPONENTS
+// ===================================================================
+
+// --- US-023 & US-026: Semantic AST Format Gate & Nested Version ---
+
+/// Top-level input gate — validates input is a well-formed GASD Semantic AST.
+/// @trace #US-023, #US-026, #AC-023-01, #AC-023-02, #AC-023-03, #AC-023-04, #AC-023-05, #AC-023-07, #AC-023-08, #AC-023-09, #AC-026-01, #AC-026-02
+COMPONENT SemanticASTGate @mockable AS MOCK_AST_GATE:
+    PATTERN: "Validator"
+    INTERFACE:
+        validate_input(payload: Any) -> InputValidationResult
+        detect_format(payload: Any) -> InputFormatDetection
+        validate_envelope(ast: Any) -> Boolean
+        validate_version(version: String) -> Boolean
+        validate_nodes_nonempty(nodes: List<Any>) -> Boolean
+
+/// Detects whether input is JSON, raw source, or binary.
+/// @trace #AC-023-02, #AC-023-08
+COMPONENT InputFormatDetector @mockable AS MOCK_FORMAT_DETECTOR:
+    PATTERN: "Detector"
+    INTERFACE:
+        is_valid_json(payload: Any) -> Boolean
+        is_raw_gasd_source(payload: Any) -> Boolean
+        get_parse_error(payload: Any) -> String
+
+// --- US-024: AST Node Structural Integrity ---
+
+/// Validates structural integrity of every node in the Semantic AST.
+/// @trace #US-024, #AC-024-01, #AC-024-02, #AC-024-03, #AC-024-04, #AC-024-05, #AC-024-06, #AC-024-07, #AC-024-08
+COMPONENT NodeIntegrityValidator @mockable AS MOCK_NODE_VALIDATOR:
+    PATTERN: "Validator"
+    INTERFACE:
+        validate_all_nodes(nodes: List<Any>) -> List<NodeValidationResult>
+        validate_node_type(node: Any) -> Boolean
+        validate_source_coordinates(node: Any) -> Boolean
+        validate_children_recursive(node: Any, depth: Integer) -> List<NodeValidationResult>
+        check_depth_limit(depth: Integer, max_depth: Integer) -> Boolean
+
+/// Validates annotation nodes for @-prefix name and AS identifier.
+/// @trace #AC-024-05
+COMPONENT AnnotationIntegrityValidator @mockable AS MOCK_ANN_INTEGRITY:
+    PATTERN: "Validator"
+    INTERFACE:
+        validate_annotation(node: Any) -> AnnotationNodeIntegrity
+        validate_as_pattern(identifier: String) -> Boolean
+
+/// Validates uniqueness of node IDs across AST.
+/// @trace #AC-024-06
+COMPONENT NodeIDValidator @mockable AS MOCK_NODE_ID_VALIDATOR:
+    PATTERN: "Validator"
+    INTERFACE:
+        validate_unique_ids(nodes: List<Any>) -> Boolean
+        find_duplicates(nodes: List<Any>) -> List<String>
+
+/// Validates all cross-references are resolved in the Semantic AST.
+/// @trace #AC-024-07
+COMPONENT ReferenceIntegrityValidator @mockable AS MOCK_REF_INTEGRITY:
+    PATTERN: "Validator"
+    INTERFACE:
+        validate_all_references(ast: Any) -> List<ReferenceIntegrity>
+        validate_import_targets(imports: List<Any>) -> List<ReferenceIntegrity>
+        validate_depends_on_refs(flows: List<Any>) -> List<ReferenceIntegrity>
+        validate_type_bindings(types: List<Any>, flows: List<Any>) -> List<ReferenceIntegrity>
+
+// --- US-025: Input Source Modes & Batch Validation ---
+
+/// Routes input from file path, stdin, or directory.
+/// @trace #US-025, #AC-025-01, #AC-025-02, #AC-025-03, #AC-025-04, #AC-025-05
+COMPONENT InputSourceRouter @mockable AS MOCK_INPUT_ROUTER:
+    PATTERN: "Router"
+    INTERFACE:
+        detect_source(args: List<String>) -> InputSourceConfig
+        read_from_file(path: String) -> Any
+        read_from_stdin() -> Any
+        is_stdin_tty() -> Boolean
+        file_exists(path: String) -> Boolean
+        file_readable(path: String) -> Boolean
+
+/// Processes directory of .json files in batch mode.
+/// @trace #AC-025-06, #AC-025-07, #AC-025-08
+COMPONENT BatchProcessor @mockable AS MOCK_BATCH_PROCESSOR:
+    PATTERN: "Processor"
+    INTERFACE:
+        discover_json_files(directory: String) -> List<String>
+        process_batch(files: List<String>) -> BatchResult
+        check_file_size(path: String, limit_bytes: Integer) -> Boolean
+
+// ===================================================================
+// STRATEGIES
+// ===================================================================
+
+/// @trace #AC-023-01, #AC-023-04
+STRATEGY semantic_ast_validation:
+    ALGORITHM: "Sequential envelope check followed by format detection, version validation, and semantic_pass assertion"
+    PRECONDITION: input payload has been read into memory
+    COMPLEXITY: "O(1) for envelope, O(n) for node traversal"
+    INPUT: payload: Any
+    OUTPUT: InputValidationResult
+
+/// @trace #AC-024-04, #AC-024-08
+STRATEGY recursive_node_validation:
+    ALGORITHM: "Depth-first recursive traversal with depth counter and configurable max depth guard"
+    PRECONDITION: AST envelope has been validated
+    COMPLEXITY: "O(n) where n is total node count across all depth levels"
+    INPUT: nodes: List<Any>, max_depth: Integer
+    OUTPUT: List<NodeValidationResult>
+
+// ===================================================================
+// FLOWS
+// ===================================================================
+
+/// Master flow for EPIC-006: input validation pipeline.
+/// @trace #EPIC-006, #REQ-023, #REQ-024, #REQ-025
+FLOW validate_input_pipeline(args: List<String>) -> Any:
+    @error_strategy("Fail-Fast") AS VALIDATE_INPUT_PIPELINE_ERROR_STRATEGY
+
+    // --- Phase 1: Input Source Detection (US-025) ---
+    1. ACHIEVE "Detect input source: file path, stdin, or directory":
+        POSTCONDITION:
+            result != null
+    2. ACHIEVE "If file path: verify file exists"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    3. ENSURE file_exists_if_file_source == true OTHERWISE THROW InputError("INPUT_FILE_NOT_FOUND")
+    4. ACHIEVE "If file path: verify file is readable"
+        DEPENDS_ON STEP 2
+        POSTCONDITION:
+            result != null
+    5. ENSURE file_readable_if_file_source == true OTHERWISE THROW InputError("INPUT_FILE_UNREADABLE")
+    6. ACHIEVE "If stdin: verify stdin is not TTY"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    7. ENSURE stdin_is_not_tty == true OTHERWISE THROW InputError("NO_INPUT: print usage to stderr exit 2")
+    8. ACHIEVE "If directory: check file size limits before loading"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    9. ENSURE file_within_size_limit == true OTHERWISE THROW InputError("INPUT_SIZE_EXCEEDED")
+
+    // --- Phase 2: Format Detection (US-023) ---
+    10. ACHIEVE "Read input payload from detected source"
+        DEPENDS_ON STEP 5, STEP 7, STEP 9
+        POSTCONDITION:
+            result != null
+    11. ACHIEVE "Verify input is valid JSON"
+        DEPENDS_ON STEP 10
+        POSTCONDITION:
+            result != null
+    12. ENSURE input_is_valid_json == true OTHERWISE THROW InputError("INPUT_PARSE_ERROR")
+    13. ACHIEVE "Detect if input is raw GASD source text"
+        DEPENDS_ON STEP 11
+        POSTCONDITION:
+            result != null
+    14. ENSURE input_is_not_raw_source == true OTHERWISE THROW InputError("INPUT_NOT_AST")
+    15. ACHIEVE "Check semantic_pass field in AST root"
+        DEPENDS_ON STEP 11
+        POSTCONDITION:
+            result != null
+    16. ENSURE semantic_pass_is_true == true OTHERWISE THROW InputError("INPUT_NOT_SEMANTIC")
+
+    // --- Phase 3: Envelope Validation (US-023) ---
+    17. ACHIEVE "Validate top-level envelope: version, semantic_pass, namespace, nodes"
+        DEPENDS_ON STEP 16
+        POSTCONDITION:
+            result != null
+    18. ENSURE envelope_fields_valid == true OTHERWISE THROW InputError("AST_ENVELOPE_INVALID")
+    19. ACHIEVE "Validate version field is >=1.2"
+        DEPENDS_ON STEP 17
+        POSTCONDITION:
+            result != null
+    20. ENSURE version_gte_1_2 == true OTHERWISE THROW InputError("VERSION_MISMATCH")
+    21. ACHIEVE "Validate nodes array is non-empty"
+        DEPENDS_ON STEP 17
+        POSTCONDITION:
+            result != null
+    22. ENSURE nodes_nonempty == true OTHERWISE THROW InputError("AST_EMPTY")
+
+    // --- Phase 4: Node Structural Integrity (US-024) ---
+    23. ACHIEVE "Validate every node type field against recognized GASD 1.2 node types"
+        DEPENDS_ON STEP 22
+        POSTCONDITION:
+            result != null
+    24. ACHIEVE "Validate source coordinates on every node"
+        DEPENDS_ON STEP 22
+        POSTCONDITION:
+            result != null
+    25. ACHIEVE "Recursively validate children nodes with depth limit guard"
+        DEPENDS_ON STEP 23
+        POSTCONDITION:
+            result != null
+    26. ENSURE ast_depth_within_limit == true OTHERWISE THROW InputError("AST_DEPTH_EXCEEDED")
+    27. ACHIEVE "Validate annotation nodes for @-prefix name and AS identifier"
+        DEPENDS_ON STEP 23
+        POSTCONDITION:
+            result != null
+    28. ACHIEVE "Validate node ID uniqueness across entire AST"
+        DEPENDS_ON STEP 23
+        POSTCONDITION:
+            result != null
+    29. ENSURE no_duplicate_node_ids == true OTHERWISE THROW InputError("AST_DUPLICATE_NODE_ID")
+    30. ACHIEVE "Validate all cross-references are resolved"
+        DEPENDS_ON STEP 23
+        POSTCONDITION:
+            result != null
+    31. ENSURE all_references_resolved == true OTHERWISE THROW InputError("AST_UNRESOLVED_REF")
+
+    32. RETURN result_of(step 22)
+
+/// Batch validation sub-flow.
+/// @trace #US-025, #AC-025-06, #AC-025-07, #AC-025-08
+FLOW validate_batch(directory: String) -> BatchResult:
+    @error_strategy("Collect-All") AS VALIDATE_BATCH_ERROR_STRATEGY
+
+    1. ACHIEVE "Discover all .json files in directory (non-recursive)":
+        POSTCONDITION:
+            result != null
+    2. ACHIEVE "For each file: check file size against configured limit"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    3. ACHIEVE "For each valid-size file: run full validation pipeline independently"
+        DEPENDS_ON STEP 2
+        POSTCONDITION:
+            result != null
+    4. ACHIEVE "Process all files that pass validation"
+        DEPENDS_ON STEP 3
+        POSTCONDITION:
+            result != null
+    5. ACHIEVE "Collect per-file error reports for invalid files"
+        DEPENDS_ON STEP 3
+        POSTCONDITION:
+            result != null
+    6. ACHIEVE "Determine exit code: 0 if all pass, 1 if partial, 2 if all fail"
+        DEPENDS_ON STEP 4, STEP 5
+        POSTCONDITION:
+            result != null
+    7. RETURN result_of(step 6)
+
+/// Semantic AST envelope validation sub-flow.
+/// @trace #US-023, #AC-023-04, #AC-023-05, #AC-023-06, #AC-023-07
+FLOW validate_ast_envelope(ast: Any) -> Boolean:
+    @error_strategy("Fail-Fast") AS VALIDATE_AST_ENVELOPE_ERROR_STRATEGY
+
+    1. ACHIEVE "Check version field exists and is string":
+        POSTCONDITION:
+            result != null
+    2. ACHIEVE "Check semantic_pass field exists and is boolean true":
+        POSTCONDITION:
+            result != null
+    3. ACHIEVE "Check namespace field exists and is non-empty string":
+        POSTCONDITION:
+            result != null
+    4. ACHIEVE "Check nodes field exists and is non-empty array":
+        POSTCONDITION:
+            result != null
+    5. ENSURE all_envelope_fields_present == true OTHERWISE THROW InputError("AST_ENVELOPE_INVALID")
+    6. ACHIEVE "Validate version is >=1.2"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    7. ENSURE version_compatible == true OTHERWISE THROW InputError("VERSION_MISMATCH")
+    8. RETURN result_of(step 4)
+
+/// Node integrity validation sub-flow.
+/// @trace #US-024, #AC-024-01, #AC-024-02, #AC-024-03, #AC-024-04, #AC-024-05, #AC-024-06, #AC-024-07, #AC-024-08
+FLOW validate_node_integrity(nodes: List<Any>, max_depth: Integer) -> List<NodeValidationResult>:
+    @error_strategy("Collect-All") AS VALIDATE_NODE_INTEGRITY_ERROR_STRATEGY
+
+    1. ACHIEVE "Validate type field on every node against recognized set":
+        POSTCONDITION:
+            result != null
+    2. ACHIEVE "Validate source coordinates on every node; emit AST_SOURCE_MISSING warning if absent":
+        POSTCONDITION:
+            result != null
+    3. ACHIEVE "Recursively validate children at each depth level"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    4. ENSURE current_depth_within_limit == true OTHERWISE THROW InputError("AST_DEPTH_EXCEEDED")
+    5. ACHIEVE "Validate annotation nodes: @-prefix name, AS identifier pattern [A-Z][A-Z0-9_]*"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    6. ACHIEVE "Verify node ID uniqueness across all nodes"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    7. ACHIEVE "Verify all cross-references resolve to existing nodes"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    8. RETURN result_of(step 1)
+
+// ===================================================================
+// CONSTRAINTS & INVARIANTS
+// ===================================================================
+
+/// @trace #AC-023-01
+INVARIANT GLOBAL: "POX MUST accept only GASD Semantic AST payloads as input"
+/// @trace #AC-023-02
+INVARIANT GLOBAL: "Raw .gasd source text MUST be rejected with INPUT_NOT_AST error exit 2"
+/// @trace #AC-023-03
+INVARIANT GLOBAL: "Syntactic-only AST MUST be rejected with INPUT_NOT_SEMANTIC error exit 2 based on missing semantic_pass field"
+/// @trace #AC-023-04
+INVARIANT GLOBAL: "AST root MUST contain version, semantic_pass, namespace, and nodes fields"
+/// @trace #AC-023-05
+INVARIANT GLOBAL: "Missing or incorrect-type envelope fields MUST emit AST_ENVELOPE_INVALID error exit 2"
+/// @trace #AC-023-06
+INVARIANT GLOBAL: "Version field MUST be >=1.2; below or unparseable MUST emit VERSION_MISMATCH error exit 2"
+/// @trace #AC-023-07
+INVARIANT GLOBAL: "Empty nodes array MUST emit AST_EMPTY error exit 2"
+/// @trace #AC-023-08
+INVARIANT GLOBAL: "Non-JSON input MUST emit INPUT_PARSE_ERROR error with parser message exit 2"
+/// @trace #AC-023-09
+INVARIANT GLOBAL: "Stdin input MUST apply all validation rules AC-023-01 through AC-023-08 identically"
+/// @trace #AC-024-01
+INVARIANT GLOBAL: "Every node MUST contain a type field matching one of the 20 recognized GASD 1.2 node types"
+/// @trace #AC-024-02
+INVARIANT GLOBAL: "Unknown node types MUST emit AST_UNKNOWN_NODE_TYPE error with node index and source coordinates exit 2"
+/// @trace #AC-024-03
+INVARIANT GLOBAL: "Every node MUST contain source coordinates; missing emits AST_SOURCE_MISSING warning without halting"
+/// @trace #AC-024-04
+INVARIANT GLOBAL: "Children arrays MUST be recursively validated satisfying AC-024-01 through AC-024-03"
+/// @trace #AC-024-05
+INVARIANT GLOBAL: "Annotation nodes MUST have @-prefix name and AS identifier matching [A-Z][A-Z0-9_]* in VERSION >=1.2"
+/// @trace #AC-024-06
+INVARIANT GLOBAL: "Duplicate node IDs MUST emit AST_DUPLICATE_NODE_ID error exit 2"
+/// @trace #AC-024-07
+INVARIANT GLOBAL: "Unresolved cross-references MUST emit AST_UNRESOLVED_REF error exit 2"
+/// @trace #AC-024-08
+INVARIANT GLOBAL: "AST depth exceeding configurable max (default 256) MUST emit AST_DEPTH_EXCEEDED error exit 2"
+/// @trace #AC-025-01
+INVARIANT GLOBAL: "File path input MUST apply all Semantic AST validation rules"
+/// @trace #AC-025-02
+INVARIANT GLOBAL: "Non-existent file path MUST emit INPUT_FILE_NOT_FOUND error exit 2"
+/// @trace #AC-025-03
+INVARIANT GLOBAL: "Unreadable file path MUST emit INPUT_FILE_UNREADABLE error exit 2"
+/// @trace #AC-025-04
+INVARIANT GLOBAL: "When no file path and stdin is not TTY, POX MUST read Semantic AST from stdin"
+/// @trace #AC-025-05
+INVARIANT GLOBAL: "When no file path and stdin IS TTY, POX MUST print usage to stderr and exit 2"
+/// @trace #AC-025-06
+INVARIANT GLOBAL: "Batch directory input MUST discover all .json files non-recursively and validate each independently"
+/// @trace #AC-025-07
+INVARIANT GLOBAL: "Batch partial failure: process valid files, consolidated errors; exit 1 if partial, exit 2 if all fail"
+/// @trace #AC-025-08
+INVARIANT GLOBAL: "Files exceeding configured memory limit MUST emit INPUT_SIZE_EXCEEDED error exit 2"
+INVARIANT GLOBAL: "Every AST node MUST be uniquely identifiable via its path from the root"
+INVARIANT GLOBAL: "Validation logic MUST be decoupled from extraction logic to allow independent testing"
+
+/// @trace #AC-023-01
+INVARIANT GLOBAL: "No extraction logic may execute on input that has not passed the Semantic AST gate"
+/// @trace #AC-024-08, #NFR-005
+INVARIANT LOCAL: "Recursive validation MUST terminate at configurable depth limit to prevent stack overflow"
+/// @trace #AC-025-07
+INVARIANT LOCAL: "Batch mode MUST never skip error reporting for any file regardless of other files' status"
+
+// ===================================================================
+// ASSUMPTIONS
+// ===================================================================
+
+ASSUMPTION "gasd-parser --ast-sem has been run prior to POX invocation":
+    AFFECTS: [SemanticASTGate, InputFormatDetector]
+    CONSEQUENCE: "INPUT_NOT_AST or INPUT_NOT_SEMANTIC error if raw or syntactic-only input is provided"
+
+ASSUMPTION "Filesystem provides TTY detection capability":
+    AFFECTS: [InputSourceRouter]
+    CONSEQUENCE: "Stdin detection may default to file mode if TTY detection is unavailable"
+
+ASSUMPTION "Configured memory limit default is 512MB per NFR-005":
+    AFFECTS: [BatchProcessor]
+    CONSEQUENCE: "INPUT_SIZE_EXCEEDED for files exceeding limit"
+
+// ===================================================================
+// CONTRACTs for IMPORT boundaries
+// ===================================================================
+
+CONTRACT EPIC005.FlagParser.parse:
+    INPUT: args: List<String>
+    OUTPUT: EPIC005.ParsedFlags
+    BEHAVIORS:
+        CASE success:
+            POSTCONDITION: result != null
+        CASE unknown_flags:
+            THROWS: CLIError
+    VERSION: "1.0.0"

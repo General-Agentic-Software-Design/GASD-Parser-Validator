@@ -34,13 +34,13 @@ DECISION "Tree Traversal Pattern":
 /// Every GASD construct MUST map to exactly one parse tree node type.
 /// The node name matches the parser rule name from the grammar.
 /// The structured parse tree is the direct output of the ANTLR parser.
-TYPE ParseTreeNodeMap @trace #AC-PARSER-002-01:
-    gasd_file: "Root node — contains all top-level sections" @trace #AT-PARSER-002-01
+TYPE ParseTreeNodeMap @trace("AC-PARSER-002-01") AS TRACE_AC_PARSER_002_01:
+    gasd_file: "Root node — contains all top-level sections" @trace("AT-PARSER-002-01")
     context_dir: "CONTEXT, TARGET, TRACE directives"
     namespace_stmt: "NAMESPACE declaration"
     import_stmt: "IMPORT declaration"
     decision_blk: "DECISION block with CHOSEN, RATIONALE, AFFECTS"
-    type_def: "TYPE definition with fields" @trace #AC-PARSER-002-02
+    type_def: "TYPE definition with fields" @trace("AC-PARSER-002-02")
     field_def: "Individual field within a TYPE"
     component_def: "COMPONENT with INTERFACE"
     method_sig: "Method signature within INTERFACE"
@@ -63,7 +63,7 @@ TYPE ParseTreeNodeMap @trace #AC-PARSER-002-01:
 
 /// Parse tree MUST preserve the declaration order of all constructs.
 /// This is critical for deterministic code generation.
-TYPE OrderPreservation @trace #AC-PARSER-002-03:
+TYPE OrderPreservation @trace("AC-PARSER-002-03") AS TRACE_AC_PARSER_002_03:
     rule: "Child nodes MUST appear in the same order as their source declarations"
     sections: "Top-level sections maintain file order"
     fields: "TYPE fields maintain declaration order"
@@ -76,7 +76,7 @@ TYPE OrderPreservation @trace #AC-PARSER-002-03:
 // ===================================================================
 
 /// The parser exposes a public API for downstream tooling.
-COMPONENT ParseTreeAPI @trace #AC-PARSER-002-04:
+COMPONENT ParseTreeAPI @trace("AC-PARSER-002-04") AS TRACE_AC_PARSER_002_04:
     PATTERN: "Facade"
     DEPENDENCIES: [GASDLexer, GASDParser]
     INTERFACE:
@@ -96,7 +96,7 @@ TYPE ParseError:
     message: String
     offendingToken: String @optional
 
-COMPONENT ParseTreeBuilder @trace #AC-PARSER-002-01:
+COMPONENT ParseTreeBuilder @trace("AC-PARSER-002-01") AS TRACE_AC_PARSER_002_01_2:
     INTERFACE:
         /// Build a syntactic parse tree from ANTLR context.
         build(ctx: GasdFileContext) -> Void
@@ -105,6 +105,6 @@ COMPONENT ParseTreeBuilder @trace #AC-PARSER-002-01:
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "Parse tree MUST contain a node for every GASD construct in the source" @trace #AC-PARSER-002-02
-CONSTRAINT: "Tree traversal MUST preserve source declaration order" @trace #AC-PARSER-002-03
-CONSTRAINT: "Parser API MUST be accessible as a public module" @trace #AC-PARSER-002-04
+CONSTRAINT: "Parse tree MUST contain a node for every GASD construct in the source" @trace("AC-PARSER-002-02") AS TRACE_AC_PARSER_002_02
+CONSTRAINT: "Tree traversal MUST preserve source declaration order" @trace("AC-PARSER-002-03") AS TRACE_AC_PARSER_002_03_2
+CONSTRAINT: "Parser API MUST be accessible as a public module" @trace("AC-PARSER-002-04") AS TRACE_AC_PARSER_002_04_2

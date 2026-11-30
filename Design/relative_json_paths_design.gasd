@@ -10,13 +10,13 @@ DECISION "Path Relativization Approach":
     CHOSEN: "Deep-scrub structural relativization during JSON export"
     RATIONALE: "Aggressively applies CWD-relative, POSIX-style standard paths across all dictionary keys, list elements, and sourceMap objects, guaranteeing Zero-Leak portability."
     ALTERNATIVES: ["Relativize only sourceMap fields"]
-    AFFECTS: [SemanticASTExporter, ASTExporter]
+    AFFECTS: [relativize_path]
 
 DECISION "Apply Relativization to Both Exporters":
     CHOSEN: "Implement relativize_dict in both ASTExporter and SemanticASTExporter"
     RATIONALE: "Both --no-validate mode (using ASTExporter) and semantic mode (using SemanticASTExporter) must produce portable JSON with relative paths. Duplicating the logic ensures consistency across all export paths."
     ALTERNATIVES: ["Only relativize in SemanticASTExporter", "Create shared base class"]
-    AFFECTS: [ASTExporter, SemanticASTExporter]
+    AFFECTS: [export_json]
 
 COMPONENT ASTExporter:
     INTERFACE:

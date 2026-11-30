@@ -1,6 +1,7 @@
 from enum import Enum
 from typing import List, Dict, Optional, Any, Set
-from .SemanticNodes import SemanticNodeBase, ResolvedFlowNode, SemanticFlowStep, TypeContract, ResolvedParameter, SourceRange
+from .ContractValidator import literal_type_value
+from .SemanticNodes import ResolvedFlowNode, SemanticFlowStep, SourceRange, StepReferenceNode, TypeContract
 from .SymbolTable import SymbolTable, SemanticError
 
 class FlowControlBlockKind(str, Enum):
@@ -8,6 +9,49 @@ class FlowControlBlockKind(str, Enum):
     IF_ELSE = "IF_ELSE"
     ON_ERROR = "ON_ERROR"
     ENSURE_OTHERWISE = "ENSURE_OTHERWISE"
+
+
+def _same_literal_type(actual, expected) -> bool:
+    if actual == expected:
+        return True
+    actual_value = literal_type_value(actual)
+    expected_value = literal_type_value(expected)
+    return type(actual_value) is type(expected_value) and actual_value == expected_value
+
+
+def step_result_types_match(actual: TypeContract, expected: TypeContract, *, allow_any: bool = False) -> bool:
+    if allow_any and "Any" in (actual.qualifiedName, expected.qualifiedName):
+        return True
+    return (
+        actual.qualifiedName == expected.qualifiedName
+        and actual.isOptional == expected.isOptional
+        and _same_literal_type(actual.literalValue, expected.literalValue)
+        and actual.enumValues == expected.enumValues
+        and len(actual.args) == len(expected.args)
+        and all(step_result_types_match(a, e, allow_any=allow_any) for a, e in zip(actual.args, expected.args))
+    )
+
+
+def describe_step_result_type(contract: TypeContract) -> str:
+    if contract.literalValue is not None:
+        return str(contract.literalValue)
+    name = contract.qualifiedName
+    if contract.enumValues:
+        return f"{name}({', '.join(contract.enumValues)})"
+    if contract.args:
+        args = ", ".join(describe_step_result_type(arg) for arg in contract.args)
+        return f"{name}<{args}>"
+    return name
+
+
+def _has_step_result_type_evidence(actual: TypeContract, expected: TypeContract) -> bool:
+    if expected.qualifiedName == "Any":
+        return True
+    return actual.qualifiedName != "Any" and all(
+        _has_step_result_type_evidence(actual_arg, expected_arg)
+        for actual_arg, expected_arg in zip(actual.args, expected.args)
+    )
+
 
 class FlowAnalyzer:
     def __init__(self, symbol_table: SymbolTable, reporter=None, version: str = "1.2"):
@@ -47,6 +91,33 @@ class FlowAnalyzer:
                         raise SemanticError(f"UnboundFlow: Could not resolve remote method '{target_name}'", location=step.sourceMap)
             
             last_out_type = produces_type
+
+    def validate_step_result_return(self, step: SemanticFlowStep, flow: ResolvedFlowNode,
+                                    operand: StepReferenceNode) -> None:
+        expected = flow.output
+        if expected is None:
+            return
+
+        allowed = [expected]
+        if expected.qualifiedName == "Result" and expected.args:
+            allowed.append(expected.args[0])
+        compatible = [target for target in allowed if step_result_types_match(operand.type, target, allow_any=True)]
+        if not compatible:
+            raise SemanticError(
+                f"RETURN in FLOW '{flow.name}' uses step {operand.stepNumber} of type "
+                f"{describe_step_result_type(operand.type)}, which is incompatible with "
+                f"the declared output {describe_step_result_type(expected)}.",
+                location=step.sourceMap, code="ReturnTypeMismatch",
+            )
+        if self.version == "1.2" and not any(
+            _has_step_result_type_evidence(operand.type, target) for target in compatible
+        ):
+            raise SemanticError(
+                f"RETURN in FLOW '{flow.name}' has insufficient type evidence from step {operand.stepNumber} "
+                f"for declared output {describe_step_result_type(expected)}. "
+                "Give the producer a known type, such as a result IS T postcondition.",
+                location=step.sourceMap, code="MissingStepResultType",
+            )
 
     def check_consistency(self, flow_node: ResolvedFlowNode) -> None:
         if not flow_node.pipeline:

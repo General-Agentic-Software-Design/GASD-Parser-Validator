@@ -1,0 +1,63 @@
+VERSION 1.2
+CONTEXT: "POX Ver-1.1 Lean/POT artifact input and publication"
+TARGET: "Go and Lean 4"
+NAMESPACE: "pox.artifact.input"
+TRACE: "#EPIC-006", "BUG-4", "LPO-REQ-003", "LPO-AC-003-01", "LPO-AT-005"
+TRACE: "US-PARSER-005", "AC-PARSER-005-01", "AC-PARSER-005-02", "AC-PARSER-005-03", "AC-PARSER-005-04"
+TRACE: "AT-PARSER-005-01", "RT-PARSER-005-01", "AST-AC-004-01", "AST-AC-004-02", "#NFR-002", "#NFR-004", "#NFR-005"
+
+TYPE ASTInputIdentity:
+    semantic_ast_sha512: String
+    sources: List<Any>
+    semantic_validate: Any
+
+TYPE LeanPOTPair:
+    pot_json: Bytes
+    lean_module: Bytes
+    input_identity: ASTInputIdentity
+
+COMPONENT LeanPOTPublisher:
+    INTERFACE:
+        generate(ast: Bytes) -> Result<LeanPOTPair>
+        verify_pair(ast: Bytes, pot: Bytes, lean_module: Bytes) -> Result<Boolean>
+
+// The default extraction command requires a source-checked GASD semantic AST.
+// Every successful extraction uses artifact contract version 2. Reject an
+// unchecked export before rendering. Keep pair verification available through
+// --verify-pair and use GASD and Lean/POT names across the public interface.
+// Build and smoke-test the distribution from a source-checked parser export
+// with the pinned Lean runtime on PATH.
+// File, stdin and batch paths pass the exact bounded byte capture to one input gate.
+// Compute the whole-AST SHA-512 before decoding. Require semantic_validate.PASSED,
+// a supported GASD and input schema revision, provenance.sources and source_inventory.
+// The file inventory contains unique logical paths and lowercase 128-hex digests for
+// every resolved source. Each scoped occurrence refers to one listed file and to its
+// semantic node. The empty occurrence inventory is valid only for an empty source model.
+// Keep JSON validation metadata lossless. A schema, digest, inventory or reference error
+// reports the affected field or occurrence. The parser owns source capture and lowering.
+// Reconcile source occurrences against each rule's required PO tiers and bindings.
+// Preserve branch, dependency, assumption and model links. Every emitted PO occurs
+// once in a stable topological order with prerequisites before their dependents.
+// Emit coverage complete only after reconciliation. Missing mandatory POs or bindings
+// cause INCOMPLETE_EXTRACTION. Invalid input cannot replace an accepted artifact.
+// POT envelope v2 records supported schema, toolchain, parser, POX, vocabulary and
+// registry versions. Record a relative lean_file and SHA-256 over its finished bytes
+// as lean_sha256. Copy semantic_validate intact and source entries without rewriting.
+// The Lean header repeats AST SHA-512, contract version and semantic_validate. Store the
+// Lean digest only in the POT so verification needs no circular hash computation.
+// Generation runs the pair verifier automatically against the AST bytes captured for
+// extraction. The --verify-pair entry point runs the same gate on existing files.
+// Reject unsupported revisions, invalid required fields, non-nullable values and digest
+// mismatches before resolving claims. Optional/nullable fields follow the v2 schema.
+// Verify each final pair before committing it together through the output transaction.
+// Store no successful artifact for a failing item. In a batch, other valid items retain
+// their own metadata, exact digest and deterministic name. Record provenance for zero POs.
+
+FLOW publish_lean_pot_pair(ast: Bytes) -> Boolean:
+    1. ACHIEVE "Capture and validate the exact AST and its source references"
+        POSTCONDITION: result == true
+    2. ACHIEVE "Reconcile the required obligations and validate their ordered graph"
+        POSTCONDITION: result == true
+    3. ACHIEVE "Verify the rendered Lean and POT bytes before publishing the pair"
+        POSTCONDITION: result == true
+    4. RETURN true

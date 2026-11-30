@@ -32,7 +32,7 @@ DECISION "Auto-ID Generation for 1.1":
 // ===================================================================
 
 /// Extended annotation grammar with AS identifier.
-TYPE AnnotationAsRule @trace #AC-V2-007-01:
+TYPE AnnotationAsRule @trace("AC-V2-007-01") AS TRACE_AC_V2_007_01:
     syntax: "'@' IDENTIFIER ('(' value_list ')')? ('AS' IDENTIFIER)?"
 
 // ===================================================================
@@ -40,7 +40,7 @@ TYPE AnnotationAsRule @trace #AC-V2-007-01:
 // ===================================================================
 
 /// Resolves and validates obligation identifiers across a GASD file.
-COMPONENT ObligationResolver @trace #AC-V2-007-01:
+COMPONENT ObligationResolver @trace("AC-V2-007-01") AS TRACE_AC_V2_007_01_2:
     PATTERN: "Resolver"
     DEPENDENCIES: []
     INTERFACE:
@@ -50,21 +50,28 @@ COMPONENT ObligationResolver @trace #AC-V2-007-01:
 
 /// Validates AS identifiers based on version.
 FLOW validate_obligation_identifiers(ast: GASDFile, version: String) -> List<SemanticError>:
-    @trace #AC-V2-007-03
-    1. ACHIEVE "Collect all annotations from AST"
-    2. ACHIEVE "For each annotation, check if AS identifier is present"
-    3. ACHIEVE "For VERSION 1.2: emit LINT-011 ERROR for annotation without AS"
-    4. ACHIEVE "For VERSION 1.1: auto-generate deterministic identifier PO-TYPE-FIELD-ANNOTATION"
+    @trace("AC-V2-007-03") AS TRACE_AC_V2_007_03
+    1. ACHIEVE "Collect all annotations from AST":
+        POSTCONDITION: "The collection contains every annotation in the input syntax tree."
+    2. ACHIEVE "For each annotation, check if AS identifier is present":
+        POSTCONDITION: "Each collected annotation is classified by whether it has an authored AS identifier."
+    3. ACHIEVE "For VERSION 1.2: emit LINT-011 ERROR for annotation without AS":
+        POSTCONDITION: "In GASD 1.2, each annotation without an AS identifier produces a LINT-011 error."
+    4. ACHIEVE "For VERSION 1.1: auto-generate deterministic identifier PO-TYPE-FIELD-ANNOTATION":
+        POSTCONDITION: "In GASD 1.1, each annotation without an authored identifier receives a deterministic identifier derived from its location in the design."
     5. RETURN "List of errors or auto-generated IDs"
 
 /// Validates AS identifier format and uniqueness.
 FLOW validate_identifier_format_and_uniqueness(ast: GASDFile) -> List<SemanticError>:
-    @trace #AC-V2-007-02, #AC-V2-007-05
-    1. ACHIEVE "Collect all AS identifiers from AST"
-    2. ACHIEVE "For each identifier, validate against regex [A-Z][A-Z0-9_]*"
+    @trace("AC-V2-007-02", "AC-V2-007-05") AS TRACE_AC_V2_007_02
+    1. ACHIEVE "Collect all AS identifiers from AST":
+        POSTCONDITION: "The collection contains every authored AS identifier in the input syntax tree."
+    2. ACHIEVE "For each identifier, validate against regex [A-Z][A-Z0-9_]*":
+        POSTCONDITION: "Every identifier outside the required identifier pattern is recorded as invalid."
     3. ENSURE "All identifiers match the required pattern"
         OTHERWISE THROW "Invalid identifier format: must match [A-Z][A-Z0-9_]*"
-    4. ACHIEVE "Check for identifier collisions within file scope"
+    4. ACHIEVE "Check for identifier collisions within file scope":
+        POSTCONDITION: "Every repeated obligation identifier is detected within its file scope."
     5. ENSURE "All identifiers are unique within file scope"
         OTHERWISE THROW "LINT-010: Identifier collision detected"
     6. RETURN "List of errors"
@@ -73,8 +80,8 @@ FLOW validate_identifier_format_and_uniqueness(ast: GASDFile) -> List<SemanticEr
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "AS identifiers MUST match [A-Z][A-Z0-9_]*" @trace #AC-V2-007-02
-CONSTRAINT: "LINT-011: Missing AS identifier in VERSION 1.2 is an ERROR" @trace #AC-V2-007-03
-CONSTRAINT: "LINT-010: Identifier collisions within file scope are an ERROR" @trace #AC-V2-007-05
-CONSTRAINT: "In VERSION 1.1, auto-generated IDs MUST be deterministic and stable across runs" @trace #AC-V2-007-04
-CONSTRAINT: "Auto-generated IDs MUST NOT collide with author-assigned identifiers" @trace #AC-V2-007-04
+CONSTRAINT: "AS identifiers MUST match [A-Z][A-Z0-9_]*" @trace("AC-V2-007-02") AS TRACE_AC_V2_007_02_2
+CONSTRAINT: "LINT-011: Missing AS identifier in VERSION 1.2 is an ERROR" @trace("AC-V2-007-03") AS TRACE_AC_V2_007_03_2
+CONSTRAINT: "LINT-010: Identifier collisions within file scope are an ERROR" @trace("AC-V2-007-05") AS TRACE_AC_V2_007_05
+CONSTRAINT: "In VERSION 1.1, auto-generated IDs MUST be deterministic and stable across runs" @trace("AC-V2-007-04") AS TRACE_AC_V2_007_04
+CONSTRAINT: "Auto-generated IDs MUST NOT collide with author-assigned identifiers" @trace("AC-V2-007-04") AS TRACE_AC_V2_007_04_2

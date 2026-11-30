@@ -1,0 +1,14 @@
+VERSION 1.2
+CONTEXT: "Acceptance validation for the Design directory and project-wide diagnostics"
+TARGET: "Python3"
+NAMESPACE: "validation.design_directory.acceptance"
+TRACE: "BUG-9", "AT-PARSER-007-03", "AC-V2-001-02", "AC-V2-007-03"
+
+// Scenarios derive from Design/semantic_validation_output_parity_design.gasd.
+FLOW accept_clean_design_directory():
+    1. ACHIEVE "Run gasd_parser --ast-sem on the entire Design directory"
+        POSTCONDITION: "The command exits zero, every discovered design file passes, and the report contains no semantic errors."
+
+FLOW accept_incomplete_console_results():
+    1. ACHIEVE "Validate a directory containing two files that define the same global symbol and an unrelated valid file"
+        POSTCONDITION: "The command exits one. The collision diagnostic locates its declaration. The two files without an error are reported as incomplete. The console summary shows three processed files, zero passes, one failure and two incomplete files."

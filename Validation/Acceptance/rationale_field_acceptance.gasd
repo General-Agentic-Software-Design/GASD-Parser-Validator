@@ -18,11 +18,16 @@ FLOW validate_rationale_acceptance():
         @trace(#BUG-2) AS ACHIEVE_BUG2_ACC_01
 
     2. ACHIEVE "Verify Decision AST node contains rationale as a non-empty string":
-        POSTCONDITION: result.rationale != "" AND result.rationale IS String
+        POSTCONDITION:
+            result.rationale != ""
+            result.rationale IS String
         @trace(#BUG-2) AS ACHIEVE_BUG2_ACC_02
 
     3. ACHIEVE "Verify Decision AST node retains chosen, alternatives, and affects alongside rationale":
-        POSTCONDITION: result.chosen IS String AND result.alternatives IS List AND result.affects IS List
+        POSTCONDITION:
+            result.chosen IS String
+            result.alternatives IS List
+            result.affects IS List
         @trace(#BUG-2) AS ACHIEVE_BUG2_ACC_03
 
     4. ENSURE "DECISION block with RATIONALE passes gasd_parser --ast-sem with 0 errors"

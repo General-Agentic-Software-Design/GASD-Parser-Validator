@@ -1,6 +1,6 @@
 # GASD Parser-Validator Installation
 
-Version 2.2.1
+Version 2.2.8
 
 ## Prerequisites
 
@@ -10,7 +10,7 @@ Version 2.2.1
 ## Installation
 From this directory, run:
 ```bash
-python3 -m pip install dist/gasd_parser-2.2.1-py3-none-any.whl
+python3 -m pip install dist/gasd_parser-2.2.8-py3-none-any.whl
 ```
 
 ## Running the Parser
@@ -28,7 +28,7 @@ To write the same AST format directly to a file and capture the JSON validation 
 gasd_parser --json --ast-output ast.json file.gasd 2> parse-report.json
 ```
 
-Plain validation and semantic AST exports run the same semantic checks. Source reconciliation runs automatically for every validated semantic export. The AST includes `provenance.sources`, the verified `source_inventory`, and a `PASSED` validation marker. The JSON report's root `semantic_ast_sha512` is the SHA-512 digest of every byte written to `ast.json`. The `semantic_validate` object in the JSON report also carries the exact-byte and semantic-content fingerprints.
+Source reconciliation runs automatically for every validated semantic export. The AST includes `provenance.sources`, the verified `source_inventory`, and a `PASSED` validation marker. The JSON report's root `semantic_ast_sha512` is the SHA-512 digest of every byte written to `ast.json`. The `semantic_validate` object in the JSON report also carries the exact-byte and semantic-content fingerprints.
 
 Omit `--json` to get a human-readable report with the same exact-byte digest on stderr.
 
@@ -36,10 +36,16 @@ Omit `--json` to get a human-readable report with the same exact-byte digest on 
 gasd_parser --ast-output ast.json file.gasd
 ```
 
-Use `--executable` to validate GASD 1.2 startup selection across a combined export.
+Combined semantic AST exports validate GASD 1.2 startup selection across the input files and their transitive imports. A single `ENTRYPOINT` appears in the AST root with its `document_path` and `flow_name`. Conflicting declarations block publication and preserve any existing output file.
 
 ```bash
-gasd_parser --executable --ast-combine --ast-output executable.json app.gasd helpers.gasd
+gasd_parser --ast-output executable.json app.gasd helpers.gasd
 ```
 
-Use `gasd_parser --version` to check the installed version and build timestamp. [Release notes](../ver-2.2/RELEASE_NOTES_2.2.1.md) · [AST export requirements](../../Requirements/ver-2.x/ver-2.1/GASD_Parser_AST_Requirements.md)
+Validation-only runs check `ENTRYPOINT` per document. Use `--no-validate` for syntax-only exports.
+
+Ordinary GASD 1.2 validation checks that producers referenced by `RETURN result_of(step N)` supply enough type evidence for the flow's declared output. A `CREATE` declaration or `POSTCONDITION: result IS T` can establish the producer's type.
+
+Returning the result of an `ENSURE` guard raises `StepHasNoResult` at the `RETURN` and blocks validated AST export.
+
+Use `gasd_parser --version` to check the installed version and build timestamp. [Release notes](../ver-2.2/RELEASE_NOTES_2.2.8.md) · [AST export requirements](../../Requirements/ver-2.x/ver-2.1/GASD_Parser_AST_Requirements.md)

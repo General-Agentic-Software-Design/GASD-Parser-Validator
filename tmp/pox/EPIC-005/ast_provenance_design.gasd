@@ -1,0 +1,35 @@
+VERSION 1.2
+CONTEXT: "POX AST provenance in file output"
+TARGET: "Go and Lean 4"
+NAMESPACE: "pox.design.ast_provenance"
+TRACE: "#EPIC-005", "US-PARSER-001", "US-PARSER-002"
+TRACE: "AC-PARSER-001-01", "AC-PARSER-001-02", "AC-PARSER-001-03", "AC-PARSER-002-01", "AC-PARSER-002-02"
+TRACE: "AT-PARSER-001-01", "AT-PARSER-001-02", "AT-PARSER-002-01", "RT-PARSER-002-01"
+
+TYPE ASTProvenance:
+    semantic_validate: Any
+
+// The CLI selects the provenance contract when --pot-output is explicit, for file, stream,
+// and per-file batch processing. Existing output routing and exit aggregation apply.
+// After JSON decoding and before semantic extraction or native AST promotion, check the
+// original root object for the semantic_validate member. An absent member on a semantic
+// AST envelope yields AST_ENVELOPE_INVALID with a message naming semantic_validate. Raw
+// source, malformed JSON, and syntactic ASTs retain their input-format diagnostics.
+// Validate a supplied marker using the existing status/version rules. Bind its complete
+// original JSON object to that input's tree before POT serialization and hashing.
+// Preserve the raw JSON representation through the pipeline so JSON numbers and nested
+// values retain precision and types. Keep the parser's metadata out of obligation identity.
+// The JSON writer includes the object as the POT root's semantic_validate member. Both Lean
+// emitters render the same object using lean_semantic_validate_header_design.gasd and retain
+// their existing metadata. Escape line separators inside JSON strings before emitting comments.
+// Use the existing successful pair publication path after validation and rendering. Failed
+// input creates or replaces no output for that input. Batch association follows each input.
+
+FLOW publish_ast_provenance(input: Any) -> Boolean:
+    1. ACHIEVE "Validate the original root certification and capture its complete JSON object"
+        POSTCONDITION: result == true
+    2. ACHIEVE "Attach the certification to the input's POT and render the matching Lean header"
+        POSTCONDITION: result == true
+    3. ACHIEVE "Publish the validated pair using the existing output routing"
+        POSTCONDITION: result == true
+    4. RETURN true

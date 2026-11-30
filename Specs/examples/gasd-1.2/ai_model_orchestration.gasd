@@ -55,6 +55,7 @@ FLOW route_request(req: ModelRequest) -> Result<ModelResponse>:
         POSTCONDITION: result != null
     2. ACHIEVE "InferenceEngine.predict"
         DEPENDS_ON: [step 1]
+        POSTCONDITION: result IS ModelResponse
         POSTCONDITION: result.text != ""
         ON_ERROR: THROW ProviderError("Inference failed") AS INFERENCE_FAILURE_AUDIT
     3. RETURN result_of(step 2)

@@ -1,0 +1,58 @@
+VERSION 1.2
+CONTEXT: "Extraction patch: Flow identities, canonical DAG and completeness"
+TARGET: "Go-lang and Lean 4"
+NAMESPACE: "pox.patch.epic001"
+TRACE: "#EPIC-001"
+TRACE: "PX-AC-003-01"
+TRACE: "PX-AC-003-02"
+TRACE: "PX-AC-003-03"
+TRACE: "PX-AC-003-04"
+TRACE: "PX-AC-003-05"
+TRACE: "PX-AC-003-06"
+TRACE: "PX-AC-007-01"
+TRACE: "PX-AC-007-02"
+TRACE: "PX-AC-007-03"
+TRACE: "PX-AC-007-04"
+TRACE: "PX-AC-007-05"
+TRACE: "PX-REQ-003"
+TRACE: "PX-REQ-007"
+
+COMPONENT ExtractionPatch001:
+    INTERFACE:
+        validate_contract(input: Any) -> Boolean
+
+FLOW extraction_patch_epic001(input: Any) -> Boolean:
+    // PX-AC-003-01: Dependency construction MUST scope steps by namespace and flow identity. Operation names such as ACHIEVE, RETURN, and ENSURE MUST NOT serve as flow-scope identifiers. Changing operation MUST NOT reset sequential inference.
+    1. ACHIEVE "Validate PX-AC-003-01"
+        POSTCONDITION: result == true
+    // PX-AC-003-02: Unless a valid explicit DEPENDS_ON override applies, the successor step MUST depend on completion of its predecessor. For Hello World, the RETURN step MUST depend on the print step. A predicate consuming a step's result MUST depend on the obligation establishing that result.
+    2. ACHIEVE "Validate PX-AC-003-02"
+        POSTCONDITION: result == true
+    // PX-AC-003-03: Each edge MUST have a documented direction. With the current `source_po_id = dependent` and `target_po_id = prerequisite` convention, every edge MUST satisfy `position(target_po_id) < position(source_po_id)` in `topological_order`. Per-PO `dependencies` MUST identify the same prerequisites as the graph, without unresolved IDs or contradictory duplicate representations.
+    3. ACHIEVE "Validate PX-AC-003-03"
+        POSTCONDITION: result == true
+    // PX-AC-003-04: All PO IDs MUST occur exactly once in a deterministic topological order; cycles MUST produce CYCLIC_DEPENDENCY. Independent flows, including flows with identical names in different namespaces, MUST NOT acquire accidental sequencing edges. Registry-defined explicit cross-flow dependencies MUST be preserved.
+    4. ACHIEVE "Validate PX-AC-003-04"
+        POSTCONDITION: result == true
+    // PX-AC-003-05: `chronological_index` MUST correspond to the owning numbered GASD step: Hello World print is 1 and RETURN is 2. Metadata/annotation nodes MUST NOT consume execution step numbers. Annotation POs MUST inherit the owning step number where applicable; flow-level metadata MUST remain outside numbered execution. Nested branches MUST retain their enclosing step and branch path so reused local numbers remain unambiguous.
+    5. ACHIEVE "Validate PX-AC-003-05"
+        POSTCONDITION: result == true
+    // PX-AC-003-06: Extraction and coverage validation MUST use the same canonical source/flow/step identity rules, including nested steps and failure branches, without relying on unrelated traversal counters.
+    6. ACHIEVE "Validate PX-AC-003-06"
+        POSTCONDITION: result == true
+    // PX-AC-007-01: Coverage MUST reconcile expected source/AST occurrences, required non-null tier obligations, and emitted obligations. Expected inventory MUST be established before lossy model decoding. Parser integration tests MUST additionally compare against an independent source inventory so parser omissions cannot disappear from both sides of the calculation.
+    7. ACHIEVE "Validate PX-AC-007-01"
+        POSTCONDITION: result == true
+    // PX-AC-007-02: A construct MUST count as covered only when its semantic arguments, mandatory trace identifiers, typed context, required attachment, mechanical procedure, dependencies, and applicable branch/assumption links pass validation. Generic placeholder POs MUST NOT count in place of missing semantics.
+    8. ACHIEVE "Validate PX-AC-007-02"
+        POSTCONDITION: result == true
+    // PX-AC-007-03: Coverage reports MUST include identifiable missing/invalid occurrences with namespace, flow/branch scope, source coordinates when available, and reason. Reported totals MUST use a documented denominator and MUST NOT confuse source-construct counts with the number of POs produced by tier expansion.
+    9. ACHIEVE "Validate PX-AC-007-03"
+        POSTCONDITION: result == true
+    // PX-AC-007-04: Incomplete coverage MUST emit a structured `INCOMPLETE_EXTRACTION` diagnostic and return exit code 1 for a single otherwise well-formed input. Malformed AST input retains exit code 2. Existing more specific errors, such as UNVERIFIABLE_OBLIGATION, MUST remain visible. Batch mode MUST retain its documented valid-file/failed-file behavior.
+    10. ACHIEVE "Validate PX-AC-007-04"
+        POSTCONDITION: result == true
+    // PX-AC-007-05: An unsuccessful input MUST NOT publish a successful POT/Lean artifact pair. Diagnostic coverage may be returned in an explicitly failed result, but no partial Lean file may remain. Output must be validated before it replaces previously valid artifacts. The assembler MUST enforce the same completeness rules as the CLI.
+    11. ACHIEVE "Validate PX-AC-007-05"
+        POSTCONDITION: result == true
+    12. RETURN true

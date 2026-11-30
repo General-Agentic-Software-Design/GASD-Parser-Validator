@@ -44,4 +44,6 @@ FLOW autonomous_develop(task: String) -> Result<CodeDraft>:
             @reasoning("Reflecting on error: {{result_of(step 2).error_message}}") AS REFLECTION_STEP
             POSTCONDITION: result.version > prev.version
         REACH step 2 // RECURSIVE LOOP
-    4. RETURN result_of(step 2)
+    4. ACHIEVE "Get the current draft that passed the tests"
+        POSTCONDITION: result IS CodeDraft
+    5. RETURN result_of(step 4)

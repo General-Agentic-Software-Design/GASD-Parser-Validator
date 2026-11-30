@@ -17,7 +17,7 @@ TYPE CLICommand:
 // Decisions
 // ===================================================================
 
-DECISION "Default Output Information Layout" @trace(#AC-PARSER-011-03):
+DECISION "Default Output Information Layout" @trace("AC-PARSER-011-03") AS TRACE_AC_PARSER_011_03:
     CHOSEN: "Print version and build info string first, followed by standard argparse help message"
     RATIONALE: "Provides clear immediate visibility to the build info while preserving expected help workflow."
     ALTERNATIVES: ["Print only version info", "Print help message first then version info", "Print version string first, followed by standard help message"]
@@ -49,4 +49,4 @@ FLOW display_default_info(args: List<String>) -> DefaultOutputInfo:
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "The version and build information MUST exactly match the project's tracked metadata." @trace(#AC-PARSER-011-01, #AC-PARSER-011-02) AS CONST_CLI_METADATA_ACCURACY
+CONSTRAINT: "The version and build information MUST exactly match the project's tracked metadata." @trace("AC-PARSER-011-01", "AC-PARSER-011-02") AS CONST_CLI_METADATA_ACCURACY
