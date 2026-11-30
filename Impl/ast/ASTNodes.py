@@ -3,7 +3,7 @@ AST Node Definitions based on Design/ast_design.gasd for Python 3.
 """
 
 from dataclasses import dataclass, field
-from typing import Any, List, Optional, Dict
+from typing import Any, List, Optional, Dict, Tuple
 
 @dataclass
 class AnnotationArg:
@@ -90,6 +90,21 @@ class ComponentDefinition(ASTNodeBase):
 class StepResultReference:
     stepNumber: int
     memberPath: List[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class ResultEqualityOperand:
+    text: str
+    member_path: Optional[Tuple[str, ...]] = None
+    literal_type: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class ResultEquality:
+    left: ResultEqualityOperand
+    right: ResultEqualityOperand
+    line: int
+    column: int
 
 
 @dataclass

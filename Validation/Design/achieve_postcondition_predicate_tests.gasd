@@ -2,10 +2,18 @@ VERSION 1.2
 CONTEXT: "Verify the syntax boundary for ACHIEVE postconditions"
 TARGET: "Python3"
 NAMESPACE: "validation.achieve_postcondition_predicate.design"
-TRACE: "BUG-7", "DT-BUG7-01", "AC-V2-003-02", "AC-PARSER-007-04"
+TRACE: "BUG-7", "BUG-13", "DT-BUG7-01", "DT-BUG13-01", "AC-V2-003-02", "AC-PARSER-007-04"
 
 FLOW verify_syntax_boundary():
     1. ACHIEVE "Parse an explicit GASD 1.2 source containing an ACHIEVE step with a bare predicate in syntax-only mode."
         POSTCONDITION: "The parser reports a syntax error at the start of the expression, explains the required comparison or IS check, and emits no syntax AST."
     2. ACHIEVE "Put the same statement in an IF branch and parse the file in syntax-only mode."
         POSTCONDITION: "The diagnostic points to the nested postcondition."
+
+FLOW verify_numeric_type_resolution():
+    1. ACHIEVE "Inside an IF branch, place a parenthesized equality between a signed Integer literal and a nested Float result member before the whole-result assertion. Also compare two result fields of different numeric types."
+        POSTCONDITION: "One error per equality identifies both operand types in source order and points to each predicate."
+    2. ACHIEVE "Compare the result itself to an Integer literal in a step that asserts result IS Float."
+        POSTCONDITION: "The comparison produces the same semantic error as a field comparison."
+    3. ACHIEVE "Declare two records with a nested percentage of different numeric types. In a step without a whole-result assertion, include a second formal predicate with a member path unique to the Float record."
+        POSTCONDITION: "The other predicate disambiguates the result type and the Integer equality produces one mismatch."
