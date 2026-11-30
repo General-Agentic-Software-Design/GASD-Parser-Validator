@@ -1,0 +1,33 @@
+VERSION 1.2
+CONTEXT: "POX semantic validation metadata in generated Lean headers"
+TARGET: "Go, Python and Lean 4"
+NAMESPACE: "pox.design.lean_semantic_validate_header"
+TRACE: "#EPIC-005", "BUG-3", "US-PARSER-002", "AC-PARSER-002-01", "AC-PARSER-002-02", "AC-PARSER-002-03"
+TRACE: "AST-AC-004-02", "LPO-REQ-003", "AT-PARSER-002-01", "RT-PARSER-002-01"
+
+COMPONENT LeanSemanticValidateHeader:
+    INTERFACE:
+        render(metadata: Any) -> String
+        decode(lean_source: String) -> Result<Any>
+
+// Use the common header for the CPC and legacy Lean emitters. Render the full
+// validated JSON object with two-space indentation and LF line endings. Emit
+// `-- semantic_validate:` on its own line and prefix each JSON line with `-- `,
+// including the opening and closing braces. Escape line separators inside JSON
+// strings. Preserve unknown fields, JSON types and exact number values. Keep
+// the other header fields and Lean declarations in their original form.
+// Repository provenance readers accept an inline object after the marker or
+// the standalone marker followed immediately by the JSON comment lines. Strip
+// the comment prefixes and decode one complete object. The closing outer brace
+// occupies its own comment line. An absent marker, incomplete or malformed
+// JSON, or a non-object value fails the check. Leave subsequent lines outside
+// the payload. Both layouts accept LF and CRLF line endings.
+// Keep provenance, POT structure and obligation identities independent of the
+// header layout. Compute the CPC Lean digest over the complete emitted bytes.
+
+FLOW publish_lean_semantic_validate_header(metadata: Any) -> Boolean:
+    1. ACHIEVE "Render the complete validation object as indented JSON in Lean line comments"
+        POSTCONDITION: result == true
+    2. ACHIEVE "Check the generated Lean artifact and bind its emitted bytes to the POT"
+        POSTCONDITION: result == true
+    3. RETURN true

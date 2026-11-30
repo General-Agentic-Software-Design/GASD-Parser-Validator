@@ -31,7 +31,7 @@ DECISION "Circular Import Detection":
 // Namespace Model
 // ===================================================================
 
-TYPE ResolvedNamespace @trace #AC-SEMAST-009-01, #AC-X-SEMAST-002-02:
+TYPE ResolvedNamespace @trace("AC-SEMAST-009-01", "AC-X-SEMAST-002-02") AS TRACE_AC_SEMAST_009_01:
     fqn: String // Fully Qualified Name
     alias: String @optional
     sourceFile: String // Path to the file defining this namespace
@@ -42,22 +42,22 @@ TYPE ResolvedNamespace @trace #AC-SEMAST-009-01, #AC-X-SEMAST-002-02:
 // Components
 // ===================================================================
 
-COMPONENT ImportResolver @trace #AC-SEMAST-009-04, #AC-X-SEMAST-002-01:
+COMPONENT ImportResolver @trace("AC-SEMAST-009-04", "AC-X-SEMAST-002-01") AS TRACE_AC_SEMAST_009_04:
     INTERFACE:
         /// Resolve an import path to a fully qualified namespace.
-        resolveImport(path: String, alias: String) -> ResolvedNamespace @trace #AC-SEMAST-009-02, #AC-X-SEMAST-002-02
+        resolveImport(path: String, alias: String) -> ResolvedNamespace @trace("AC-SEMAST-009-02", "AC-X-SEMAST-002-02") AS TRACE_AC_SEMAST_009_02
         /// Populate exported symbols from a remote file.
-        exportSymbols(file: GASDFile) -> Map<String, SymbolEntry> @trace #AC-SEMAST-009-03
+        exportSymbols(file: GASDFile) -> Map<String, SymbolEntry> @trace("AC-SEMAST-009-03") AS TRACE_AC_SEMAST_009_03
         /// Construct global dependency graph.
-        buildDependencyGraph(unit: CompilationUnit) -> DependencyGraph @trace #AC-X-SEMAST-002-03
+        buildDependencyGraph(unit: CompilationUnit) -> DependencyGraph @trace("AC-X-SEMAST-002-03") AS TRACE_AC_X_SEMAST_002_03
         /// Verify no circular imports exist.
-        detectCircularImports(graph: DependencyGraph) -> Void @trace #AC-X-SEMAST-002-04
+        detectCircularImports(graph: DependencyGraph) -> Void @trace("AC-X-SEMAST-002-04") AS TRACE_AC_X_SEMAST_002_04
 
 // ===================================================================
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "Namespace aliases MUST be unique within the current file scope." @trace #AC-SEMAST-009-05
-CONSTRAINT: "Only symbols defined in a file's NAMESPACE block are exported." @trace #AC-SEMAST-009-01
-CONSTRAINT: "Circular import dependencies MUST be detected and reported as fatal errors." @trace #AC-X-SEMAST-002-04
-CONSTRAINT: "Redundant imports MUST be handled gracefully without duplication." @trace #AC-X-SEMAST-002-05
+CONSTRAINT: "Namespace aliases MUST be unique within the current file scope." @trace("AC-SEMAST-009-05") AS TRACE_AC_SEMAST_009_05
+CONSTRAINT: "Only symbols defined in a file's NAMESPACE block are exported." @trace("AC-SEMAST-009-01") AS TRACE_AC_SEMAST_009_01_2
+CONSTRAINT: "Circular import dependencies MUST be detected and reported as fatal errors." @trace("AC-X-SEMAST-002-04") AS TRACE_AC_X_SEMAST_002_04_2
+CONSTRAINT: "Redundant imports MUST be handled gracefully without duplication." @trace("AC-X-SEMAST-002-05") AS TRACE_AC_X_SEMAST_002_05

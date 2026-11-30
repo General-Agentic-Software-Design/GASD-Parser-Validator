@@ -36,9 +36,10 @@ class SymbolScope:
 
 
 class SemanticError(Exception):
-    def __init__(self, message: str, location: Optional[SourceRange] = None):
+    def __init__(self, message: str, location: Optional[SourceRange] = None, *, code: str = "SEMANTIC"):
         super().__init__(message)
         self.location = location
+        self.code = code
 
 
 class CollisionDetector:

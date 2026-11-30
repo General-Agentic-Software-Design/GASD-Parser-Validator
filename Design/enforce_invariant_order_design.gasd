@@ -15,7 +15,7 @@ TYPE InvariantStmtRule:
     valid_syntax: "INVARIANT_KW (GLOBAL_KW | LOCAL_KW)? (soft_id | STRING_LITERAL)? ':' (STRING_LITERAL | expr) annotations? NEWLINE"
     invalid_syntax: "(GLOBAL_KW | LOCAL_KW) INVARIANT_KW"
 
-CONSTRAINT: "Parser grammar MUST be updated to remove the alternative (Scope before Keyword) rule." @trace #AC-PARSER-012-02
-CONSTRAINT: "The parser MUST accept 'INVARIANT GLOBAL:' and 'INVARIANT LOCAL:' as the only valid scoped forms." @trace #AC-PARSER-012-01
-CONSTRAINT: "Syntactic enforcement MUST apply to all GASD versions to maintain grammar consistency." @trace #AC-PARSER-012-04
-CONSTRAINT: "The resulting SyntaxError for invalid ordering MUST suggest the correct 'INVARIANT <SCOPE>' pattern." @trace #AC-PARSER-012-03
+CONSTRAINT: "Parser grammar MUST be updated to remove the alternative (Scope before Keyword) rule." @trace("AC-PARSER-012-02") AS TRACE_AC_PARSER_012_02
+CONSTRAINT: "The parser MUST accept 'INVARIANT GLOBAL:' and 'INVARIANT LOCAL:' as the only valid scoped forms." @trace("AC-PARSER-012-01") AS TRACE_AC_PARSER_012_01
+CONSTRAINT: "Syntactic enforcement MUST apply to all GASD versions to maintain grammar consistency." @trace("AC-PARSER-012-04") AS TRACE_AC_PARSER_012_04
+CONSTRAINT: "The resulting SyntaxError for invalid ordering MUST suggest the correct 'INVARIANT <SCOPE>' pattern." @trace("AC-PARSER-012-03") AS TRACE_AC_PARSER_012_03

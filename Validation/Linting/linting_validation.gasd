@@ -14,68 +14,94 @@ TRACE: "US-V2-001", "US-V2-009"
 FLOW validate_lint_rules():
     /// LINT-001: ACHIEVE without POSTCONDITION
     1. ACHIEVE "Validate LINT-001":
-        POSTCONDITION: result.severity_v12 == "ERROR" AND result.severity_v11 == "Warning"
+        POSTCONDITION:
+            result.severity_v12 == "ERROR"
+            result.severity_v11 == "Warning"
         @trace(#AC-V2-001-02) AS ACHIEVE_L001_TRACE
     
     /// LINT-002: IMPORT without CONTRACT
     2. ACHIEVE "Validate LINT-002":
-        POSTCONDITION: result.severity_v12 == "ERROR" AND result.severity_v11 == "Warning"
+        POSTCONDITION:
+            result.severity_v12 == "ERROR"
+            result.severity_v11 == "Warning"
         @trace(#AC-V2-001-02) AS ACHIEVE_L002_TRACE
     
     /// LINT-003: INVARIANT without scope qualifier
     3. ACHIEVE "Validate LINT-003":
-        POSTCONDITION: result.severity_v12 == "ERROR" AND result.severity_v11 == "Info"
+        POSTCONDITION:
+            result.severity_v12 == "ERROR"
+            result.severity_v11 == "Info"
         @trace(#AC-V2-001-02) AS ACHIEVE_L003_TRACE
     
     /// LINT-004: @retry without @idempotent
     4. ACHIEVE "Validate LINT-004":
-        POSTCONDITION: result.severity_v12 == "ERROR" AND result.severity_v11 == "Warning"
+        POSTCONDITION:
+            result.severity_v12 == "ERROR"
+            result.severity_v11 == "Warning"
         @trace(#AC-V2-001-02) AS ACHIEVE_L004_TRACE
     
     /// LINT-005: @transaction_type without ASSUMPTION
     5. ACHIEVE "Validate LINT-005":
-        POSTCONDITION: result.severity_v12 == "ERROR" AND result.severity_v11 == "Warning"
+        POSTCONDITION:
+            result.severity_v12 == "ERROR"
+            result.severity_v11 == "Warning"
         @trace(#AC-V2-001-02) AS ACHIEVE_L005_TRACE
     
     /// LINT-006: GLOBAL INVARIANT only app enforcement
     6. ACHIEVE "Validate LINT-006":
-        POSTCONDITION: result.severity_v12 == "ERROR" AND result.severity_v11 == "Warning"
+        POSTCONDITION:
+            result.severity_v12 == "ERROR"
+            result.severity_v11 == "Warning"
         @trace(#AC-V2-001-02) AS ACHIEVE_L006_TRACE
     
     /// LINT-007: CONTRACT CASE without THROWS or POSTCONDITION
     7. ACHIEVE "Validate LINT-007":
-        POSTCONDITION: result.severity_v12 == "ERROR" AND result.severity_v11 == "Error"
+        POSTCONDITION:
+            result.severity_v12 == "ERROR"
+            result.severity_v11 == "Error"
         @trace(#AC-V2-001-02) AS ACHIEVE_L007_TRACE
     
     /// LINT-008: DEPENDS_ON non-existent step
     8. ACHIEVE "Validate LINT-008":
-        POSTCONDITION: result.severity_v12 == "ERROR" AND result.severity_v11 == "Error"
+        POSTCONDITION:
+            result.severity_v12 == "ERROR"
+            result.severity_v11 == "Error"
         @trace(#AC-V2-001-02) AS ACHIEVE_L008_TRACE
     
     /// LINT-009: DEPENDS_ON circular dependency
     9. ACHIEVE "Validate LINT-009":
-        POSTCONDITION: result.severity_v12 == "ERROR" AND result.severity_v11 == "Error"
+        POSTCONDITION:
+            result.severity_v12 == "ERROR"
+            result.severity_v11 == "Error"
         @trace(#AC-V2-001-02) AS ACHIEVE_L009_TRACE
     
     /// LINT-010: Obligation identifier collision
     10. ACHIEVE "Validate LINT-010":
-        POSTCONDITION: result.severity_v12 == "ERROR" AND result.severity_v11 == "Error"
+        POSTCONDITION:
+            result.severity_v12 == "ERROR"
+            result.severity_v11 == "Error"
         @trace(#AC-V2-001-02) AS ACHIEVE_L010_TRACE
     
     /// LINT-011: Annotation without AS identifier
     11. ACHIEVE "Validate LINT-011":
-        POSTCONDITION: result.severity_v12 == "ERROR" AND result.severity_v11 == "Info"
+        POSTCONDITION:
+            result.severity_v12 == "ERROR"
+            result.severity_v11 == "Info"
         POSTCONDITION: "Apply the rule to each authored TYPE field annotation and report the position of its first token."
         @trace(#AC-V2-001-02) AS ACHIEVE_L011_TRACE
     
     /// LINT-012: Env-dep annotation without ASSUMPTION
     12. ACHIEVE "Validate LINT-012":
-        POSTCONDITION: result.severity_v12 == "ERROR" AND result.severity_v11 == "Warning"
+        POSTCONDITION:
+            result.severity_v12 == "ERROR"
+            result.severity_v11 == "Warning"
         @trace(#AC-V2-001-02) AS ACHIEVE_L012_TRACE
 
     /// LINT-013: VERSION_MISMATCH between CLI and File
     13. ACHIEVE "Validate LINT-013":
-        POSTCONDITION: result.severity_v12 == "ERROR" AND result.severity_v11 == "Error"
+        POSTCONDITION:
+            result.severity_v12 == "ERROR"
+            result.severity_v11 == "Error"
         @trace(#AC-V2-009-02, #AC-V2-009-06) AS ACHIEVE_L013_TRACE
 
     14. ENSURE "All 13 rules are correctly mapped in the engine"

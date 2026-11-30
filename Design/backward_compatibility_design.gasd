@@ -26,17 +26,17 @@ DECISION "Semantic Integration Pattern":
 // Components
 // ===================================================================
 
-COMPONENT CompatibilityGuard @trace #AC-SEMAST-017-04:
+COMPONENT CompatibilityGuard @trace("AC-SEMAST-017-04") AS TRACE_AC_SEMAST_017_04:
     INTERFACE:
         /// Run existing parser tests and verify byte-identical output.
-        verifySyntacticIntegrity() -> Boolean @trace #AC-SEMAST-017-03
+        verifySyntacticIntegrity() -> Boolean @trace("AC-SEMAST-017-03") AS TRACE_AC_SEMAST_017_03
         /// Benchmark semantic overhead (should be zero if --ast-sem is off).
-        measureOverhead() -> Void @trace #AC-SEMAST-017-09
+        measureOverhead() -> Void @trace("AC-SEMAST-017-09") AS TRACE_AC_SEMAST_017_09
 
 // ===================================================================
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "NO existing file in Impl/parser/ or Impl/ast/ may be modified." @trace #AC-SEMAST-017-05
-CONSTRAINT: "Syntactic output MUST remain byte-identical if --ast-sem is not used." @trace #AC-SEMAST-017-08
-CONSTRAINT: "Command-line defaults MUST remain unchanged." @trace #AC-SEMAST-017-07
+CONSTRAINT: "NO existing file in Impl/parser/ or Impl/ast/ may be modified." @trace("AC-SEMAST-017-05") AS TRACE_AC_SEMAST_017_05
+CONSTRAINT: "Syntactic output MUST remain byte-identical if --ast-sem is not used." @trace("AC-SEMAST-017-08") AS TRACE_AC_SEMAST_017_08
+CONSTRAINT: "Command-line defaults MUST remain unchanged." @trace("AC-SEMAST-017-07") AS TRACE_AC_SEMAST_017_07

@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Design: Error Reporting System
    ===============================
@@ -33,18 +33,18 @@ DECISION "Error Severity Model":
 // ===================================================================
 
 /// Syntax error: produced by the ANTLR parser when input violates grammar rules.
-TYPE SyntaxError @trace #AC-PARSER-005-01:
+TYPE SyntaxError @trace("AC-PARSER-005-01") AS TRACE_SYNTAX_ERROR_TYPE:
     type: "SYNTAX"
     message: String
     line: Integer
     column: Integer
     sourceFile: String
-    offendingToken: String @optional
-    expectedTokens: List<String> @optional
-    contextSnippet: String @optional
+    offendingToken: String @optional AS OPTIONAL_OFFENDING_TOKEN
+    expectedTokens: List<String> @optional AS OPTIONAL_EXPECTED_TOKENS
+    contextSnippet: String @optional AS OPTIONAL_SYNTAX_SNIPPET
 
 /// Semantic error: produced by the validation engine.
-TYPE SemanticErrorReport @trace #AC-PARSER-005-02:
+TYPE SemanticErrorReport @trace("AC-PARSER-005-02") AS TRACE_SEMANTIC_ERROR_TYPE:
     type: "SEMANTIC"
     code: String
     message: String
@@ -52,8 +52,8 @@ TYPE SemanticErrorReport @trace #AC-PARSER-005-02:
     line: Integer
     column: Integer
     sourceFile: String
-    context: String @optional
-    suggestions: List<String> @optional
+    context: String @optional AS OPTIONAL_SEMANTIC_ERROR_CONTEXT
+    suggestions: List<String> @optional AS OPTIONAL_SEMANTIC_ERROR_SUGGESTIONS
 
 // ===================================================================
 // Machine-Readable Output Format
@@ -61,7 +61,7 @@ TYPE SemanticErrorReport @trace #AC-PARSER-005-02:
 
 /// JSON output structure for tooling integration. @trace #AC-PARSER-005-03
 TYPE ErrorReport:
-    version: String @default("1.0.0")
+    version: String @default("1.0.0") AS DEFAULT_REPORT_SCHEMA_VERSION
     sourceFile: String
     success: Boolean
     errorCount: Integer
@@ -70,18 +70,18 @@ TYPE ErrorReport:
 
 TYPE ErrorEntry:
     type: Enum(SYNTAX, SEMANTIC, IO)
-    code: String @optional
+    code: String @optional AS OPTIONAL_ERROR_CODE
     severity: Enum(ERROR, WARNING, INFO)
     message: String
     location: ErrorLocation
-    context: String @optional
-    suggestions: List<String> @optional
+    context: String @optional AS OPTIONAL_ERROR_ENTRY_CONTEXT
+    suggestions: List<String> @optional AS OPTIONAL_ERROR_ENTRY_SUGGESTIONS
 
 TYPE ErrorLocation:
     line: Integer
     column: Integer
-    endLine: Integer @optional
-    endColumn: Integer @optional
+    endLine: Integer @optional AS OPTIONAL_END_LINE
+    endColumn: Integer @optional AS OPTIONAL_END_COLUMN
 
 // ===================================================================
 // Human-Readable Output Format
@@ -96,15 +96,20 @@ TYPE ErrorLocation:
 ///      |     ^^^ expected KEYWORD
 ///
 FLOW format_human_readable(error: ErrorEntry) -> String:
-    @trace #AC-PARSER-005-01
-    1. ACHIEVE "Format severity tag (error/warning/info)"
-    2. ACHIEVE "Format file path with line:column"
-    3. ACHIEVE "Extract source line from file"
-    4. ACHIEVE "Add caret indicator under offending token"
-    5. ACHIEVE "Append expected tokens or suggestions if available"
+    @trace("AC-PARSER-005-01") AS TRACE_CONSOLE_FORMAT_FLOW
+    1. ACHIEVE "Format severity tag (error/warning/info)":
+        POSTCONDITION: "The severity tag matches the error entry's severity."
+    2. ACHIEVE "Format file path with line:column":
+        POSTCONDITION: "The location header shows the source file, line, and column from the diagnostic."
+    3. ACHIEVE "Extract source line from file":
+        POSTCONDITION: "When the source line is available, the snippet contains the line named by the diagnostic."
+    4. ACHIEVE "Add caret indicator under offending token":
+        POSTCONDITION: "When the snippet is available, the caret aligns with the reported token column."
+    5. ACHIEVE "Append expected tokens or suggestions if available":
+        POSTCONDITION: "The formatted output includes any available expected tokens or suggestions."
     6. RETURN "Formatted multi-line error string"
 
-COMPONENT ErrorFormatter @trace #AC-PARSER-005-01:
+COMPONENT ErrorFormatter @trace("AC-PARSER-005-01") AS TRACE_CONSOLE_FORMATTER:
     INTERFACE:
         /// Format an error entry into a human-readable string.
         format(error: ErrorEntry) -> String
@@ -119,9 +124,9 @@ COMPONENT ErrorReporter:
         /// Add a semantic error from the validator.
         addSemanticError(error: SemanticErrorReport) -> Void
         /// Get all errors as a structured JSON report.
-        toJSON() -> ErrorReport @trace #AC-PARSER-005-03
+        toJSON() -> ErrorReport @trace("AC-PARSER-005-03") AS TRACE_JSON_REPORT_METHOD
         /// Get all errors as human-readable console output.
-        toConsole() -> String @trace #AC-PARSER-005-01
+        toConsole() -> String @trace("AC-PARSER-005-01") AS TRACE_CONSOLE_REPORT_METHOD
         /// Check if any errors of severity ERROR exist.
         hasErrors() -> Boolean
         /// Get total error count.
@@ -143,20 +148,20 @@ COMPONENT GASDErrorListener:
         syntaxError(recognizer: String, offendingSymbol: String, line: Integer, column: Integer, msg: String, e: String) -> Void
 
 FLOW handle_syntax_error(line: Integer, column: Integer, msg: String, offendingSymbol: String):
-    @trace #AT-PARSER-005-01
+    @trace("AT-PARSER-005-01") AS TRACE_CAPTURE_SYNTAX_ERROR
     1. CREATE SyntaxError:
         type: "SYNTAX"
         message: msg
         line: line
         column: column
         offendingToken: offendingSymbol
-    2. PERSIST SyntaxError via ErrorReporter @trace #AT-PARSER-005-01
+    2. PERSIST SyntaxError via ErrorReporter @trace("AT-PARSER-005-01") AS TRACE_RECORD_SYNTAX_ERROR
 
 // ===================================================================
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "Syntax errors MUST show file path, line number, and column" @trace #AC-PARSER-005-01
-CONSTRAINT: "Semantic errors MUST include context of the offending construct" @trace #AC-PARSER-005-02
-CONSTRAINT: "Error output MUST be available in machine-readable JSON format" @trace #AC-PARSER-005-03
-CONSTRAINT: "Error format MUST remain stable across versions for tooling integration" @trace #RT-PARSER-005-01
+CONSTRAINT: "Syntax errors MUST show file path, line number, and column" @trace("AC-PARSER-005-01") AS TRACE_SYNTAX_ERROR_LOCATION
+CONSTRAINT: "Semantic errors MUST include context of the offending construct" @trace("AC-PARSER-005-02") AS TRACE_SEMANTIC_ERROR_CONTEXT
+CONSTRAINT: "Error output MUST be available in machine-readable JSON format" @trace("AC-PARSER-005-03") AS TRACE_JSON_ERROR_OUTPUT
+CONSTRAINT: "Error format MUST remain stable across versions for tooling integration" @trace("RT-PARSER-005-01") AS TRACE_STABLE_ERROR_FORMAT

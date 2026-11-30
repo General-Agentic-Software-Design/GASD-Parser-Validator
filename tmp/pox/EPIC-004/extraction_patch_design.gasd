@@ -1,0 +1,25 @@
+VERSION 1.2
+CONTEXT: "Extraction patch: Typed observations, contract slots and assumptions"
+TARGET: "Go-lang and Lean 4"
+NAMESPACE: "pox.patch.epic004"
+TRACE: "#EPIC-004"
+TRACE: "PX-AC-004-02"
+TRACE: "PX-AC-004-03"
+TRACE: "PX-AC-004-05"
+TRACE: "PX-REQ-004"
+
+COMPONENT ExtractionPatch004:
+    INTERFACE:
+        validate_contract(input: Any) -> Boolean
+
+FLOW extraction_patch_epic004(input: Any) -> Boolean:
+    // PX-AC-004-02: The greeting PO MUST bind its observation to the correct flow and contract slot, and express equality of its STDOUT string with `'Hello, World!\n'`. The exit-code obligation MUST bind its integer observation to `0`. The mapping between `HelloWorldPrinter.main` and `run_hello_world` MUST be explicit in a supported design/scaffold contract, rather than inferred from similar names or an annotation identifier.
+    1. ACHIEVE "Validate PX-AC-004-02"
+        POSTCONDITION: result == true
+    // PX-AC-004-03: Each PO MUST include the context needed to type-check its predicate and resolve its attachment under AC-015-01. A context may be empty only for a closed predicate with no free variables. Typed binders MUST be explicit; unbound `result` expressions and empty attachments for result constraints MUST fail validation. Trace targets such as `#AC-002` MUST NOT be synthesized as executable variable slots.
+    2. ACHIEVE "Validate PX-AC-004-03"
+        POSTCONDITION: result == true
+    // PX-AC-004-05: Environmental obligations MUST preserve ASSUMPTION, AFFECTS, and CONSEQUENCE information and provide structured links to the affected declarations/obligations. Applicable `assumption_refs` and `model_refs` MUST resolve. Environmental assumptions remain Tier 3; structural/postcondition checks retain their registry-defined tiers. No Tier 2 timeout obligation is required for the current timeout-free Hello World design.
+    3. ACHIEVE "Validate PX-AC-004-05"
+        POSTCONDITION: result == true
+    4. RETURN true

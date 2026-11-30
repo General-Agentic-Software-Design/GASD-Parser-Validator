@@ -9,7 +9,7 @@ CONTEXT: "Compiler / Language Tooling"
 TARGET: "ANTLR4", "Python3"
 TRACE: "BUG-2"
 
-TYPE DecisionRule:
+TYPE DecisionRuleWithRationale:
     description: "Overrides the grammar rule to make RATIONALE mandatory."
     syntax: "DECISION STRING_LITERAL annotations? ':' INDENT CHOSEN ':' STRING_LITERAL RATIONALE ':' STRING_LITERAL (ALTERNATIVES ':' list_literal)? (AFFECTS ':' list_literal)? DEDENT"
 

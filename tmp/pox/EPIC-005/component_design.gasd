@@ -1,0 +1,504 @@
+/*
+   Design: EPIC-005 — CLI Options & Runtime Configuration
+   ======================================================
+   Provides a standards-compliant, self-documenting command-line interface
+   with deterministic flag parsing, version introspection, output routing,
+   and formal backend selection.
+
+   Covers: #US-020, #US-021, #US-022
+   Requirements: #REQ-020, #REQ-021, #REQ-022
+   Tests: AT-017, AT-018, AT-019
+*/
+
+VERSION 1.2
+CONTEXT: "POX CLI Options and Runtime Configuration"
+TARGET: "Go-lang and Lean 4"
+NAMESPACE: "pox.cli.options"
+
+IMPORT "../EPIC-004/component_design.gasd" AS EPIC004
+
+TRACE: "#EPIC-005"
+TRACE: "#US-020", "#US-021", "#US-022"
+TRACE: "#REQ-020", "#REQ-021", "#REQ-022"
+TRACE: "#NFR-002", "#NFR-006"
+TRACE: "#AC-020-01", "#AC-021-05", "#AC-022-07"
+TRACE: "AT-017", "AT-018", "AT-019"
+
+// ===================================================================
+// DECISIONS
+// ===================================================================
+
+/// @trace #AC-020-01, #AC-020-04
+DECISION "Help Flag Priority":
+    CHOSEN: "Help supersedes all other flags unconditionally"
+    RATIONALE: "AC-020-04 requires if --help is combined with any other flags, POX displays help and exits 0 without performing extraction."
+    ALTERNATIVES: ["Process flags first then help", "Error on combined flags"]
+    AFFECTS: [FlagParser]
+
+/// @trace #AC-020-07
+DECISION "Version Embedding Strategy":
+    CHOSEN: "Compile-time version and build timestamp injection via ldflags"
+    RATIONALE: "AC-020-07 requires version string embedded at compile time. Repeated --version on same binary must produce bit-identical output."
+    ALTERNATIVES: ["Runtime version file", "Git-tag lookup"]
+    AFFECTS: [VersionHandler]
+
+/// @trace #AC-021-02
+DECISION "Default Output Target":
+    CHOSEN: "stdout for JSON, stderr for diagnostics"
+    RATIONALE: "AC-021-02 requires POT JSON to stdout when --pot-output not specified. Diagnostics always to stderr to avoid corrupting JSON stream."
+    ALTERNATIVES: ["Always file output", "Mixed stdout"]
+    AFFECTS: [OutputRouter]
+
+/// @trace #AC-022-02
+DECISION "Default Backend Selection":
+    CHOSEN: "Lean 4 is the default and only v1.0 backend"
+    RATIONALE: "AC-022-02 states if no backend flag is specified, POX behaves identically to --pot-lean-4."
+    ALTERNATIVES: ["No default, require explicit flag"]
+    AFFECTS: [BackendSelector]
+
+/// @trace #AC-021-07
+DECISION "Overwrite Policy":
+    CHOSEN: "Unconditional overwrite without confirmation"
+    RATIONALE: "AC-021-07 ensures idempotent CI/CD runs."
+    ALTERNATIVES: ["Prompt user", "Fail on existing"]
+    AFFECTS: [FileWriter]
+
+// ===================================================================
+// TYPES
+// ===================================================================
+
+// --- US-020: Help & Version Display ---
+
+/// Parsed flag state from CLI arguments.
+/// @trace #AC-020-01, #AC-020-02, #AC-020-05, #AC-020-06
+TYPE ParsedFlags:
+    help_requested: Boolean
+    version_requested: Boolean
+    pot_output_path: String @optional AS PARSED_FLAGS_POT_OUTPUT_PATH_OPTIONAL
+    pot_lean_4: Boolean
+    input_path: String @optional AS PARSED_FLAGS_INPUT_PATH_OPTIONAL
+    unknown_flags: List<String>
+
+/// Version information embedded at compile time.
+/// @trace #AC-020-05, #AC-020-07
+TYPE VersionInfo:
+    major: Integer
+        @range(0, 2147483647) AS VI_MAJOR_RANGE
+    minor: Integer
+        @range(0, 2147483647) AS VI_MINOR_RANGE
+    patch: Integer
+        @range(0, 2147483647) AS VI_PATCH_RANGE
+    build_timestamp: String
+        @min_length(20) AS VI_TIMESTAMP_MIN
+        @format("ISO 8601 UTC") AS VI_TIMESTAMP_FORMAT
+
+/// Help output content.
+/// @trace #AC-020-03
+TYPE HelpContent:
+    usage_summary: String
+        @min_length(1) AS HC_USAGE_MIN
+    flag_entries: List<FlagEntry>
+
+/// Individual flag entry in help output.
+/// @trace #AC-020-03
+TYPE FlagEntry:
+    long_form: String
+        @min_length(2) AS FE_LONG_MIN
+    short_form: String @optional AS FLAG_ENTRY_SHORT_FORM_OPTIONAL
+    description: String
+        @min_length(1) AS FE_DESC_MIN
+    parameter_type: String @optional AS FLAG_ENTRY_PARAMETER_TYPE_OPTIONAL
+
+// --- US-021: POT Output Path Control ---
+
+/// Output routing configuration derived from parsed flags and input mode.
+/// @trace #AC-021-01, #AC-021-02, #AC-021-03, #AC-021-04, #AC-021-05
+TYPE OutputRouting:
+    target: Enum(STDOUT, FILE, DIRECTORY)
+    pot_json_path: String @optional AS OUTPUT_ROUTING_POT_JSON_PATH_OPTIONAL
+    lean_file_path: String @optional AS OUTPUT_ROUTING_LEAN_FILE_PATH_OPTIONAL
+    directory_path: String @optional AS OUTPUT_ROUTING_DIRECTORY_PATH_OPTIONAL
+    is_batch: Boolean
+    overwrite: Boolean
+
+/// Output path resolution result.
+/// @trace #AC-021-03, #AC-021-04, #AC-021-05, #AC-021-08
+TYPE ResolvedOutputPaths:
+    pot_json_path: String
+        @min_length(1) AS ROP_JSON_MIN
+    lean_pos_path: String
+        @min_length(1) AS ROP_LEAN_MIN
+    directory_created: Boolean
+
+// --- US-022: Lean 4 Output Mode ---
+
+/// Lean file generation metadata.
+/// @trace #AC-022-04, #AC-022-05
+TYPE LeanFileMetadata:
+    output_filename: String
+        @min_length(1) AS LFM_FILE_MIN
+    pox_version: String
+        @min_length(5) AS LFM_VERSION_MIN
+    source_gasd_path: String
+        @min_length(1) AS LFM_SOURCE_MIN
+    generation_timestamp: String
+        @min_length(20) AS LFM_TIMESTAMP_MIN
+        @format("ISO 8601 UTC") AS LFM_TIMESTAMP_FORMAT
+
+/// Backend selection state.
+/// @trace #AC-022-01, #AC-022-02, #AC-022-06
+TYPE BackendState:
+    selected_backend: Enum(LEAN_4)
+    explicit: Boolean
+    conflicting_flags: List<String> @optional AS BACKEND_STATE_CONFLICTING_FLAGS_OPTIONAL
+
+// ===================================================================
+// COMPONENTS
+// ===================================================================
+
+// --- US-020: Help & Version Display ---
+
+/// Parses CLI arguments into structured flag state. Handles --help, -h, --version, -v,
+/// --pot-output, --pot-lean-4, and unknown flag detection.
+/// @trace #US-020, #AC-020-01, #AC-020-02, #AC-020-05, #AC-020-06, #AC-020-08, #AC-020-09
+COMPONENT FlagParser @mockable AS MOCK_FLAG_PARSER:
+    PATTERN: "Parser"
+    INTERFACE:
+        parse(args: List<String>) -> ParsedFlags
+        has_flags(args: List<String>) -> Boolean
+        detect_unknown_flags(args: List<String>) -> List<String>
+
+/// Renders help output to stdout including all flag entries.
+/// @trace #AC-020-01, #AC-020-02, #AC-020-03, #AC-020-04
+COMPONENT HelpRenderer @mockable AS MOCK_HELP_RENDERER:
+    PATTERN: "Renderer"
+    INTERFACE:
+        render_help() -> HelpContent
+        print_help_to_stdout() -> Void
+        get_flag_entries() -> List<FlagEntry>
+
+/// Renders version string to stdout using compile-time embedded data.
+/// @trace #AC-020-05, #AC-020-06, #AC-020-07
+COMPONENT VersionHandler @mockable AS MOCK_VERSION_HANDLER:
+    PATTERN: "Handler"
+    INTERFACE:
+        get_version_info() -> VersionInfo
+        format_version_string(info: VersionInfo) -> String
+        print_version_to_stdout() -> Void
+
+// --- US-021: POT Output Path Control ---
+
+/// Routes output to stdout, file, or directory based on --pot-output flag.
+/// @trace #US-021, #AC-021-01, #AC-021-02, #AC-021-03, #AC-021-04, #AC-021-05
+COMPONENT OutputRouter @mockable AS MOCK_OUTPUT_ROUTER:
+    PATTERN: "Router"
+    INTERFACE:
+        resolve_routing(flags: ParsedFlags, is_batch: Boolean) -> OutputRouting
+        resolve_output_paths(routing: OutputRouting, input_basename: String) -> ResolvedOutputPaths
+
+/// Writes POT JSON and Lean files to resolved paths with directory auto-creation.
+/// @trace #AC-021-06, #AC-021-07, #AC-021-08
+COMPONENT FileWriter @mockable AS MOCK_FILE_WRITER:
+    PATTERN: "Writer"
+    INTERFACE:
+        write_pot_json(path: String, content: String) -> Boolean
+        write_lean_file(path: String, content: String) -> Boolean
+        ensure_directory_exists(path: String) -> Boolean
+
+/// Validates output path correctness and emits structured errors.
+/// @trace #AC-021-06, #AC-021-09, #AC-021-10
+COMPONENT OutputPathValidator @mockable AS MOCK_OUTPUT_PATH_VALIDATOR:
+    PATTERN: "Validator"
+    INTERFACE:
+        validate_path(path: String) -> Boolean
+        validate_stdout_json(content: String) -> Boolean
+        validate_flag_value_present(flag: String, value: String) -> Boolean
+
+// --- US-022: Lean 4 Output Mode ---
+
+/// Selects the formal output backend. In v1.0 defaults to Lean 4.
+/// @trace #US-022, #AC-022-01, #AC-022-02, #AC-022-06
+COMPONENT BackendSelector @mockable AS MOCK_BACKEND_SELECTOR:
+    PATTERN: "Strategy"
+    INTERFACE:
+        select_backend(flags: ParsedFlags) -> BackendState
+        check_conflicts(flags: ParsedFlags) -> List<String>
+
+/// Generates Lean 4 output files with header metadata.
+/// @trace #AC-022-03, #AC-022-04, #AC-022-05, #AC-022-07
+COMPONENT LeanFileGenerator @mockable AS MOCK_LEAN_FILE_GENERATOR:
+    PATTERN: "Generator"
+    INTERFACE:
+        generate(pot: Any, metadata: LeanFileMetadata) -> String
+        generate_header(metadata: LeanFileMetadata) -> String
+        get_output_filename(input_basename: String, is_batch: Boolean) -> String
+        cleanup_partial(path: String) -> Void
+
+// ===================================================================
+// STRATEGIES
+// ===================================================================
+
+/// @trace #AC-021-03, #AC-021-04, #AC-021-05
+STRATEGY output_path_resolution:
+    ALGORITHM: "Determine target type (file, directory, stdout) from flag presence and path characteristics; resolve POT and Lean file paths accordingly"
+    PRECONDITION: parsed flags are valid and input path is known
+    COMPLEXITY: "O(1)"
+    INPUT: flags: ParsedFlags, input_basename: String, is_batch: Boolean
+    OUTPUT: ResolvedOutputPaths
+
+// ===================================================================
+// FLOWS
+// ===================================================================
+
+/// Master flow for EPIC-005: CLI flag processing and output routing.
+/// @trace #EPIC-005, #REQ-020, #REQ-021, #REQ-022
+FLOW process_cli_flags(args: List<String>) -> Any:
+    @error_strategy("Fail-Fast") AS PROCESS_CLI_FLAGS_ERROR_STRATEGY
+
+    // --- Phase 1: Flag Parsing (US-020) ---
+    1. ACHIEVE "Parse all CLI arguments into structured ParsedFlags":
+        POSTCONDITION:
+            result != null
+
+    // --- Phase 2: Priority flag handling ---
+    2. ACHIEVE "Check if --help or -h is present; if so, render help to stdout and exit 0"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    3. ACHIEVE "Check if --version or -v is present; if so, render version to stdout and exit 0"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+
+    // --- Phase 3: Validation ---
+    4. ACHIEVE "Detect unknown flags; if found, emit error to stderr with flag name, print usage, exit 2"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    5. ACHIEVE "Detect no-argument invocation; if no flags and no input, check if stdin is a pipe. If pipe, read from stdin. If interactive terminal, print usage to stderr and exit 2"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    6. ACHIEVE "Validate --pot-output has a value if specified; if missing, emit MISSING_FLAG_VALUE and exit 2"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+
+    // --- Phase 4: Backend Selection (US-022) ---
+    7. ACHIEVE "Select formal output backend from flags; default to Lean 4"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    8. ACHIEVE "Check for conflicting backend flags; if found, emit CONFLICTING_FLAGS and exit 2"
+        DEPENDS_ON STEP 7
+        POSTCONDITION:
+            result != null
+
+    // --- Phase 5: Output Routing (US-021) ---
+    9. ACHIEVE "Resolve output routing: stdout, file, or directory based on --pot-output"
+        DEPENDS_ON STEP 1, STEP 6
+        POSTCONDITION:
+            result != null
+    10. ACHIEVE "Resolve concrete output paths for POT JSON and lean_pos.lean"
+        DEPENDS_ON STEP 9
+        POSTCONDITION:
+            result != null
+    11. ACHIEVE "Ensure target directory exists; create intermediate directories if needed"
+        DEPENDS_ON STEP 10
+        POSTCONDITION:
+            result != null
+
+    12. RETURN result_of(step 10)
+
+/// Help rendering sub-flow.
+/// @trace #US-020, #AC-020-01, #AC-020-02, #AC-020-03, #AC-020-04
+FLOW flow_render_help() -> Void:
+    @error_strategy("Fail-Fast") AS FLOW_RENDER_HELP_ERROR_STRATEGY
+
+    1. ACHIEVE "Build flag entries list for all EPIC-005 flags: --help/-h, --version/-v, --pot-output, --pot-lean-4":
+        POSTCONDITION:
+            result != null
+    2. ACHIEVE "Include one-line description and parameter type for each flag"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    3. ACHIEVE "Format and print usage summary to stdout"
+        DEPENDS_ON STEP 2
+        POSTCONDITION:
+            result != null
+    4. RETURN result_of(step 3)
+
+/// Version rendering sub-flow.
+/// @trace #US-020, #AC-020-05, #AC-020-06, #AC-020-07
+FLOW flow_render_version() -> Void:
+    @error_strategy("Fail-Fast") AS FLOW_RENDER_VERSION_ERROR_STRATEGY
+
+    1. ACHIEVE "Retrieve compile-time embedded version info (major, minor, patch, build timestamp)":
+        POSTCONDITION:
+            result != null
+    2. ACHIEVE "Format version string as: pox MAJOR.MINOR.PATCH (built ISO-8601-UTC)"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    3. ACHIEVE "Print formatted version string to stdout"
+        DEPENDS_ON STEP 2
+        POSTCONDITION:
+            result != null
+    4. RETURN result_of(step 3)
+
+/// Output path resolution sub-flow.
+/// @trace #US-021, #AC-021-01, #AC-021-02, #AC-021-03, #AC-021-04, #AC-021-05, #AC-021-06, #AC-021-07, #AC-021-08, #AC-021-09, #AC-021-10
+FLOW resolve_output(flags: ParsedFlags, input_basename: String, is_batch: Boolean) -> ResolvedOutputPaths:
+    @error_strategy("Fail-Fast") AS RESOLVE_OUTPUT_ERROR_STRATEGY
+
+    1. ACHIEVE "Determine output target: STDOUT if --pot-output absent, FILE if path is file, DIRECTORY if path is directory":
+        POSTCONDITION:
+            result != null
+    2. ACHIEVE "For single-file + file path: set POT to exact path, Lean to same directory as lean_pos.lean"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    3. ACHIEVE "For single-file + directory path: set POT to directory/<basename>.pot.json"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    4. ACHIEVE "For batch + directory path: set POT to directory/<basename>.pot.json per input"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    5. ACHIEVE "Co-locate lean_pos.lean in same directory as POT JSON files"
+        DEPENDS_ON STEP 2, STEP 3, STEP 4
+        POSTCONDITION:
+            result != null
+    6. ACHIEVE "Create intermediate directories if parent does not exist"
+        DEPENDS_ON STEP 5
+        POSTCONDITION:
+            result != null
+    7. ENSURE directory_creation_successful == true OTHERWISE THROW CLIError("INVALID_OUTPUT_PATH")
+    8. RETURN result_of(step 5)
+
+/// Lean 4 output generation sub-flow.
+/// @trace #US-022, #AC-022-01, #AC-022-02, #AC-022-03, #AC-022-04, #AC-022-05, #AC-022-06, #AC-022-07
+FLOW generate_lean_output(pot: Any, output_paths: ResolvedOutputPaths, input_basename: String, is_batch: Boolean) -> String:
+    @error_strategy("Fail-Fast") AS GENERATE_LEAN_OUTPUT_ERROR_STRATEGY
+
+    1. ACHIEVE "Build Lean file metadata: POX version, source .gasd path, generation timestamp":
+        POSTCONDITION:
+            result != null
+    2. ACHIEVE "Determine output filename: lean_pos.lean for single, <basename>_lean_pos.lean for batch"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    3. ACHIEVE "Generate header comment containing version, source path, timestamp"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    4. ACHIEVE "Generate full Lean 4 file content from POT"
+        DEPENDS_ON STEP 3
+        POSTCONDITION:
+            result != null
+    5. ACHIEVE "Write Lean file to resolved output path"
+        DEPENDS_ON STEP 4
+        POSTCONDITION:
+            result != null
+    6. ENSURE extraction_succeeded == true OTHERWISE THROW CLIError("PARTIAL_OUTPUT: lean file cleanup required")
+    7. RETURN result_of(step 4)
+
+// ===================================================================
+// CONSTRAINTS & INVARIANTS
+// ===================================================================
+
+/// @trace #AC-020-01
+INVARIANT GLOBAL: "POX MUST accept --help and print usage summary to stdout then exit 0"
+/// @trace #AC-020-02
+INVARIANT GLOBAL: "POX MUST accept -h as alias for --help with identical behavior"
+/// @trace #AC-020-03
+INVARIANT GLOBAL: "Help output MUST enumerate all EPIC-005 flags with description and parameter type"
+/// @trace #AC-020-04
+INVARIANT GLOBAL: "If --help combined with any other flags, display help and exit 0 without extraction"
+/// @trace #AC-020-05
+INVARIANT GLOBAL: "POX MUST accept --version and print semantic version with ISO 8601 UTC build timestamp"
+/// @trace #AC-020-06
+INVARIANT GLOBAL: "POX MUST accept -v as alias for --version with identical behavior"
+/// @trace #AC-020-07
+INVARIANT GLOBAL: "Version string MUST be embedded at compile time producing bit-identical output across runs"
+/// @trace #AC-020-08
+INVARIANT GLOBAL: "Unrecognized flags MUST print error to stderr identifying the flag, print usage, exit 2"
+/// @trace #AC-020-09
+INVARIANT GLOBAL: "No-argument invocation in an interactive terminal MUST print usage to stderr and exit 2. In a non-interactive pipe, it MUST read from stdin"
+/// @trace #AC-020-10
+INVARIANT GLOBAL: "POX MUST accept '-' as the input path to explicitly read from standard input"
+/// @trace #AC-021-01
+INVARIANT GLOBAL: "POX MUST accept --pot-output <path> for output path specification"
+/// @trace #AC-021-02
+INVARIANT GLOBAL: "Without --pot-output, POT JSON goes to stdout; diagnostics always to stderr"
+/// @trace #AC-021-03
+INVARIANT GLOBAL: "Single-file + file path: POT JSON to exact path, Lean to same directory as lean_pos.lean"
+/// @trace #AC-021-04
+INVARIANT GLOBAL: "Single-file + directory path: POT written as <input_basename>.pot.json in directory"
+/// @trace #AC-021-05
+INVARIANT GLOBAL: "Batch + directory: individual <input_basename>.pot.json per input file"
+/// @trace #AC-021-06
+INVARIANT GLOBAL: "Missing parent directories MUST be auto-created; failure emits INVALID_OUTPUT_PATH exit 2"
+/// @trace #AC-021-07
+INVARIANT GLOBAL: "Existing target output files MUST be overwritten without prompting"
+/// @trace #AC-021-08
+INVARIANT GLOBAL: "lean_pos.lean MUST be co-located in the same directory as POT JSON files"
+/// @trace #AC-021-09
+INVARIANT GLOBAL: "Stdout JSON output MUST be a single valid self-contained JSON document"
+/// @trace #AC-021-10
+INVARIANT GLOBAL: "Missing --pot-output value MUST emit MISSING_FLAG_VALUE error and exit 2"
+/// @trace #AC-022-01
+INVARIANT GLOBAL: "POX MUST accept --pot-lean-4 flag to select Lean 4 backend"
+/// @trace #AC-022-02
+INVARIANT GLOBAL: "Lean 4 MUST be the default backend when no backend flag is specified"
+/// @trace #AC-022-03
+INVARIANT GLOBAL: "When Lean 4 active, generated lean_pos.lean MUST pass lean --check"
+/// @trace #AC-022-04
+INVARIANT GLOBAL: "Lean file named lean_pos.lean for single-file; <basename>_lean_pos.lean for batch"
+/// @trace #AC-022-05
+INVARIANT GLOBAL: "Lean file header MUST contain POX version, source .gasd path, generation timestamp"
+/// @trace #AC-022-06
+INVARIANT GLOBAL: "Conflicting backend flags MUST emit CONFLICTING_FLAGS error to stderr and exit 2"
+/// @trace #AC-022-07
+INVARIANT GLOBAL: "On extraction failure, no lean_pos.lean produced; partial files MUST be deleted"
+INVARIANT GLOBAL: "Internal state MUST be mockable for all CLI components"
+INVARIANT GLOBAL: "The CLI implementation MUST be stateless across invocations"
+
+/// @trace #AC-020-07, #NFR-002
+INVARIANT GLOBAL: "Repeated --version invocations on same binary MUST produce bit-identical output"
+/// @trace #AC-021-02
+INVARIANT LOCAL: "Diagnostic messages MUST always route to stderr regardless of output target"
+/// @trace #AC-022-02
+INVARIANT LOCAL: "Default backend MUST be Lean 4 in all v1.0 invocations"
+
+// ===================================================================
+// ASSUMPTIONS
+// ===================================================================
+
+ASSUMPTION "Go ldflags or embed directive injects version and build timestamp at compile time":
+    AFFECTS: [VersionHandler]
+    CONSEQUENCE: "Version string will be empty or contain placeholder values if build is not via official pipeline"
+
+ASSUMPTION "Filesystem supports directory creation for --pot-output paths":
+    AFFECTS: [FileWriter, OutputPathValidator]
+    CONSEQUENCE: "INVALID_OUTPUT_PATH error if filesystem is read-only or permissions insufficient"
+
+ASSUMPTION "Lean 4 toolchain is available for --pot-lean-4 validation":
+    AFFECTS: [LeanFileGenerator]
+    CONSEQUENCE: "lean --check validation skipped if toolchain is not installed"
+
+// ===================================================================
+// CONTRACTs for IMPORT boundaries
+// ===================================================================
+
+CONTRACT EPIC004.CLIHandler.parse_args:
+    INPUT: args: List<String>
+    OUTPUT: EPIC004.CLIConfig
+    BEHAVIORS:
+        CASE success:
+            POSTCONDITION: result != null
+        CASE invalid_args:
+            THROWS: CLIError
+    VERSION: "1.0.0"
+

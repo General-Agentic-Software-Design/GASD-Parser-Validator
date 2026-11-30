@@ -1,0 +1,66 @@
+VERSION 1.2
+CONTEXT: "POX native semantic AST support for GEP-8 executable entry points"
+TARGET: "Go and Lean 4"
+NAMESPACE: "pox.cpc.gep8"
+TRACE: "#EPIC-006", "GEP-8", "US-PARSER-014", "AST-REQ-005", "AST-REQ-004", "#NFR-002", "#NFR-004"
+TRACE: "AST-AC-005-01", "AST-AC-005-02", "AST-AC-005-03", "AST-AC-005-04", "AST-AC-005-05"
+TRACE: "AC-PARSER-014-01", "AC-PARSER-014-02", "AC-PARSER-014-03", "AC-PARSER-014-04"
+TRACE: "AC-PARSER-014-05", "AC-PARSER-014-06", "AC-PARSER-014-07", "AC-PARSER-014-08"
+TRACE: "AST-AT-006", "AST-AT-007", "AST-AT-008", "AST-AT-009"
+TRACE: "AT-PARSER-014-01", "AT-PARSER-014-02", "RT-PARSER-014-01", "RT-PARSER-014-02"
+
+TYPE EntrypointSelection:
+    document_path: String
+    flow_name: String
+
+COMPONENT NativeEntrypointValidation:
+    INTERFACE:
+        validate_selection(ast: Any) -> Result<Boolean>
+
+// Extend native inventory revision 1 at the source-checked input gate. Keep the
+// exact AST capture, ordinary inventory validation, and artifact contract v2.
+// Use the parser's resolved namespace from the declaring file node. The absence
+// of an authored namespace is valid when the parser has assigned one.
+
+// Before extraction, enumerate per-file entrypoint fields from compilationUnit
+// fileNodes, independently of the inventory. A present field is an object with
+// nonempty string document_path and flow_name. Require document_path to equal
+// the fileNodes key and belong to provenance.sources. Resolve the exact GASD flow
+// name in the declaring namespace's top-level flows and require the flow's source
+// file to equal the declaring path. A same-namespace flow in a different file is
+// invalid. Retain the original flow signature, body, and scope for extraction.
+
+// An inventory record of kind entrypoint must resolve to the per-file selection
+// at /compilationUnit/fileNodes/<escaped logical path>/entrypoint. Apply the native
+// RFC 6901 resolver and match decoded path segments and the declaring namespace.
+// The selection is metadata carrying document_path and flow_name. Its authored
+// location comes from the inventory record. Require an integral positive line,
+// integral nonnegative column, provenance membership, a matching identity tuple,
+// unique identity and unique pointer. Apply the ordinary target-location check to
+// other kinds, and reject an entrypoint record aimed at any other node or kind.
+
+// Check the optional root entrypoint field by presence. If present, its selection
+// must equal the sole per-file selection across all resolved files and imports.
+// The root shares the per-file occurrence. With the root omitted, accept zero or
+// multiple independent per-file declarations. Count distinct fileNodes keys.
+
+// Reject malformed selections and inconsistent records at the native input gate
+// with AST_ENVELOPE_INVALID. Require exactly one inventory record per per-file
+// selection. Report a remaining unmatched selection as INCOMPLETE_EXTRACTION.
+// Identify the field or occurrence and report authored coordinates when present.
+
+// Account for each checked directive as source metadata with zero obligations.
+// Run the ordinary registry and coverage checks for flows, contracts, and other
+// authored constructs. The existing contract invocation rule supplies its own
+// ENTRYPOINT PO. Use the existing pair serialization, verification, and publication
+// path for all input modes. Bind both files to the original AST digest, preserve
+// accepted pairs on failure, and isolate the outputs of separate batch items.
+
+FLOW validate_native_entrypoints(ast: Any) -> Boolean:
+    1. ACHIEVE "Check per-file selections against the declaring files and their local top-level flows"
+        POSTCONDITION: result == true
+    2. ACHIEVE "Reconcile native per-file occurrences and validate the optional executable root selection"
+        POSTCONDITION: result == true
+    3. ACHIEVE "Pass the validated input to ordinary PO extraction and exact-byte pair publication"
+        POSTCONDITION: result == true
+    4. RETURN true

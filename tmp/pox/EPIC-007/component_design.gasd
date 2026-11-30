@@ -1,0 +1,43 @@
+VERSION 1.2
+NAMESPACE: "GASD.POX.Lean4Backend"
+CONTEXT: "Strict zero-diagnostic formal verification emitter with tier-aware construct differentiation"
+
+IMPORT "../EPIC-001/component_design.gasd" AS POT
+
+CONTRACT POT.POTAssembler.assemble:
+    INPUT: ast: Any
+    OUTPUT: POT.ProofObligationTree
+    BEHAVIORS:
+        CASE structural_integrity:
+            POSTCONDITION: result != null
+
+/// @trace #EPIC-007, #US-027, #AC-027-01, #AC-027-02, #AC-027-03, #AC-027-04, #REQ-027, AT-023, #US-029, #AC-029-01, #AC-029-02, #AC-029-03, #AC-029-04, #AC-029-05, #AC-029-06, #REQ-029, AT-025
+
+COMPONENT LeanPOGenerator:
+    /// @trace #US-027, #AC-027-02, #US-029
+    PATTERN: "Builder"
+    
+    INTERFACE:
+        GenerateLean(pot: POT.ProofObligationTree, source_path: String) -> String
+
+FLOW GenerateLean(pot: POT.ProofObligationTree, source_path: String) -> String:
+    /// @trace #AC-027-02, #AC-027-03, #AC-029-01, #AC-029-02, #AC-029-03
+    1. ACHIEVE "Convert internal POT graph to tier-aware Lean 4 declarations using theorem/sorry for Tier 1/2 and axiom for Tier 3":
+        POSTCONDITION: result != null
+        POSTCONDITION: tier1_obligations_emit_theorem == true
+        POSTCONDITION: tier2_obligations_emit_theorem == true
+        POSTCONDITION: tier3_obligations_emit_axiom == true
+    
+    2. ACHIEVE "Ensure all declarations follow official Lean 4 formalisms strictly":
+        POSTCONDITION: result_syntactically_valid == true
+    
+    /// @trace #AC-029-04
+    3. ACHIEVE "Preserve preamble type declarations as axiom (foundational vocabulary, not proof obligations)":
+        POSTCONDITION: preamble_declarations_are_axiom == true
+
+/// @trace #AC-027-02, #AC-029-01, #AC-029-02, #AC-029-03
+DECISION "Tier-Aware Lean Emission":
+    CHOSEN: "Differentiate by tier — theorem/sorry for T1/T2, axiom for T3"
+    RATIONALE: "Axiom-only output is formally vacuous — it compiles but proves nothing. Tier-aware emission preserves POX verification evidence for Tier 1 structural and Tier 2 adversarial obligations as provable theorem stubs, while correctly keeping Tier 3 environmental assumptions as axioms."
+    ALTERNATIVES: ["axiom for all tiers", "theorem with sorry for all tiers", "opaque declarations"]
+    AFFECTS: [GenerateLean]

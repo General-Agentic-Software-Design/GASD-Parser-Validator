@@ -15,13 +15,13 @@ TRACE: "US-V2-001", "US-PARSER-007"
 // Decisions
 // ===================================================================
 
-DECISION "Versioned Translation Pipeline" @trace(#AC-V2-001-01, #AC-V2-001-02, #AC-V2-001-03) AS DEC_VER_TRACE:
+DECISION "Versioned Translation Pipeline" @trace("AC-V2-001-01", "AC-V2-001-02", "AC-V2-001-03") AS DEC_VER_TRACE:
     CHOSEN: "Version-aware parsing with strict semantic validation for 1.2"
     RATIONALE: "Ensures backward compatibility for 1.1 while enforcing formal semantics for 1.2. The pipeline MUST determine the version before full semantic analysis."
     ALTERNATIVES: ["Version-aware parsing", "Monolithic parser", "Separate versioned parsers"]
-    AFFECTS: [GASDParser, ValidationPipeline]
+    AFFECTS: [system_execution_flow]
 
-DECISION "Flag Consolidation" @trace(#AC-PARSER-007-01, #AC-PARSER-007-02, #AC-PARSER-007-04) AS DEC_FLAG_TRACE:
+DECISION "Flag Consolidation" @trace("AC-PARSER-007-01", "AC-PARSER-007-02", "AC-PARSER-007-04") AS DEC_FLAG_TRACE:
     CHOSEN: "Remove --ast flag; default all AST extraction to --ast-sem"
     RATIONALE: "Simplifies the CLI and aligns with the focus on formal semantic ASTs. The legacy --ast flag is redundant in a verification-oriented system."
     ALTERNATIVES: ["Remove --ast", "Keep --ast for legacy only", "Deprecate --ast"]
@@ -37,7 +37,7 @@ DECISION "Flag Consolidation" @trace(#AC-PARSER-007-01, #AC-PARSER-007-02, #AC-P
 // Redundant definition for ValidationPipeline removed 
 // (it is defined in Design/semantic_validation_design.gasd)
 
-COMPONENT SemanticASTExporter @trace(#AC-PARSER-007-02) AS COMP_ASTEXP_TRACE:
+COMPONENT SemanticASTExporter @trace("AC-PARSER-007-02") AS COMP_ASTEXP_TRACE:
     PATTERN: "JSON Exporter"
     INTERFACE:
         export(ast: Any) -> String
@@ -53,7 +53,7 @@ FLOW system_execution_flow(args: List<String>):
         POSTCONDITION:
             flags.ast_sem == true
             flags.ast == undefined
-        @trace(#AC-PARSER-007-01, #AC-PARSER-007-02, #AC-V2-001-03) AS FLOW_TRACE
+        @trace("AC-PARSER-007-01", "AC-PARSER-007-02", "AC-V2-001-03") AS FLOW_TRACE
     2. CREATE version: "Resolve version from --gasd-ver OR default to 1.2"
     3. ACHIEVE "Process input files":
         POSTCONDITION: "Input files processed"
@@ -64,7 +64,7 @@ FLOW system_execution_flow(args: List<String>):
         6. IF "flags.validate == true":
             7. ACHIEVE "Invoke ValidationPipeline.validate()":
                 POSTCONDITION: result IS Any
-                @trace(#AC-V2-001-02) AS VAL_INVOKE_TRACE
+                @trace("AC-V2-001-02") AS VAL_INVOKE_TRACE
         8. IF "flags.ast_sem == true":
             9. ACHIEVE "Export semantic AST JSON":
                 POSTCONDITION: result IS String
@@ -74,7 +74,7 @@ FLOW system_execution_flow(args: List<String>):
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "Every file declaring VERSION 1.2 MUST comply with GEP-6 requirements" @trace(#AC-V2-001-02) AS CONST_GEP6_VER
-CONSTRAINT: "The CLI MUST treat --ast as an unknown argument" @trace(#AC-PARSER-007-01) AS CONST_AST_REM
-CONSTRAINT: "--ast-sem MUST be the default behavior for AST extraction" @trace(#AC-PARSER-007-02) AS CONST_ASTSEM_DEF
-CONSTRAINT: "--no-validate flag MUST skip all semantic analysis steps" @trace(#AC-PARSER-007-04) AS CONST_NOVAL_DEB
+CONSTRAINT: "Every file declaring VERSION 1.2 MUST comply with GEP-6 requirements" @trace("AC-V2-001-02") AS CONST_GEP6_VER
+CONSTRAINT: "The CLI MUST treat --ast as an unknown argument" @trace("AC-PARSER-007-01") AS CONST_AST_REM
+CONSTRAINT: "--ast-sem MUST be the default behavior for AST extraction" @trace("AC-PARSER-007-02") AS CONST_ASTSEM_DEF
+CONSTRAINT: "--no-validate flag MUST skip all semantic analysis steps" @trace("AC-PARSER-007-04") AS CONST_NOVAL_DEB

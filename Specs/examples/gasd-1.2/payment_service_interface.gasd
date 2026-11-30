@@ -57,5 +57,6 @@ FLOW process_transaction(data: TransactionData) -> Result<String>:
     2. ACHIEVE "Prepare payload"
         POSTCONDITION: result.prepared == true
     3. ACHIEVE "Call PaymentProvider.process_payment"
+        POSTCONDITION: result IS Result<String>
         POSTCONDITION: result.is_success == true
     4. RETURN result_of(step 3)

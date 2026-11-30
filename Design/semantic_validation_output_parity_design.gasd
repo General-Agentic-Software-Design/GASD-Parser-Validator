@@ -2,10 +2,14 @@ VERSION 1.2
 CONTEXT: "Semantic validation independent of CLI output selection"
 TARGET: "Python3"
 NAMESPACE: "design.semantic_validation_output_parity"
-TRACE: "BUG-4", "AC-V2-002-02", "AC-PARSER-007-02", "AC-PARSER-007-03", "AC-PARSER-007-04", "AC-PARSER-007-05", "AT-PARSER-007-03", "AST-AC-003-01"
+TRACE: "BUG-4", "BUG-9", "AC-V2-002-02", "AC-PARSER-007-02", "AC-PARSER-007-03", "AC-PARSER-007-04", "AC-PARSER-007-05", "AT-PARSER-007-03", "AST-AC-003-01"
 
 // Extends the component, CLI, and CPC semantic AST designs.
 CONSTRAINT: "Build the same syntax and semantic models and run the same language checks with default validation, explicit --ast-sem, and any semantic AST output destination. Use each file's declared version in the absence of --gasd-ver."
 CONSTRAINT: "Validate flow-step annotations in the same scope in every semantic mode, including nested steps and annotated expressions. Apply the existing registry rules. Report a rejected annotation once at the first token in the source that owns it, using one-based lines and zero-based columns."
 CONSTRAINT: "Discover and resolve readable imports the same way in every semantic mode. Retain unresolved import references for language validation. Export additionally requires a complete captured source set and checks the verified occurrence inventory before publishing."
 CONSTRAINT: "On semantic failure, return a nonzero status, report FAILED when a JSON report is requested, and leave AST destinations untouched. A --no-validate run skips semantic checks and can publish syntax-only output."
+CONSTRAINT: "Validate the entire Design directory together. Preserve requirement references and declared GASD versions. Apply the version-specific rules for trace annotations, annotation identifiers and ACHIEVE postconditions."
+CONSTRAINT: "If shared semantic validation stops before completing, preserve each file's own diagnostics and failure status. Mark other files awaiting semantic validation as incomplete and exclude them from the pass and failure counts. Report the number of processed files and the incomplete count in the console."
+CONSTRAINT: "For incomplete files, the JSON report sets success to false and validationStatus to INCOMPLETE while preserving errorCount, warningCount and diagnostics. The overall JSON report includes incompleteCount when any file is incomplete and reports failure. Withhold semantic AST output."
+CONSTRAINT: "A completed semantic pass can report an error in one file and a pass in another. A syntax-only run reports the outcome of parsing each file. Preserve these outcomes and the existing report fields when no file is incomplete."

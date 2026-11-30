@@ -40,5 +40,6 @@ FLOW process_external_request(data: String) -> Result<String>:
     1. ACHIEVE "Verify Authentication"
         POSTCONDITION: result.is_authenticated == true
     2. ACHIEVE "Process with Pay"
+        POSTCONDITION: result IS Result<String>
         POSTCONDITION: result.is_success == true
     3. RETURN result_of(step 2)

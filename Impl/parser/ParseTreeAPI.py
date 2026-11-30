@@ -22,6 +22,22 @@ class SourceCapture:
         object.__setattr__(self, "sha512", sha512(self.data).hexdigest())
 
 
+def parse_type_test(expr):
+    """Parse a complete IS predicate using the grammar's type expression rule."""
+    while isinstance(expr, GASDParser.ParenExprContext):
+        expr = expr.expr()
+    tokens = expr.parser.getTokenStream().tokens[expr.start.tokenIndex:expr.stop.tokenIndex + 1]
+    if not any(token.type == GASDParser.IS_KW for token in tokens):
+        return None
+    parser = GASDParser(CommonTokenStream(ListTokenSource([copy(token) for token in tokens])))
+    parser.removeErrorListeners()
+    predicate = parser.contract_predicate()
+    if (predicate.IS_KW() is not None and parser.getNumberOfSyntaxErrors() == 0
+            and parser.getCurrentToken().type == Token.EOF):
+        return predicate
+    return None
+
+
 class _AchievePostconditionChecks(GASDParserListener):
     COMPARISONS = frozenset({
         GASDParser.EQ_OP, GASDParser.NE_OP, GASDParser.LANGLE,
@@ -54,19 +70,7 @@ class _AchievePostconditionChecks(GASDParserListener):
             if comparison and comparison.start.type in self.COMPARISONS:
                 return True
 
-        # The general expression rule can parse IS as part of a value. Reuse the
-        # predicate grammar to check the type without changing the exported tree.
-        tokens = self.parser.getTokenStream().tokens[expr.start.tokenIndex:expr.stop.tokenIndex + 1]
-        if not any(token.type == GASDParser.IS_KW for token in tokens):
-            return False
-        predicate_parser = GASDParser(CommonTokenStream(ListTokenSource([copy(token) for token in tokens])))
-        predicate_parser.removeErrorListeners()
-        predicate = predicate_parser.contract_predicate()
-        return (
-            predicate.IS_KW() is not None
-            and predicate_parser.getNumberOfSyntaxErrors() == 0
-            and predicate_parser.getCurrentToken().type == Token.EOF
-        )
+        return parse_type_test(expr) is not None
 
 
 class ParseTreeAPI:

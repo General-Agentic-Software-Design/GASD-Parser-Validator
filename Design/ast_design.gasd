@@ -11,7 +11,6 @@ VERSION 1.1
 CONTEXT: "Compiler / Language Tooling — AST Design"
 TARGET: "TypeScript"
 TRACE: "US-PARSER-003", "US-PARSER-007"
-IMPORT "semantic_ast_model_design.gasd"
 
 /// Opaque types representing the ANTLR parse tree contexts.
 TYPE GasdFileContext: _internal: Boolean
@@ -59,7 +58,7 @@ DECISION "AST Node Identity":
     ALTERNATIVES: ["Discriminated Union with NodeKind Enum", "Class-based Polymorphism"]
     AFFECTS: [ASTNodes]
 
-DECISION "AST Serialization Format" @trace #AC-PARSER-007-03:
+DECISION "AST Serialization Format" @trace("AC-PARSER-007-03"):
     CHOSEN: "JSON"
     RATIONALE: "JSON is the industry standard for structured data exchange and is easily consumable by downstream tooling."
     ALTERNATIVES: ["JSON", "XML", "Protobuf"]
@@ -70,7 +69,7 @@ DECISION "AST Serialization Format" @trace #AC-PARSER-007-03:
 // ===================================================================
 
 /// Every AST node contains source location metadata.
-TYPE ASTNodeBase @trace #AC-PARSER-003-03:  
+TYPE ASTNodeBase @trace("AC-PARSER-003-03"):
     kind: String
     line: Integer
     column: Integer
@@ -183,8 +182,8 @@ TYPE FlowStepNode:
     kind: "FlowStep"
     action: Enum(VALIDATE, ACHIEVE, CREATE, PERSIST, RETURN, LOG, EXECUTE, TRANSFORM, ENSURE, MATCH, IF, ELSE, APPLY, UPDATE, ON_ERROR, OTHERWISE, THROW)
     target: String
-    asBinding: String @optional @trace #AC-PARSER-008-04
-    typePath: String @optional @trace #AC-PARSER-008-04
+    asBinding: String @optional @trace("AC-PARSER-008-04")
+    typePath: String @optional @trace("AC-PARSER-008-04")
     errorHandler: String @optional
     subSteps: List<FlowStepNode> @optional
 
@@ -234,10 +233,6 @@ COMPONENT ReferenceResolutionPass:
     PATTERN: "Analysis"
     INTERFACE:
         resolve(ast: GASDFile) -> Void
-COMPONENT SemanticPipeline:
-    PATTERN: "Pipeline"
-    INTERFACE:
-        run(fileNodes: List<ProjectFileNode>) -> SemanticSystem
 
 // ===================================================================
 
@@ -256,18 +251,18 @@ COMPONENT ASTGenerator:
         visitStrategyDef(ctx: StrategyDefContext) -> StrategyDefinition
 
 /// Component responsible for serializing the AST to JSON.
-COMPONENT ASTExporter @trace #US-PARSER-007:
+COMPONENT ASTExporter @trace("US-PARSER-007"):
     PATTERN: "Serializer"
     DEPENDENCIES: [ASTNodes]
     INTERFACE:
         /// Convert a GASDFile AST into a JSON string.
-        toJSON(ast: GASDFile, prettyPrint: Boolean) -> String @trace #AC-PARSER-007-03, #AC-PARSER-007-08
+        toJSON(ast: GASDFile, prettyPrint: Boolean) -> String @trace("AC-PARSER-007-03", "AC-PARSER-007-08")
 
 // ===================================================================
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "AST MUST be deterministic: same input always produces identical AST" @trace #AC-PARSER-003-04
-CONSTRAINT: "AST MUST enforce parent-child hierarchy (e.g. Fields under Types, Methods under Components)" @trace #AC-PARSER-003-02
-CONSTRAINT: "Every AST node MUST include source location metadata (line, column)" @trace #AC-PARSER-003-03, #AC-PARSER-007-10
-CONSTRAINT: "AST node classes MUST represent all GASD constructs" @trace #AC-PARSER-003-01, #AC-PARSER-007-07
+CONSTRAINT: "AST MUST be deterministic: same input always produces identical AST" @trace("AC-PARSER-003-04")
+CONSTRAINT: "AST MUST enforce parent-child hierarchy (e.g. Fields under Types, Methods under Components)" @trace("AC-PARSER-003-02")
+CONSTRAINT: "Every AST node MUST include source location metadata (line, column)" @trace("AC-PARSER-003-03", "AC-PARSER-007-10")
+CONSTRAINT: "AST node classes MUST represent all GASD constructs" @trace("AC-PARSER-003-01", "AC-PARSER-007-07")

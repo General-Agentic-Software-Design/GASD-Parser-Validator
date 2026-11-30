@@ -1,0 +1,50 @@
+VERSION 1.2
+CONTEXT: "Extraction patch: Source-faithful parser adapter and directive normalization"
+TARGET: "Go-lang and Lean 4"
+NAMESPACE: "pox.patch.epic006"
+TRACE: "#EPIC-006"
+TRACE: "PX-AC-002-01"
+TRACE: "PX-AC-002-02"
+TRACE: "PX-AC-002-03"
+TRACE: "PX-AC-002-04"
+TRACE: "PX-AC-002-05"
+TRACE: "PX-AC-006-01"
+TRACE: "PX-AC-006-02"
+TRACE: "PX-AC-006-03"
+TRACE: "PX-AC-006-04"
+TRACE: "PX-REQ-002"
+TRACE: "PX-REQ-006"
+
+COMPONENT ExtractionPatch006:
+    INTERFACE:
+        validate_contract(input: Any) -> Boolean
+
+FLOW extraction_patch_epic006(input: Any) -> Boolean:
+    // PX-AC-002-01: The supported parser MUST retain annotations on declarations, flows, steps, and nested steps, including multiple annotations on one source line. Each occurrence MUST preserve its name, arguments, AS binding, owner, source namespace, and available source coordinates.
+    1. ACHIEVE "Validate PX-AC-002-01"
+        POSTCONDITION: result == true
+    // PX-AC-002-02: The example's global and flow `#US-001` links, print-step `#AC-001`/`#AC-003` links, and interface/return `#AC-002` links MUST remain traceable through AST, POT, and Lean output. Distinct source occurrences MUST remain distinguishable even when they reference the same upstream requirement.
+    2. ACHIEVE "Validate PX-AC-002-02"
+        POSTCONDITION: result == true
+    // PX-AC-002-03: A detected empty standalone ANNOTATION node MUST be rejected with a source-located schema error, rather than converted into a generic `AnnotationIntegrity ANNOTATION` obligation and counted as successful coverage. An AST-only consumer MUST NOT reconstruct missing identifiers by guessing from a source path or line number.
+    3. ACHIEVE "Validate PX-AC-002-03"
+        POSTCONDITION: result == true
+    // PX-AC-002-04: A requirement reference MUST remain separate from the identity of its annotation occurrence and from runtime variable bindings. Existing GASD AS-binding scope and uniqueness rules MUST still be checked. If restoring lost annotations exposes invalid source bindings, the example MUST be corrected explicitly under those rules; extraction MUST NOT rename or discard them silently.
+    4. ACHIEVE "Validate PX-AC-002-04"
+        POSTCONDITION: result == true
+    // PX-AC-002-05: Each supported annotation MUST produce exactly the obligations required by its non-null registry tiers. Global TRACE metadata MUST also produce the required source-linked trace obligation.
+    5. ACHIEVE "Validate PX-AC-002-05"
+        POSTCONDITION: result == true
+    // PX-AC-006-01: The supported AST adapter MUST read `metadata.context`, all `metadata.target` entries, `metadata.trace`, and other supported directives, preserving scalar/list semantics and source ownership. Supported legacy root fields MUST have documented normalization rules. Contradictory representations MUST cause a structured error rather than silent precedence or omission.
+    6. ACHIEVE "Validate PX-AC-006-01"
+        POSTCONDITION: result == true
+    // PX-AC-006-02: GASD version compatibility MUST continue to use `semantic_validate.gasd_file_version` under AC-026-01/02. Source/metadata version declarations, when present, MUST agree with that certification. Mismatches MUST produce VERSION_MISMATCH; an imported contract's version MUST NOT substitute for the design version or generate a meaningless empty-version predicate.
+    7. ACHIEVE "Validate PX-AC-006-02"
+        POSTCONDITION: result == true
+    // PX-AC-006-03: Each applicable source file MUST have source-scoped VERSION, CONTEXT, TARGET, and TRACE obligations according to the existing registry and requirements. VERSION is Tier 1; CONTEXT/TARGET and global TRACE are Tier 3. Annotation TRACE tier expansion follows its registry. Obligations MUST retain source coordinates or explicit degraded-provenance diagnostics under AC-024-03, without inventing declaration coordinates.
+    8. ACHIEVE "Validate PX-AC-006-03"
+        POSTCONDITION: result == true
+    // PX-AC-006-04: Fresh Hello World input MUST certify GASD 1.2, contain context `Hello World Sanity Check`, target `lean-4`, and reference `#US-001`. These exact values and their source ownership MUST be observable in the resulting POT.
+    9. ACHIEVE "Validate PX-AC-006-04"
+        POSTCONDITION: result == true
+    10. RETURN true

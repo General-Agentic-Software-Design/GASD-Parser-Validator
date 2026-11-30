@@ -31,9 +31,9 @@ class ASTExporter:
         Ensures line/column metadata is preserved.
         """
         if is_dataclass(obj):
-            # We use asdict but we can also do custom mapping if needed.
-            # asdict recursively handles nested dataclasses.
-            return asdict(obj)
+            return asdict(obj, dict_factory=lambda fields: {
+                key: value for key, value in fields if key != "stepReference" or value is not None
+            })
         elif isinstance(obj, list):
             return [self._to_dict(item) for item in obj]
         elif isinstance(obj, dict):

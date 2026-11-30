@@ -41,6 +41,7 @@ FLOW create_user(username: String, email: String) -> Result<UserProfile>:
         email = email
         status = "PENDING"
     5. ACHIEVE "Persist User Profile"
+        POSTCONDITION: result IS UserProfile
         POSTCONDITION: result.id IS UUID
         POSTCONDITION: result.status == "PENDING"
     6. RETURN result_of(step 5)

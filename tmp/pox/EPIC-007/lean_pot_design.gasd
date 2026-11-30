@@ -1,0 +1,46 @@
+VERSION 1.2
+CONTEXT: "POX Ver-1.1 Lean declarations and proof evidence"
+TARGET: "Go and Lean 4"
+NAMESPACE: "pox.cpc.lean"
+TRACE: "#EPIC-007", "LPO-REQ-001", "LPO-AC-001-01", "LPO-AC-001-02", "LPO-AC-001-03", "LPO-AC-001-04", "LPO-AT-001"
+TRACE: "US-PARSER-003", "AC-PARSER-003-01", "AC-PARSER-003-02", "AC-PARSER-003-03", "AC-PARSER-003-04"
+TRACE: "AT-PARSER-003-01", "AT-PARSER-003-02", "#US-029", "#NFR-006"
+
+TYPE LeanReference:
+    name: String
+    kind: String
+    proof: Optional<String>
+
+TYPE LeanDeclaration:
+    po_id: String
+    lean_ref: LeanReference
+    lifecycle: String
+    trusted_axioms: List<String>
+
+COMPONENT CPCLeanEmitter:
+    INTERFACE:
+        render(pot: Any) -> Result<Bytes>
+        validate_module(lean_module: Bytes, pot: Any) -> Result<Boolean>
+
+// Render a closed module against the recorded Lean 4 version and dependencies.
+// Use the same scoped primary index as the POT. Encode punctuation in a Lean-safe
+// identifier deterministically and use a PO-ID suffix for collisions. Immediately
+// precede each primary declaration with the standalone exact -- PO-... marker.
+// Consumers resolve the fully qualified lean_ref.name in its namespace and require one
+// exact matching marker. Support declarations and optional proof references use their
+// own names without primary markers. Reject a repeated marker or wrong declaration.
+// The registry determines eligible declaration forms. Tier 1 and 2 default to an
+// open theorem stub. A defined typed predicate is an open specification, and a scoped
+// Tier 3 premise is assumed. Emit a completed term only for a registry-supported
+// proof whose statement is the same claim. Separate proof references never replace
+// the indexed claim. The output distinguishes definition, open theorem, assumption
+// and kernel proof. Run lean on the generated file before CPC publication and accept
+// only success and declared sorry diagnostics. Verify proof dependency closure for
+// a kernel-proof label, reject transitive sorryAx, and record trusted axioms.
+
+FLOW emit_cpc_module(pot: Any) -> Boolean:
+    1. ACHIEVE "Render each indexed declaration and its supporting vocabulary"
+        POSTCONDITION: result == true
+    2. ACHIEVE "Check the module and classify its evidence dependencies"
+        POSTCONDITION: result == true
+    3. RETURN true

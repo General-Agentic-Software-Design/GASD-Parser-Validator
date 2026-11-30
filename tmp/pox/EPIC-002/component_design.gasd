@@ -1,0 +1,674 @@
+/*
+   Design: EPIC-002 — GASD 1.2 Full Semantic Coverage
+   ===================================================
+   Ensures 100% parity with the GASD 1.2 Specification.
+   Covers extraction of POs for all directives, flow primitives, invariants,
+   data types, contracts, annotations, strategies, and semantic lint rules.
+
+   Covers: #US-004, #US-005, #US-006, #US-007, #US-008, #US-009, #US-010, #US-011
+   Requirements: #REQ-004, #REQ-005, #REQ-006, #REQ-007, #REQ-008, #REQ-009, #REQ-010, #REQ-011
+   Tests: AT-001, AT-002, AT-004, AT-005, AT-006, AT-007, AT-008, AT-010, AT-011
+*/
+
+VERSION 1.2
+CONTEXT: "POX GASD 1.2 Full Semantic Coverage Engine"
+TARGET: "Go-lang and Lean 4"
+NAMESPACE: "pox.core.semantic_coverage"
+
+IMPORT "../EPIC-001/component_design.gasd" AS EPIC001
+
+TRACE: "#EPIC-002"
+TRACE: "#US-004", "#US-005", "#US-006", "#US-007", "#US-008", "#US-009", "#US-010", "#US-011"
+TRACE: "#REQ-004", "#REQ-005", "#REQ-006", "#REQ-007", "#REQ-008", "#REQ-009", "#REQ-010", "#REQ-011"
+TRACE: "#NFR-001", "#NFR-005", "#NFR-007"
+TRACE: "AT-001", "AT-002", "AT-004", "AT-005", "AT-006", "AT-007", "AT-008", "AT-010", "AT-011"
+
+// ===================================================================
+// DECISIONS
+// ===================================================================
+
+/// @trace #AC-004-03
+DECISION "Decision Choice Propagation":
+    CHOSEN: "Recursive AFFECTS scope resolution"
+    RATIONALE: "CHOSEN value must resolve into a formal constraint applied to every PO within the AFFECTS scope. Recursive resolution handles nested component references."
+    ALTERNATIVES: ["Flat scope only", "Manual propagation"]
+    AFFECTS: [DecisionExtractor]
+
+/// @trace #AC-005-01
+DECISION "Recursive Type Validation Strategy":
+    CHOSEN: "Depth-first recursive descent with monad-aware branching"
+    RATIONALE: "VALIDATE on Optional<T> triggers inner T checks only if value exists. Result<T,E> splits into success path T and error path E. List<T> generates quantified POs."
+    ALTERNATIVES: ["Flat validation only", "Breadth-first"]
+    AFFECTS: [FlowStepExtractor, TypeValidator]
+
+/// @trace #AC-007-04
+DECISION "Type Library Extraction Strategy":
+    CHOSEN: "Exhaustive per-type extraction with Lean representation mapping"
+    RATIONALE: "Every GASD 1.2 abstract type must map to a specific Lean 4 representation and extraction logic. No type may be silently skipped."
+    ALTERNATIVES: ["Generic extraction only", "On-demand mapping"]
+    AFFECTS: [TypeExtractor]
+
+/// @trace #AC-009-01
+DECISION "Annotation Triple Decomposition":
+    CHOSEN: "Three-part extraction per annotation from Semantic Triple Registry"
+    RATIONALE: "Every annotation yields up to 3 POs: Structural Predicate (Tier 1), Runtime Contract (Tier 2), Environmental Dependency (Tier 3). Empty tiers produce no PO."
+    ALTERNATIVES: ["Single PO per annotation", "Manual tier assignment"]
+    AFFECTS: [SemanticTripleRegistry, AnnotationTripleExtractor]
+
+/// @trace #AC-008-02
+DECISION "Contract Hash Algorithm":
+    CHOSEN: "SHA-256 of normalized CONTRACT block content"
+    RATIONALE: "Both provider and consumer MUST compile against the same CONTRACT hash per GASD 1.2 Section 6.1. SHA-256 ensures collision resistance."
+    ALTERNATIVES: ["MD5", "Content-addressable hash"]
+    AFFECTS: [ContractExtractor, BoundaryHashValidator]
+
+/// @trace #AC-011-01, #NFR-007
+DECISION "Lint Error Reporting Strategy":
+    CHOSEN: "Single-pass collect-all with structured JSON output"
+    RATIONALE: "NFR-007 requires POX MUST NOT halt on first error. All 12 LINT rules are evaluated in a single pass and all violations are collected."
+    ALTERNATIVES: ["Fail-fast on first error", "Multi-pass"]
+    AFFECTS: [SemanticLinter]
+
+// ===================================================================
+// TYPES
+// ===================================================================
+
+/// Semantic Triple decomposition of one annotation.
+/// @trace #AC-009-01, #AC-012-01
+TYPE SemanticTriple:
+    annotation_name: String
+        @min_length(1) AS ST_ANN_NAME_MIN
+    obligation_identifier: String
+        @min_length(1) AS ST_OBLIGATION_ID_MIN
+    structural_predicate: String @optional AS SEMANTIC_TRIPLE_STRUCTURAL_PREDICATE_OPTIONAL
+    runtime_contract: String @optional AS SEMANTIC_TRIPLE_RUNTIME_CONTRACT_OPTIONAL
+    environmental_dependency: String @optional AS SEMANTIC_TRIPLE_ENVIRONMENTAL_DEPENDENCY_OPTIONAL
+    structural_tier: Integer
+        @range(1, 3) AS ST_STRUCT_TIER_RANGE
+    runtime_tier: Integer
+        @range(1, 3) AS ST_RUNTIME_TIER_RANGE
+    environmental_tier: Integer
+        @range(1, 3) AS ST_ENV_TIER_RANGE
+
+/// A Contract Proof Obligation (CPO) extracted from CONTRACT/CASE definitions.
+/// @trace #US-008, #AC-008-01, #AC-008-04
+TYPE ContractProofObligation:
+    cpo_id: String
+        @min_length(1) AS CPO_ID_MIN
+    contract_name: String
+        @min_length(1) AS CPO_CONTRACT_NAME_MIN
+    case_name: String
+        @min_length(1) AS CPO_CASE_NAME_MIN
+    obligation_type: Enum(POSTCONDITION, THROWS, TEMPORAL_BOUND, IDEMPOTENT, VERSION_COMPAT)
+    lean_declaration: String
+        @min_length(1) AS CPO_LEAN_DECL_MIN
+    tier: Integer
+        @range(1, 3) AS CPO_TIER_RANGE
+    contract_hash: String
+        @min_length(64) AS CPO_HASH_MIN
+        @max_length(64) AS CPO_HASH_MAX
+
+/// Boundary synchronization record between provider and consumer.
+/// @trace #AC-008-02
+TYPE BoundarySync:
+    import_path: String
+        @min_length(1) AS BSYNC_IMPORT_MIN
+    provider_hash: String
+        @min_length(64) AS BSYNC_PROV_HASH_MIN
+        @max_length(64) AS BSYNC_PROV_HASH_MAX
+    consumer_hash: String
+        @min_length(64) AS BSYNC_CONS_HASH_MIN
+        @max_length(64) AS BSYNC_CONS_HASH_MAX
+    is_synced: Boolean
+
+/// A System Invariant Proof (SIP) obligation.
+/// @trace #US-006, #AC-006-01
+TYPE SystemInvariantProof:
+    sip_id: String
+        @min_length(1) AS SIP_ID_MIN
+    scope: Enum(LOCAL, GLOBAL)
+    invariant_text: String
+        @min_length(1) AS SIP_TEXT_MIN
+    enforcement_points: List<String>
+    model_ref: String @optional AS SYSTEM_INVARIANT_PROOF_MODEL_REF_OPTIONAL
+    tier: Integer
+        @range(2, 3) AS SIP_TIER_RANGE
+
+/// An environmental assumption obligation.
+/// @trace #AC-006-02
+TYPE AssumptionObligation:
+    assumption_id: String
+        @min_length(1) AS ASMPT_ID_MIN
+    assumption_name: String
+        @min_length(1) AS ASMPT_NAME_MIN
+    affects_scope: List<String>
+    consequence: String
+        @min_length(1) AS ASMPT_CONSEQUENCE_MIN
+    tier: Integer
+        @range(3, 3) AS ASMPT_TIER_RANGE
+
+/// Model consistency obligation linking INVARIANT GLOBAL to external formal models.
+/// @trace #AC-006-03
+TYPE ModelConsistencyObligation:
+    model_name: String
+        @min_length(1) AS MCO_NAME_MIN
+    model_type: String
+        @min_length(1) AS MCO_TYPE_MIN
+    model_file: String
+        @min_length(1) AS MCO_FILE_MIN
+    verified_invariants: List<String>
+    assumptions: List<String> @optional AS MODEL_CONSISTENCY_OBLIGATION_ASSUMPTIONS_OPTIONAL
+
+/// A semantic lint violation report.
+/// @trace #US-011
+TYPE LintViolation:
+    rule_id: String
+        @constraint("Must match LINT-NNN format") AS LINT_RULE_ID_FORMAT
+        @min_length(8) AS LINT_RULE_ID_MIN
+    severity: Enum(ERROR, WARNING, INFO)
+    message: String
+        @min_length(1) AS LINT_MSG_MIN
+    file: String
+    line: Integer
+        @range(0, 2147483647) AS LINT_LINE_RANGE
+    column: Integer
+        @range(0, 2147483647) AS LINT_COL_RANGE
+
+/// Decision influence PO tracking CHOSEN value propagation.
+/// @trace #AC-004-03
+TYPE DecisionInfluencePO:
+    decision_name: String
+        @min_length(1) AS DI_NAME_MIN
+    chosen_value: String
+        @min_length(1) AS DI_CHOSEN_MIN
+    affects_scope: List<String>
+    rationale: String @optional AS DECISION_INFLUENCE_PO_RATIONALE_OPTIONAL
+
+/// Strategy extraction result.
+/// @trace #US-010
+TYPE StrategyObligation:
+    strategy_name: String
+        @min_length(1) AS STRAT_NAME_MIN
+    algorithm: String
+        @min_length(1) AS STRAT_ALGO_MIN
+    complexity: String @optional AS STRATEGY_OBLIGATION_COMPLEXITY_OPTIONAL
+    precondition: String @optional AS STRATEGY_OBLIGATION_PRECONDITION_OPTIONAL
+    input_types: List<String>
+    output_type: String
+        @min_length(1) AS STRAT_OUTPUT_MIN
+    tier: Integer
+        @range(1, 3) AS STRAT_TIER_RANGE
+
+/// Flow step extraction result with chronological indexing.
+/// @trace #AC-005-04
+TYPE FlowStepObligation:
+    step_number: Integer
+        @range(1, 2147483647) AS FSO_STEP_RANGE
+    step_type: Enum(VALIDATE, ACHIEVE, CREATE, UPDATE, PERSIST, APPLY, TRANSFORM, ENSURE, MATCH, IF_ELSE, THROW, RETURN, LOG, ON_ERROR)
+    chronological_index: Integer
+        @range(1, 2147483647) AS FSO_CHRONO_RANGE
+    parent_flow: String
+        @min_length(1) AS FSO_PARENT_MIN
+
+// ===================================================================
+// COMPONENTS
+// ===================================================================
+
+// --- US-004: Metadata & Structural Extraction ---
+
+/// Extracts POs for VERSION, CONTEXT, TARGET, NAMESPACE, IMPORT, TRACE, RESOURCES.
+/// @trace #US-004, #AC-004-01, #AC-004-02
+COMPONENT DirectiveExtractor @mockable AS MOCK_DIRECTIVE_EXTRACTOR:
+    PATTERN: "Extractor"
+    INTERFACE:
+        extract_version(ast: Any) -> List<Any>
+        extract_context_target(ast: Any) -> List<Any>
+        extract_namespace(ast: Any) -> List<Any>
+        extract_imports(ast: Any) -> List<Any>
+
+/// Extracts Architectural Influence POs from DECISION blocks and propagates CHOSEN constraints.
+/// @trace #AC-004-03
+COMPONENT DecisionExtractor @mockable AS MOCK_DECISION_EXTRACTOR:
+    PATTERN: "Extractor"
+    INTERFACE:
+        extract_decisions(ast: Any) -> List<DecisionInfluencePO>
+        propagate_chosen(decision: DecisionInfluencePO, scope: List<Any>) -> List<Any>
+
+// --- US-005: Primitive Flow Step Extraction ---
+
+/// Extracts POs for every FLOW primitive: VALIDATE, ACHIEVE, CREATE, UPDATE, PERSIST, APPLY, TRANSFORM, THROW, RETURN, LOG, ON_ERROR.
+/// @trace #US-005, #AC-005-01, #AC-005-03, #AC-005-04
+COMPONENT FlowStepExtractor @mockable AS MOCK_FLOW_STEP_EXTRACTOR:
+    PATTERN: "Extractor"
+    INTERFACE:
+        extract_validate(step: Any) -> List<Any>
+        extract_achieve(step: Any) -> List<Any>
+        extract_create_update_persist(step: Any) -> List<Any>
+        extract_transform_apply(step: Any) -> List<Any>
+        extract_throw_return(step: Any) -> List<Any>
+        extract_log(step: Any) -> List<Any>
+        extract_on_error(step: Any) -> List<Any>
+
+/// Extracts path-complete POs for branching constructs: IF/ELSE, MATCH/DEFAULT, ENSURE..OTHERWISE.
+/// @trace #AC-005-02
+COMPONENT ControlFlowExtractor @mockable AS MOCK_CONTROL_FLOW_EXTRACTOR:
+    PATTERN: "Extractor"
+    INTERFACE:
+        extract_if_else(step: Any) -> List<Any>
+        extract_match(step: Any) -> List<Any>
+        extract_ensure_otherwise(step: Any) -> List<Any>
+
+/// Handles recursive VALIDATE logic for Optional<T>, Result<T,E>, List<T>, Map<K,V>.
+/// @trace #AC-005-01
+COMPONENT TypeValidator @mockable AS MOCK_TYPE_VALIDATOR:
+    PATTERN: "Strategy"
+    INTERFACE:
+        validate_recursive(type_expr: Any, bindings: Any) -> List<Any>
+        validate_optional(inner: Any) -> List<Any>
+        validate_result(success: Any, error: Any) -> List<Any>
+        validate_list(element: Any) -> List<Any>
+        validate_map(key: Any, value: Any) -> List<Any>
+
+// --- US-006: System Invariants & Assumptions ---
+
+/// Extracts SIPs from INVARIANT LOCAL/GLOBAL blocks with strict scoping.
+/// @trace #US-006, #AC-006-01, #AC-006-04
+COMPONENT InvariantExtractor @mockable AS MOCK_INVARIANT_EXTRACTOR:
+    PATTERN: "Extractor"
+    INTERFACE:
+        extract_local(ast: Any) -> List<SystemInvariantProof>
+        extract_global(ast: Any) -> List<SystemInvariantProof>
+        validate_reachability(sip: SystemInvariantProof) -> Boolean
+
+/// Extracts Tier 3 obligations from ASSUMPTION blocks.
+/// @trace #AC-006-02
+COMPONENT AssumptionExtractor @mockable AS MOCK_ASSUMPTION_EXTRACTOR:
+    PATTERN: "Extractor"
+    INTERFACE:
+        extract_assumptions(ast: Any) -> List<AssumptionObligation>
+        validate_affects_scope(assumption: AssumptionObligation) -> Boolean
+
+/// Verifies INVARIANT GLOBAL against external MODEL blocks (TLA+, Alloy, etc.).
+/// @trace #AC-006-03
+COMPONENT ModelIntegrationValidator @mockable AS MOCK_MODEL_VALIDATOR:
+    PATTERN: "Validator"
+    INTERFACE:
+        validate_model_consistency(model: Any, invariants: List<SystemInvariantProof>) -> List<ModelConsistencyObligation>
+        verify_file_exists(file_path: String) -> Boolean
+
+// --- US-007: Strict Data Type & Literal Enforcement ---
+
+/// Enforces GASD 1.2 strict type semantics, literal types, and exhaustive type library mapping.
+/// @trace #US-007, #AC-007-01, #AC-007-02, #AC-007-04, #AC-007-05
+COMPONENT TypeExtractor @mockable AS MOCK_TYPE_EXTRACTOR:
+    PATTERN: "Extractor"
+    INTERFACE:
+        extract_literal_type(field: Any) -> List<Any>
+        extract_numeric_precision(field: Any) -> List<Any>
+        extract_monad_type(field: Any) -> List<Any>
+        extract_collection_type(field: Any) -> List<Any>
+        extract_enum_type(field: Any) -> List<Any>
+        extract_recursive_constraints(field: Any) -> List<Any>
+
+/// Validates TYPE-to-VALIDATE binding: every annotated TYPE must have a VALIDATE AS TYPE.X binding.
+/// @trace #AC-007-03
+COMPONENT SchemaBindingValidator @mockable AS MOCK_SCHEMA_BINDING_VALIDATOR:
+    PATTERN: "Validator"
+    INTERFACE:
+        validate_all_bindings(types: List<Any>, flows: List<Any>) -> List<LintViolation>
+        check_undefined_type_ref(validate_step: Any) -> Boolean
+
+// --- US-008: Cross-Component Contract Extraction (CPOs) ---
+
+/// Extracts CPOs from CONTRACT/CASE definitions at IMPORT boundaries.
+/// @trace #US-008, #AC-008-01, #AC-008-03, #AC-008-04
+COMPONENT ContractExtractor @mockable AS MOCK_CONTRACT_EXTRACTOR:
+    PATTERN: "Extractor"
+    INTERFACE:
+        extract_cases(contract: Any) -> List<ContractProofObligation>
+        extract_idempotent(contract: Any) -> List<ContractProofObligation>
+        extract_version_compat(contract: Any) -> List<ContractProofObligation>
+
+/// Validates boundary hash synchronization between provider and consumer.
+/// @trace #AC-008-02
+COMPONENT BoundaryHashValidator @mockable AS MOCK_BOUNDARY_HASH_VALIDATOR:
+    PATTERN: "Validator"
+    INTERFACE:
+        compute_contract_hash(contract: Any) -> String
+        validate_sync(import_stmt: Any, provider_hash: String) -> BoundarySync
+
+// --- US-009: Standard Annotation Library Expansion ---
+
+/// Maps the 39 standard GASD annotations to formal Semantic Triple obligations.
+/// @trace #US-009, #AC-009-01, #AC-009-02, #AC-009-03, #AC-009-04
+COMPONENT AnnotationTripleExtractor @mockable AS MOCK_ANN_TRIPLE_EXTRACTOR:
+    PATTERN: "Extractor"
+    DEPENDENCIES: [SemanticTripleRegistry]
+    INTERFACE:
+        extract_triple(annotation: Any) -> SemanticTriple
+        extract_all_triples(annotations: List<Any>) -> List<SemanticTriple>
+        validate_as_identifier(annotation: Any) -> Boolean
+
+/// Registry of all 39 standard annotation Semantic Triple mappings.
+/// @trace #AC-009-02, #AC-009-03
+COMPONENT SemanticTripleRegistry @mockable AS MOCK_TRIPLE_REGISTRY:
+    PATTERN: "Registry"
+    INTERFACE:
+        lookup(annotation_name: String) -> SemanticTriple
+        is_registered(annotation_name: String) -> Boolean
+        get_all_registered() -> List<String>
+
+// --- US-010: Strategy Mapping & Verification Selection ---
+
+/// Extracts and binds STRATEGY blocks to verification methods.
+/// @trace #US-010, #AC-010-01, #AC-010-02, #AC-010-03, #AC-010-04
+COMPONENT StrategyExtractor @mockable AS MOCK_STRATEGY_EXTRACTOR:
+    PATTERN: "Extractor"
+    INTERFACE:
+        extract_strategy(strategy: Any) -> StrategyObligation
+        validate_algorithm(strategy: StrategyObligation) -> Boolean
+        validate_complexity(strategy: StrategyObligation) -> Boolean
+        extract_precondition(strategy: StrategyObligation) -> List<Any>
+        validate_io_types(strategy: StrategyObligation, consumers: List<Any>) -> List<Any>
+
+// --- US-011: Semantic Linting & Error Enforcement ---
+
+/// Implements all 12 mandatory GASD 1.2 semantic lint rules.
+/// @trace #US-011, #AC-011-01, #AC-011-02, #AC-011-03, #NFR-007
+COMPONENT SemanticLinter @mockable AS MOCK_SEMANTIC_LINTER:
+    PATTERN: "Validator"
+    INTERFACE:
+        lint_all(ast: Any) -> List<LintViolation>
+        lint_structural(ast: Any) -> List<LintViolation>
+        lint_logical(ast: Any) -> List<LintViolation>
+        lint_resilience(ast: Any) -> List<LintViolation>
+
+// ===================================================================
+// STRATEGIES
+// ===================================================================
+
+/// @trace #AC-005-01
+STRATEGY recursive_type_validation:
+    ALGORITHM: "Depth-first recursive descent with monad-aware path splitting"
+    PRECONDITION: type expression is well-formed and all referenced types are resolved
+    COMPLEXITY: "O(d * f) where d is nesting depth and f is field count"
+    INPUT: type_expr: Any, type_registry: Any
+    OUTPUT: List<Any>
+
+/// @trace #AC-008-02
+STRATEGY contract_hash_computation:
+    ALGORITHM: "SHA-256 of lexically normalized CONTRACT block including all CASE definitions"
+    PRECONDITION: CONTRACT block is syntactically valid
+    COMPLEXITY: "O(n) where n is CONTRACT content size"
+    INPUT: contract_block: Any
+    OUTPUT: String
+
+// ===================================================================
+// FLOWS
+// ===================================================================
+
+/// Master flow for EPIC-002: full GASD 1.2 semantic extraction.
+/// @trace #EPIC-002, #REQ-004, #REQ-005, #REQ-006, #REQ-007, #REQ-008, #REQ-009, #REQ-010, #REQ-011
+FLOW extract_full_semantics(ast: Any) -> List<Any>:
+    @error_strategy("Collect-All") AS EXTRACT_FULL_SEMANTICS_ERROR_STRATEGY
+
+    // --- Phase 1: Structural & Metadata (US-004) ---
+    1. ACHIEVE "Extract POs for VERSION, CONTEXT, TARGET, NAMESPACE, IMPORT, TRACE directives":
+        POSTCONDITION:
+            result != null
+    2. ACHIEVE "Extract Architectural Influence POs from all DECISION blocks and propagate CHOSEN constraints to AFFECTS scope"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+
+    // --- Phase 2: Flow Primitives (US-005) ---
+    3. ACHIEVE "Extract POs for every FLOW step primitive including VALIDATE, ACHIEVE, CREATE, UPDATE, PERSIST, APPLY, TRANSFORM, THROW, RETURN, LOG, ON_ERROR":
+        POSTCONDITION:
+            result != null
+    4. ACHIEVE "Extract path-complete POs for all branching constructs including IF/ELSE, MATCH/DEFAULT, ENSURE..OTHERWISE":
+        POSTCONDITION:
+            result != null
+    5. ACHIEVE "Apply recursive type validation for VALIDATE steps on Optional, Result, List, Map types"
+        DEPENDS_ON STEP 3
+        POSTCONDITION:
+            result != null
+    6. ENSURE all_flow_steps_have_chronological_index == true OTHERWISE THROW ExtractionError("AC-005-04: Missing chronological index")
+
+    // --- Phase 3: Invariants & Assumptions (US-006) ---
+    7. ACHIEVE "Extract SIPs from INVARIANT LOCAL and INVARIANT GLOBAL blocks with strict scoping":
+        POSTCONDITION:
+            result != null
+    8. ACHIEVE "Extract Tier 3 obligations from all ASSUMPTION blocks with AFFECTS and CONSEQUENCE":
+        POSTCONDITION:
+            result != null
+    9. ACHIEVE "Validate MODEL blocks against INVARIANT GLOBAL for external formal model consistency":
+        POSTCONDITION:
+            result != null
+    10. ENSURE all_sips_reference_reachable_components == true OTHERWISE THROW ExtractionError("UNREACHABLE_NODE")
+
+    // --- Phase 4: Data Types & Literals (US-007) ---
+    11. ACHIEVE "Extract literal-equality POs for all constant-value fields":
+        POSTCONDITION:
+            result != null
+    12. ACHIEVE "Extract numeric precision POs with correct tier assignment for Integer, Decimal, Float":
+        POSTCONDITION:
+            result != null
+    13. ACHIEVE "Extract exhaustive type library POs for Literal, Optional, Result, List, Map, Enum, Any, Void":
+        POSTCONDITION:
+            result != null
+    14. ACHIEVE "Validate TYPE-to-VALIDATE schema bindings for all annotated types"
+        DEPENDS_ON STEP 3
+        POSTCONDITION:
+            result != null
+    15. ACHIEVE "Validate recursive container-element constraint independence"
+        DEPENDS_ON STEP 13
+        POSTCONDITION:
+            result != null
+
+    // --- Phase 5: Contracts (US-008) ---
+    16. ACHIEVE "Extract CPOs from all CONTRACT/CASE definitions including POSTCONDITION, THROWS, AFTER":
+        POSTCONDITION:
+            result != null
+    17. ACHIEVE "Compute and validate boundary hash synchronization for all IMPORT statements"
+        DEPENDS_ON STEP 16
+        POSTCONDITION:
+            result != null
+    18. ACHIEVE "Extract IDEMPOTENT and VERSION compatibility CPOs"
+        DEPENDS_ON STEP 16
+        POSTCONDITION:
+            result != null
+
+    // --- Phase 6: Annotation Triples (US-009) ---
+    19. ACHIEVE "Decompose all 39 standard annotations into Semantic Triple obligations":
+        POSTCONDITION:
+            result != null
+    20. ENSURE all_annotations_have_as_identifiers == true OTHERWISE THROW ExtractionError("SCHEMA_INVALID: missing AS identifier")
+    21. ENSURE all_annotations_registered_in_triple_registry == true OTHERWISE THROW ExtractionError("UNREGISTERED_ANNOTATION_TRIPLE")
+
+    // --- Phase 7: Strategies (US-010) ---
+    22. ACHIEVE "Extract Strategy obligations including ALGORITHM, PRECONDITION, COMPLEXITY, INPUT, OUTPUT":
+        POSTCONDITION:
+            result != null
+    23. ACHIEVE "Validate strategy I/O type contracts against consuming FLOW and APPLY steps"
+        DEPENDS_ON STEP 22
+        POSTCONDITION:
+            result != null
+
+    // --- Phase 8: Semantic Linting (US-011) ---
+    24. ACHIEVE "Execute all 12 LINT rules in single-pass collect-all mode"
+        DEPENDS_ON STEP 1, STEP 3, STEP 7, STEP 16, STEP 19
+        POSTCONDITION:
+            result != null
+
+    // --- Assembly ---
+    25. ACHIEVE "Merge all extracted obligations into unified PO list"
+        DEPENDS_ON STEP 2, STEP 6, STEP 10, STEP 15, STEP 17, STEP 18, STEP 21, STEP 23, STEP 24
+        POSTCONDITION:
+            result != null
+    26. RETURN result_of(step 25)
+
+/// Semantic linting sub-flow — single-pass execution of all 12 GASD 1.2 lint rules.
+/// @trace #US-011, #AC-011-01, #AC-011-02, #AC-011-03, #NFR-007
+FLOW execute_semantic_linting(ast: Any) -> List<LintViolation>:
+    @error_strategy("Collect-All") AS EXECUTE_SEMANTIC_LINTING_ERROR_STRATEGY
+
+    // --- Structural Strictness (AC-011-01) ---
+    1. ACHIEVE "LINT-001: Detect ACHIEVE without POSTCONDITION":
+        POSTCONDITION:
+            result != null
+    2. ACHIEVE "LINT-002: Detect IMPORT without CONTRACT":
+        POSTCONDITION:
+            result != null
+    3. ACHIEVE "LINT-003: Detect INVARIANT without LOCAL or GLOBAL scope":
+        POSTCONDITION:
+            result != null
+    4. ACHIEVE "LINT-007: Detect CONTRACT CASE without THROWS or POSTCONDITION":
+        POSTCONDITION:
+            result != null
+    5. ACHIEVE "LINT-011: Detect annotation without AS identifier":
+        POSTCONDITION:
+            result != null
+
+    // --- Logical & Dependency Safety (AC-011-02) ---
+    6. ACHIEVE "LINT-008: Detect DEPENDS_ON referencing non-existent step":
+        POSTCONDITION:
+            result != null
+    7. ACHIEVE "LINT-009: Detect circular dependencies in DEPENDS_ON":
+        POSTCONDITION:
+            result != null
+    8. ACHIEVE "LINT-010: Detect duplicate AS identifiers in same file scope":
+        POSTCONDITION:
+            result != null
+
+    // --- Resilience & Environmental Consistency (AC-011-03) ---
+    9. ACHIEVE "LINT-004: Detect @retry without @idempotent":
+        POSTCONDITION:
+            result != null
+    10. ACHIEVE "LINT-005: Detect @transaction_type without ASSUMPTION":
+        POSTCONDITION:
+            result != null
+    11. ACHIEVE "LINT-012: Detect annotation with env dependency without ASSUMPTION":
+        POSTCONDITION:
+            result != null
+    12. ACHIEVE "LINT-006: Detect GLOBAL INVARIANT without enforcement point":
+        POSTCONDITION:
+            result != null
+
+    // --- Collect all violations ---
+    13. ACHIEVE "Merge all lint violations into unified report"
+        DEPENDS_ON STEP 1, STEP 2, STEP 3, STEP 4, STEP 5, STEP 6, STEP 7, STEP 8, STEP 9, STEP 10, STEP 11, STEP 12
+        POSTCONDITION:
+            result != null
+    14. RETURN result_of(step 13)
+
+/// Contract extraction sub-flow for IMPORT boundaries.
+/// @trace #US-008, #AC-008-01, #AC-008-02, #AC-008-03, #AC-008-04
+FLOW extract_contract_obligations(contract: Any, import_stmt: Any) -> List<ContractProofObligation>:
+    @error_strategy("Fail-Fast") AS EXTRACT_CONTRACT_OBLIGATIONS_ERROR_STRATEGY
+
+    1. VALIDATE contract AS TYPE.Any
+    2. ACHIEVE "Extract CPOs for each CASE including POSTCONDITION, THROWS, AFTER clauses"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    3. ACHIEVE "Extract IDEMPOTENT constraint CPO if IDEMPOTENT is true"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    4. ACHIEVE "Extract VERSION compatibility CPO"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    5. ACHIEVE "Compute CONTRACT hash and validate boundary sync"
+        DEPENDS_ON STEP 1
+        POSTCONDITION:
+            result != null
+    6. ENSURE boundary_sync.is_synced == true OTHERWISE THROW ExtractionError("SYNC_ERROR")
+    7. RETURN result_of(step 2)
+
+/// Invariant and assumption extraction sub-flow.
+/// @trace #US-006, #AC-006-01, #AC-006-02, #AC-006-03, #AC-006-04
+FLOW extract_invariants_and_assumptions(ast: Any) -> List<Any>:
+    @error_strategy("Fail-Fast") AS EXTRACT_INVARIANTS_AND_ASSUMPTIONS_ERROR_STRATEGY
+
+    1. ACHIEVE "Extract INVARIANT LOCAL POs scoped to component boundary":
+        POSTCONDITION:
+            result != null
+    2. ACHIEVE "Extract INVARIANT GLOBAL SIPs requiring distributed path analysis":
+        POSTCONDITION:
+            result != null
+    3. ACHIEVE "Reject INVARIANT without scope qualifier as LINT-003":
+        POSTCONDITION:
+            result != null
+    4. ACHIEVE "Extract Tier 3 obligations from ASSUMPTION blocks"
+        DEPENDS_ON STEP 1, STEP 2
+        POSTCONDITION:
+            result != null
+    5. ACHIEVE "Validate MODEL block consistency against INVARIANT GLOBAL statements"
+        DEPENDS_ON STEP 2
+        POSTCONDITION:
+            result != null
+    6. ENSURE all_model_files_exist == true OTHERWISE THROW ExtractionError("UNREACHABLE_NODE: model file not found")
+    7. ACHIEVE "Merge SIPs, assumptions, and model obligations"
+        DEPENDS_ON STEP 1, STEP 2, STEP 4, STEP 5
+        POSTCONDITION:
+            result != null
+    8. RETURN result_of(step 7)
+
+// ===================================================================
+// CONSTRAINTS & INVARIANTS
+// ===================================================================
+
+/// @trace #AC-001-01, #NFR-001
+INVARIANT GLOBAL: "Every GASD 1.2 annotation MUST result in at least one PO via Semantic Triple extraction"
+/// @trace #AC-009-03
+INVARIANT GLOBAL: "Unregistered annotations MUST trigger UNREGISTERED_ANNOTATION_TRIPLE error"
+/// @trace #AC-009-04
+INVARIANT GLOBAL: "Every annotation in VERSION 1.2 MUST have an AS identifier or trigger SCHEMA_INVALID"
+/// @trace #AC-007-03
+INVARIANT GLOBAL: "Every annotated TYPE MUST have a corresponding VALIDATE AS TYPE.X binding or emit warning"
+/// @trace #NFR-007
+INVARIANT GLOBAL: "Semantic linting MUST NOT halt on first error — all violations collected in single pass"
+/// @trace #AC-005-04
+INVARIANT GLOBAL: "Every extracted flow step PO MUST carry a chronological index matching its FLOW step number"
+/// @trace #AC-008-02
+INVARIANT GLOBAL: "CONTRACT boundary hashes MUST match between provider and consumer or emit SYNC_ERROR"
+
+/// @trace #AC-006-01
+INVARIANT GLOBAL: "INVARIANT blocks in VERSION 1.2 MUST specify LOCAL or GLOBAL scope"
+/// @trace #AC-007-05
+INVARIANT LOCAL: "Container-level constraints MUST NOT bypass element-level constraints in recursive extraction"
+/// @trace #AC-009-01
+INVARIANT LOCAL: "Every annotation produces at most 3 POs corresponding to its Semantic Triple tiers"
+
+// ===================================================================
+// ASSUMPTIONS
+// ===================================================================
+
+ASSUMPTION "GASD AST has passed syntactic parsing before semantic extraction":
+    AFFECTS: [DirectiveExtractor, FlowStepExtractor, TypeExtractor, ContractExtractor]
+    CONSEQUENCE: "Semantic extraction may produce undefined behavior on syntactically invalid ASTs"
+
+ASSUMPTION "Standard Annotation Library of 39 annotations is fully registered":
+    AFFECTS: [SemanticTripleRegistry, AnnotationTripleExtractor]
+    CONSEQUENCE: "UNREGISTERED_ANNOTATION_TRIPLE for any missing mapping"
+
+ASSUMPTION "External MODEL files referenced in GASD are accessible on filesystem":
+    AFFECTS: [ModelIntegrationValidator]
+    CONSEQUENCE: "UNREACHABLE_NODE error if MODEL FILE path does not resolve"
+
+// ===================================================================
+// CONTRACT for IMPORT boundary (GASD 1.2 §6.1)
+// ===================================================================
+
+CONTRACT EPIC001.ObligationExtractor.extract_all:
+    INPUT: ast_nodes: List<Any>
+    OUTPUT: List<EPIC001.ProofObligation>
+    BEHAVIORS:
+        CASE success:
+            POSTCONDITION: result != null
+        CASE empty_input:
+            POSTCONDITION: result != null
+        CASE malformed_ast:
+            THROWS: ExtractionError
+    VERSION: "1.0.0"

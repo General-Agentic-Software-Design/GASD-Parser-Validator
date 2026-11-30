@@ -1,0 +1,17 @@
+VERSION 1.2
+CONTEXT: "Extraction patch: Total checker mapping and semantic parameters"
+TARGET: "Go-lang and Lean 4"
+NAMESPACE: "pox.patch.epic003"
+TRACE: "#EPIC-003"
+TRACE: "PX-AC-004-04"
+TRACE: "PX-REQ-004"
+
+COMPONENT ExtractionPatch003:
+    INTERFACE:
+        validate_contract(input: Any) -> Boolean
+
+FLOW extraction_patch_epic003(input: Any) -> Boolean:
+    // PX-AC-004-04: Every PO, including custom-created postconditions, signatures, and assumptions, MUST have a registered mechanical procedure and its required, tool-agnostic parameters. Parameters MUST preserve expected literals, types, observation channels, and scope where applicable. Missing mappings MUST produce UNVERIFIABLE_OBLIGATION before successful output is committed.
+    1. ACHIEVE "Validate PX-AC-004-04"
+        POSTCONDITION: result == true
+    2. RETURN true

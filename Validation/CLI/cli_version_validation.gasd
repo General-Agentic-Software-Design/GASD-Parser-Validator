@@ -9,7 +9,7 @@ VERSION 1.2
 NAMESPACE: "GASD-Validator.Validation.CLI"
 CONTEXT: "Validation of CLI Versioning and Multi-Version Enforcement"
 TARGET: "GASD Agent"
-TRACE: "US-V2-009", "US-PARSER-007"
+TRACE: "US-V2-009", "US-PARSER-007", "BUG-11"
 
 // The test scenarios exercise the CLI and version resolver through gasd_parser.
 
@@ -57,6 +57,11 @@ FLOW validate_cli_versioning():
 
     10. ENSURE "All CLI versioning and consolidation scenarios are covered"
         OTHERWISE THROW "Validation Coverage Gap"
+
+FLOW check_removed_cli_options():
+    1. ACHIEVE "Inspect CLI help and attempt an AST export using each retired option, --ast and --executable":
+        POSTCONDITION: "Help omits both options. Each invocation fails with an unknown-option diagnostic before publishing an AST."
+        @trace("AC-PARSER-007-01", "BUG-11") AS CHECK_REMOVED_OPTIONS
 
 // ===================================================================
 // Constraints

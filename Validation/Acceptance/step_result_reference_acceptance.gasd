@@ -1,0 +1,13 @@
+VERSION 1.2
+CONTEXT: "Verify typed flow-local RETURN step results"
+TARGET: "Python3"
+NAMESPACE: "validation.step_result_reference.acceptance"
+TRACE: "BUG-8", "AT-BUG8-01", "AC-SEMAST-001-12", "AST-AC-003-01"
+
+FLOW verify_returned_reference():
+    1. ACHIEVE "Export the GASD 1.2 flow where step 1 creates a Receipt and step 2 returns result_of(step 1)."
+        POSTCONDITION: "The AST is PASSED. The RETURN targetExpression has kind StepReference, Receipt type, and stepNumber 1. Its symbolId equals the id of CREATE step 1."
+    2. ACHIEVE "Exercise grouped and projected results, different FLOWs that reuse step numbers, and a nested RETURN referencing a numbered CREATE inside the same FLOW."
+        POSTCONDITION: "Each symbolId matches the producer in its own FLOW. The member path is ordered and supplies the member type when known."
+    3. ACHIEVE "Return a step with no declared result type from a FLOW with a declared return type."
+        POSTCONDITION: "The reference uses Any while still identifying the producer."

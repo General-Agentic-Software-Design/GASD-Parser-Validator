@@ -1,0 +1,57 @@
+VERSION 1.2
+CONTEXT: "POX Ver-1.1 typed constraints and independent observations"
+TARGET: "Go and Lean 4"
+NAMESPACE: "pox.cpc.semantics"
+TRACE: "#EPIC-002", "LPO-REQ-002", "LPO-AC-002-01", "LPO-AC-002-02", "LPO-AC-002-03", "LPO-AT-002", "LPO-AT-004"
+TRACE: "US-PARSER-004", "AC-PARSER-004-01", "AC-PARSER-004-02", "AC-PARSER-004-03", "AC-PARSER-004-04", "AC-PARSER-004-05"
+TRACE: "AT-PARSER-004-01", "AT-PARSER-004-02", "#NFR-001", "#NFR-004"
+
+TYPE ObservationBinding:
+    lean_name: String
+    type_name: String
+    role: String
+    subject: String
+    channel: String
+    phase: String
+    scope: String
+
+TYPE TypedClaim:
+    form: String
+    expression: Any
+    bindings: List<ObservationBinding>
+    source_scope: String
+
+COMPONENT CPCTypedClaimExtractor:
+    INTERFACE:
+        extract(ast: Any, registry: Any) -> Result<List<TypedClaim>>
+
+// Translate supported GASD constructs to one typed claim representation. Preserve
+// operation signatures with ordered named inputs, optional fields, variants, typed
+// normal and exceptional results, and declared effects. Use Unicode character count
+// for String length and byte count for Bytes length. Keep language-level types and
+// literal precision. Rule descriptors specify the operand domain and observation unit.
+// Preserve ordered guards inside a CONTRACT case, the distinct bindings for normal
+// and exceptional outcomes, and the disjunction of eligible matching cases. Preserve
+// durations and retries exactly. Environmental claims retain condition, scope, AFFECTS,
+// CONSEQUENCE and the IDs of applicable model/assumption relationships.
+// ACHIEVE source checks bind a concrete AST operation and a nonempty set of declared
+// postconditions. A scaffold check binds separately observed structure. Runtime claims
+// bind result, stdout, stderr, exit code, exception, state or effect at the configured
+// candidate operation, step, case and phase. Emit each distinct channel with a typed
+// predicate over independent data. An open requirement never supplies its own evidence.
+// For example stdout equality uses the actual process output and retains the exact
+// greeting and trailing newline. An unconstrained observation cannot prove a candidate
+// satisfies its expected value. Unconditional open proof stubs do not certify effects.
+// Registry-defined structural descriptor comparisons are allowed for typed source or
+// scaffold observations whose producer and meaning are specified. Behavioral claims
+// require supported typed operators or defined predicates over registered observations.
+// An opaque text wrapper, serialized behavioral descriptor or unexplained Boolean
+// must fail the same semantic gate as a missing form, with UNVERIFIABLE_OBLIGATION
+// and the GASD source reference. Preserve text as supplemental documentation only.
+
+FLOW derive_scoped_cpc_claims(ast: Any) -> Boolean:
+    1. ACHIEVE "Resolve the source scopes, types and registered interpretation"
+        POSTCONDITION: result == true
+    2. ACHIEVE "Emit typed interface, structure, behavior and assumption claims"
+        POSTCONDITION: result == true
+    3. RETURN true

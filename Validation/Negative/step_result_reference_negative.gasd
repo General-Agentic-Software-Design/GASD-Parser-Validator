@@ -1,0 +1,11 @@
+VERSION 1.2
+CONTEXT: "Verify rejection of invalid RETURN step references"
+TARGET: "Python3"
+NAMESPACE: "validation.step_result_reference.negative"
+TRACE: "BUG-8", "NT-BUG8-01", "AC-SEMAST-006-03", "AST-AC-003-01"
+
+FLOW verify_invalid_references():
+    1. ACHIEVE "Export a RETURN that references a step missing from its FLOW, including a case with that number in another FLOW."
+        POSTCONDITION: "The CLI exits 1 with a semantic diagnostic at the RETURN step and preserves any previous artifact."
+    2. ACHIEVE "Export a RETURN that references its own number or a number shared by multiple steps in the same FLOW."
+        POSTCONDITION: "The CLI emits a source-located semantic error for each case and publishes no validated AST."

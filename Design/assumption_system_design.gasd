@@ -26,7 +26,7 @@ DECISION "Assumption Enforcement":
 // ===================================================================
 
 /// ASSUMPTION block grammar rule.
-TYPE AssumptionDefRule @trace #AC-V2-008-01:
+TYPE AssumptionDefRule @trace("AC-V2-008-01") AS TRACE_AC_V2_008_01:
     syntax_block: "ASSUMPTION STRING_LITERAL ':' INDENT (AFFECTS ':' list_literal)? (CONSEQUENCE ':' STRING_LITERAL)? DEDENT"
     syntax_inline: "ASSUMPTION ':' STRING_LITERAL"
 
@@ -36,38 +36,51 @@ TYPE AssumptionDefRule @trace #AC-V2-008-01:
 
 /// Validates that annotations with environmental dependencies have ASSUMPTION blocks.
 FLOW validate_assumption_coverage(ast: GASDFile, version: String) -> List<SemanticError>:
-    @trace #AC-V2-008-02, #AC-V2-008-03
-    1. ACHIEVE "Collect all annotations from AST"
-    2. ACHIEVE "For each annotation, lookup semantic triple in registry"
-    3. ACHIEVE "If triple has environmental_dependency, check for corresponding ASSUMPTION"
-    4. ACHIEVE "For VERSION 1.2: emit LINT-012 ERROR for annotation with env dependency but no ASSUMPTION"
-    5. ACHIEVE "For VERSION 1.1: emit WARNING for annotation with env dependency but no ASSUMPTION"
+    @trace("AC-V2-008-02", "AC-V2-008-03") AS TRACE_AC_V2_008_02
+    1. ACHIEVE "Collect all annotations from AST":
+        POSTCONDITION: "The collection contains every annotation in the input syntax tree."
+    2. ACHIEVE "For each annotation, lookup semantic triple in registry":
+        POSTCONDITION: "Each collected annotation has a registry lookup result for its semantic triple."
+    3. ACHIEVE "If triple has environmental_dependency, check for corresponding ASSUMPTION":
+        POSTCONDITION: "Each environmental dependency has a matching assumption or is recorded as uncovered."
+    4. ACHIEVE "For VERSION 1.2: emit LINT-012 ERROR for annotation with env dependency but no ASSUMPTION":
+        POSTCONDITION: "In GASD 1.2, each uncovered environmental dependency produces a LINT-012 error."
+    5. ACHIEVE "For VERSION 1.1: emit WARNING for annotation with env dependency but no ASSUMPTION":
+        POSTCONDITION: "In GASD 1.1, each uncovered environmental dependency produces a warning."
     6. RETURN "List of errors or warnings"
 
 /// Validates @transaction_type specifically requires ASSUMPTION in 1.2.
 FLOW validate_transaction_assumption(ast: GASDFile, version: String) -> List<SemanticError>:
-    @trace #AC-V2-008-02
-    1. ACHIEVE "Collect all @transaction_type annotations from AST"
-    2. ACHIEVE "For each @transaction_type, check for corresponding ASSUMPTION block"
-    3. ACHIEVE "For VERSION 1.2: emit LINT-005 ERROR for missing ASSUMPTION"
-    4. ACHIEVE "For VERSION 1.1: emit WARNING for missing ASSUMPTION"
+    @trace("AC-V2-008-02") AS TRACE_AC_V2_008_02_2
+    1. ACHIEVE "Collect all @transaction_type annotations from AST":
+        POSTCONDITION: "The collection contains every transaction_type annotation in the input syntax tree."
+    2. ACHIEVE "For each @transaction_type, check for corresponding ASSUMPTION block":
+        POSTCONDITION: "Each transaction_type annotation has a matching assumption or is recorded as uncovered."
+    3. ACHIEVE "For VERSION 1.2: emit LINT-005 ERROR for missing ASSUMPTION":
+        POSTCONDITION: "In GASD 1.2, each uncovered transaction_type annotation produces a LINT-005 error."
+    4. ACHIEVE "For VERSION 1.1: emit WARNING for missing ASSUMPTION":
+        POSTCONDITION: "In GASD 1.1, each uncovered transaction_type annotation produces a warning."
     5. RETURN "List of errors or warnings"
 
 /// Validates @retry without @idempotent.
 FLOW validate_retry_idempotent(ast: GASDFile, version: String) -> List<SemanticError>:
-    @trace #AC-V2-008-04
-    1. ACHIEVE "Collect all @retry annotations from AST"
-    2. ACHIEVE "For each @retry, check if @idempotent is also present on the same construct"
-    3. ACHIEVE "For VERSION 1.2: emit LINT-004 ERROR for @retry without @idempotent"
-    4. ACHIEVE "For VERSION 1.1: emit WARNING for @retry without @idempotent"
+    @trace("AC-V2-008-04") AS TRACE_AC_V2_008_04
+    1. ACHIEVE "Collect all @retry annotations from AST":
+        POSTCONDITION: "The collection contains every retry annotation in the input syntax tree."
+    2. ACHIEVE "For each @retry, check if @idempotent is also present on the same construct":
+        POSTCONDITION: "Each retry annotation is classified by whether its construct also carries idempotent."
+    3. ACHIEVE "For VERSION 1.2: emit LINT-004 ERROR for @retry without @idempotent":
+        POSTCONDITION: "In GASD 1.2, each retry without idempotent produces a LINT-004 error."
+    4. ACHIEVE "For VERSION 1.1: emit WARNING for @retry without @idempotent":
+        POSTCONDITION: "In GASD 1.1, each retry without idempotent produces a warning."
     5. RETURN "List of errors or warnings"
 
 // ===================================================================
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "LINT-005: @transaction_type without ASSUMPTION in VERSION 1.2 is an ERROR" @trace #AC-V2-008-02
-CONSTRAINT: "LINT-012: Annotation with environmental dependency lacking ASSUMPTION in VERSION 1.2 is an ERROR" @trace #AC-V2-008-03
-CONSTRAINT: "LINT-004: @retry without @idempotent in VERSION 1.2 is an ERROR" @trace #AC-V2-008-04
-CONSTRAINT: "ASSUMPTION MUST specify AFFECTS and CONSEQUENCE clauses" @trace #AC-V2-008-01
-CONSTRAINT: "ASSUMPTIONs MUST be included in all verification output and reports" @trace #AC-V2-008-01
+CONSTRAINT: "LINT-005: @transaction_type without ASSUMPTION in VERSION 1.2 is an ERROR" @trace("AC-V2-008-02") AS TRACE_AC_V2_008_02_3
+CONSTRAINT: "LINT-012: Annotation with environmental dependency lacking ASSUMPTION in VERSION 1.2 is an ERROR" @trace("AC-V2-008-03") AS TRACE_AC_V2_008_03
+CONSTRAINT: "LINT-004: @retry without @idempotent in VERSION 1.2 is an ERROR" @trace("AC-V2-008-04") AS TRACE_AC_V2_008_04_2
+CONSTRAINT: "ASSUMPTION MUST specify AFFECTS and CONSEQUENCE clauses" @trace("AC-V2-008-01") AS TRACE_AC_V2_008_01_2
+CONSTRAINT: "ASSUMPTIONs MUST be included in all verification output and reports" @trace("AC-V2-008-01") AS TRACE_AC_V2_008_01_3

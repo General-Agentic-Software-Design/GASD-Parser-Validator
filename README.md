@@ -2,11 +2,11 @@
 
 The official, canonical parser and validator for the **General Agentic Software Design (GASD)** specification language (Version **1.2**).
 
-Version **2.2.2** reports a syntax error for bare identifiers in GASD 1.2 `ACHIEVE` postconditions before exporting an AST. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.2.md)
+Version **2.2.8** adds regression coverage for rejecting `RETURN` operands that reference `ENSURE` guards. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.8.md)
 
 ## Project Structure
 
-- **[Build/](Build/)**: Contains the [build plan](Build/ver-2.1/build_plan.gasd) and the standalone [installation package](Build/Installation/).
+- **[Build/](Build/)**: Contains the [build plan](Build/ver-2.2/build_plan.gasd) and the standalone [installation package](Build/Installation/).
 - **[Design/](Design/)**: GASD-level specifications for each parser component (100% compliant).
 - **[Impl/](Impl/)**: Core implementation including grammar, AST generation, and semantic validation.
 - **[Impl/tests/](Impl/tests/)**: Acceptance, regression, negative, and design tests.
@@ -41,7 +41,7 @@ By enforcing strict, language-level compliance through standard compiler design,
 The easiest way to use the parser is to install it as a standalone tool:
 
 ```bash
-python3 -m pip install Build/Installation/dist/gasd_parser-2.2.2-py3-none-any.whl
+python3 -m pip install Build/Installation/dist/gasd_parser-2.2.8-py3-none-any.whl
 ```
 
 To uninstall the standalone CLI:
@@ -92,20 +92,30 @@ gasd_parser --ast-output ast.json my_spec.gasd
 gasd_parser my_spec.gasd --json --ast-output ast.json 2> parse-report.json
 
 # Combine the Semantic ASTs for multiple input files
-gasd_parser spec1.gasd spec2.gasd --ast-combine --ast-output combined.json
+gasd_parser --ast-combine spec1.gasd spec2.gasd > combined.json
 ```
 
 `--json` selects a JSON validation report on stderr and sends the AST to stdout unless `--ast-output` selects a file. File export without `--json` prints a human-readable report on stderr. Validated exports have a top-level `SemanticSystem`. Separate invocations can have different generated node IDs and validation timestamps.
 
+### Validate step-result return types
+
+Ordinary semantic validation checks `RETURN result_of(step N)` against its flow's declared output. GASD 1.2 requires type evidence for concrete parts of that output. The producer's `CREATE` declaration or `POSTCONDITION: result IS T` can supply the type. A missing or incompatible type blocks a validated AST export.
+
+An `ENSURE` guard has no result. Returning its result produces `StepHasNoResult` at the `RETURN` and blocks validated AST export, even when the flow declares `Any` or the guard has a type assertion.
+
 ### Validate an executable
 
-In a GASD 1.2 document, add `ENTRYPOINT: greet` after `CONTEXT` and `TARGET` to select the top-level `FLOW greet` in that file. Use `--executable` to check that the combined design contains at most one declaration, including across transitive imports and namespaces. [Hello World example](Specs/examples/gasd-1.2/hello_world_entrypoint.gasd)
+In a GASD 1.2 document, add `ENTRYPOINT: greet` after `CONTEXT` and `TARGET` to select the top-level `FLOW greet` in that file. Combined semantic AST exports with `--ast-combine`, `--json`, or `--ast-output` allow at most one declaration across all inputs and transitive imports, regardless of namespace. [Hello World example](Specs/examples/gasd-1.2/hello_world_entrypoint.gasd)
 
 ```bash
-gasd_parser --executable --ast-combine --ast-output executable.json app.gasd helpers.gasd
+gasd_parser --ast-output executable.json app.gasd helpers.gasd
 ```
 
 With a declaration, the validated executable AST includes a root `entrypoint` with `document_path` and `flow_name`. The declaring record in `compilationUnit.fileNodes` has the same selection, and the source inventory records the directive's location. Downstream generators can use the declaring file's target and the resolved flow to emit startup code.
+
+Conflicting declarations produce an `ENTRYPOINT-DUPLICATE` error at each location and block the export. An existing file selected by `--ast-output` is preserved.
+
+Validation-only runs check `ENTRYPOINT` per document. Use `--no-validate` for syntax-only exports.
 
 ### AST provenance
 
@@ -145,7 +155,7 @@ python3 -m pytest Impl/tests -v
 
 ### Build Plan Traceability
 
-The project follows a 6-phase build plan defined in [Build_plan.gasd](Build/ver-2.1/build_plan.gasd):
+The project follows a six-phase [build plan](Build/ver-2.2/build_plan.gasd).
 
 1. **Design** maps requirements to GASD design files.
 2. **Validation** defines the scenarios for acceptance, regression, and rejection.

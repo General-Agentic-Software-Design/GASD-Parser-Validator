@@ -1,0 +1,17 @@
+VERSION 1.2
+CONTEXT: "Verify compatible flow returns from typed step producers"
+TARGET: "Python3"
+NAMESPACE: "validation.step_result_return_type.acceptance"
+TRACE: "BUG-10", "AT-BUG10-01", "BUG-12", "AT-BUG12-01", "AC-V2-003-02", "AC-SEMAST-006-16", "AST-AC-003-01"
+
+FLOW verify_compatible_step_result_returns():
+    1. ACHIEVE "Return an ACHIEVE result from a Void flow with an inline or indented result IS Void assertion through ordinary semantic validation."
+        POSTCONDITION: "The AST is PASSED. The RETURN references the producer and exports type Void."
+    2. ACHIEVE "Return a whole step result asserted as List of String from a FLOW that declares Result of List of String. Repeat an equivalent assertion and include an Any assertion."
+        POSTCONDITION: "The compatible success payload is accepted. The reference retains the List of String type and the FLOW output retains its Result wrapper."
+    3. ACHIEVE "Return a producer asserted as List of Any from a flow declaring List of Any, and return a CREATE result to a flow declaring its record type."
+        POSTCONDITION: "The declared dynamic element and the CREATE type satisfy semantic validation."
+    4. ACHIEVE "Return an APPLY result with a whole-result postcondition specifying its type."
+        POSTCONDITION: "The assertion supplies the operand type and semantic validation accepts the compatible return."
+    5. ACHIEVE "Return an ENSURE result from an Any flow. Request combined semantic AST output to a file, then repeat with semantic AST output to stdout."
+        POSTCONDITION: "Both invocations exit 1 with StepHasNoResult at the RETURN. Neither invocation publishes an AST or reports an artifact digest."

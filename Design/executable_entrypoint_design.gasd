@@ -2,7 +2,7 @@ VERSION 1.2
 CONTEXT: "GASD parser and validator design for executable entry points"
 TARGET: "ANTLR4", "Python3"
 NAMESPACE: "design.executable_entrypoint"
-TRACE: "GEP-8", "AT-GEP8-001", "AT-GEP8-002", "AT-GEP8-003", "AT-GEP8-004", "AT-GEP8-005", "AT-GEP8-006", "AT-GEP8-007", "AT-GEP8-008", "AT-GEP8-009", "RT-GEP8-001", "NT-GEP8-001", "NT-GEP8-004", "NT-GEP8-005", "NT-GEP8-006"
+TRACE: "GEP-8", "AT-GEP8-001", "AT-GEP8-002", "AT-GEP8-003", "AT-GEP8-004", "AT-GEP8-005", "AT-GEP8-006", "AT-GEP8-007", "AT-GEP8-008", "AT-GEP8-009", "RT-GEP8-001", "NT-GEP8-001", "NT-GEP8-004", "NT-GEP8-005", "NT-GEP8-006", "BUG-11"
 
 TYPE EntrypointOccurrence:
     flow_name: String
@@ -33,11 +33,11 @@ FLOW validate_executable(documents: List<Any>) -> Optional<ResolvedEntrypoint>:
     1. ACHIEVE "Collect entry-point declarations across distinct resolved source documents":
         POSTCONDITION: "Use the canonical document identities from recursive import resolution. Include all explicit inputs and their transitive imports. Count each document once, independently of namespace, input order, or how many times it was reached."
     2. ACHIEVE "Check executable cardinality before semantic validation is certified":
-        POSTCONDITION: "Zero or one declarations pass. For two or more declarations, emit a duplicate-entry-point diagnostic at every declaration, including its file, line, and column. Include occurrences from a document with repeated directives."
+        POSTCONDITION: "Zero or one declarations pass. For two or more declarations, emit ENTRYPOINT-DUPLICATE at every declaration, including its file, line, and column. Include occurrences from a document with repeated directives."
     3. ACHIEVE "Publish the selected flow identity in the semantic AST":
         POSTCONDITION: "One root entrypoint object identifies the selection when executable validation succeeds with one declaration. Omit it with no selection. Reconcile declarations against their compilation-unit records before publication. Include the selected identity in the semantic content fingerprint."
     4. RETURN result
 
-CONSTRAINT: "The CLI --executable switch selects one executable validation scope across its inputs, including with --ast-combine. The semantic API accepts executable=True. The CLI rejects --executable together with --no-validate. Ordinary semantic validation always enforces the rules inside each document and permits distinct declarations in separate documents. Syntax-only output provides authored syntax without claiming resolution." @trace("GEP-8") AS EXECUTABLE_VALIDATION_MODE
-CONSTRAINT: "Reuse the existing source capture for imports, logical paths, and byte digests. A declaration contributes one inventory occurrence of kind entrypoint owned by its source document and mapped to the file record. Reconcile both the local occurrence and the executable root selection. Diagnostics follow existing stderr and JSON routing and invalid executable designs cannot publish an AST." @trace("GEP-8") AS ENTRYPOINT_EXPORT
+CONSTRAINT: "The CLI applies executable validation when exporting a semantic AST with --ast-combine, --json, or --ast-output. The semantic API accepts executable=True. Validation outside executable scope enforces the rules inside each document and permits distinct declarations in separate documents. Syntax-only output preserves authored directives." @trace("GEP-8", "BUG-11") AS EXECUTABLE_VALIDATION_MODE
+CONSTRAINT: "Reuse the existing source capture for imports, logical paths, and byte digests. A declaration contributes one inventory occurrence of kind entrypoint owned by its source document and mapped to the file record. Reconcile both the local occurrence and the executable root selection. Invalid executable designs report diagnostics on stderr, leave AST stdout empty, and leave the selected output file untouched." @trace("GEP-8", "BUG-11", "AST-AC-003-01") AS ENTRYPOINT_EXPORT
 CONSTRAINT: "A downstream generator consumes the validated flow and the declaring document's target. The generator verifies standalone target support, checks flow capabilities and launch bindings, and selects direct emission or a launcher. It preserves ordinary call sites when a native name collision requires a deterministic rename. The parser exports design data used by generators and performs target-independent validation." @trace("GEP-8") AS ENTRYPOINT_GENERATOR_HANDOFF

@@ -2,6 +2,7 @@ import pytest
 import subprocess
 import os
 import json
+import re
 import tempfile
 
 VALID_GASD = 'CONTEXT: "TestCLI"\nTARGET: "Python3"\nTYPE MyT:\n  f: String\n'
@@ -33,6 +34,26 @@ def test_cli_help_description_regression():
     )
     assert result.returncode == 0
     assert "GASD-Parser: Validation for Agentic Software Design." in result.stdout
+
+
+@pytest.mark.parametrize("option", ["--ast", "--executable"])
+def test_removed_cli_options_are_omitted_and_rejected(tmp_path, option):
+    source = tmp_path / "input.gasd"
+    source.write_text(VALID_GASD, encoding="utf-8")
+    output = tmp_path / "ast.json"
+
+    help_result, _ = run_cli("--help", file_path=str(source))
+    assert help_result.returncode == 0, help_result.stderr
+    assert option not in re.findall(r"--[a-z][a-z-]*", help_result.stdout)
+
+    result, _ = run_cli(option, "--ast-output", str(output), file_path=str(source))
+    assert result.returncode != 0
+    diagnostic = result.stderr.lower()
+    assert option in diagnostic
+    assert "unknown argument" in diagnostic or "unrecognized arguments" in diagnostic
+    assert not result.stdout
+    assert not output.exists()
+
 
 def test_cli_human_readable_success():
     """Verify success output format: OK Passed + Summary"""

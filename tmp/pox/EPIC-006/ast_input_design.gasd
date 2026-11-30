@@ -1,0 +1,93 @@
+VERSION 1.2
+CONTEXT: "POX source-checked AST input and provenance handoff"
+TARGET: "Go and Lean 4"
+NAMESPACE: "pox.cpc.ast_input"
+TRACE: "#EPIC-006", "US-PARSER-005", "AST-REQ-004", "AST-AC-004-01", "AST-AC-004-02"
+TRACE: "AC-PARSER-005-05", "AC-PARSER-005-06", "AC-PARSER-005-07", "AC-PARSER-005-08", "AC-PARSER-005-09", "AC-PARSER-005-10"
+TRACE: "AST-AT-004", "AST-AT-005", "RT-PARSER-005-01", "RT-PARSER-005-02", "RT-PARSER-005-03", "LPO-AC-003-01"
+TRACE: "#REQ-023", "#REQ-024", "#REQ-025", "#REQ-026", "#NFR-002", "#NFR-004", "#NFR-005"
+
+TYPE ASTInputCapture:
+    ast_bytes: Bytes
+    semantic_ast_sha512: String
+    semantic_validate: Any
+    sources: List<Any>
+
+TYPE VerifiedSourceOccurrence:
+    identity: String
+    path: String
+    line: Integer
+    column: Integer
+    owner: String
+    kind: String
+    pointer: Optional<String>
+
+COMPONENT CPCSourceCheckedInput:
+    INTERFACE:
+        validate_capture(ast: Bytes) -> Result<ASTInputCapture>
+        reconcile_occurrences(occurrences: List<VerifiedSourceOccurrence>, obligations: List<Any>) -> Result<Boolean>
+
+// Extend the EPIC-006 Lean and POT design at the input boundary. Use one bounded
+// capture per file, stdin stream, or batch item. Compute lowercase SHA-512 on
+// that buffer before the first JSON decoder. Pass the same buffer to the pair
+// verifier. Extract from a decoded view that can be normalized independently.
+// Keep unknown validation metadata and numeric precision. Preserve the complete
+// source entries as JSON data. Paths and source hashes come from the parser capture.
+// Changes to source files after export have no effect on extraction from the export.
+
+// The native semantic handoff is the unmodified gasd_parser source-checked export.
+// Its root source_inventory_version is the integer 1. Its records use path, line,
+// column, owner, kind, identity and a JSON pointer into the original decoded AST.
+// Native annotation records also carry the AS alias. The repository adapter uses
+// provenance.schema_version 1 and file and scope fields in its occurrence records.
+// Use the adapter schema for adapter outputs. Keep the historical already-certified
+// POX-shaped exports that carry both inventories and predate the adapter revision
+// marker. Their adapter_version is absent and their occurrence records use file.
+// An adapter export with adapter_version requires its schema version. Reject null,
+// noninteger or unsupported revisions. A native-looking inventory requires its
+// native revision even if that field was removed. Explicit CPC mode always applies
+// the source-checked gate. A complete source-checked export selects CPC implicitly.
+// Without a CPC request, prior validated legacy inputs keep their compatibility path.
+
+// Require PASSED and the parser and GASD versions, one nonempty provenance.sources
+// list and the verified occurrence array. Validate unique logical paths, 128 lowercase
+// hexadecimal SHA-512 values and unique occurrence identities. Require one-based
+// lines and zero-based columns. Resolve every native pointer through object keys and
+// array indices with JSON pointer escaping. Check that the destination's structural
+// position, kind, owning scope, source location and annotation alias agree with the
+// record using the fields available for that construct. Source records for clauses
+// can use sourceFile, line and column. Resolved nodes can use sourceMap. Use the
+// enclosing owner when the referenced node has no separate scope. Recompute native
+// occurrence identities from the typed fields defined by the revision. Reconcile
+// adapter references by their existing kind, scope, source location and step rules.
+// Check consumed import references against the declared inventory. Report malformed
+// schema, inventory and reference fields or the affected occurrence and its location.
+
+// Reuse the existing typed extractor and registry. Map each verified occurrence
+// to its corresponding normalized construct. Preserve source ownership through
+// normalization and extraction. Substantial occurrences that the registry marks
+// as requiring obligations must reconcile with the expected tiers, roles and
+// binding targets by occurrence and scope. Derive expected records independently
+// of the emitted obligation counts. A missing occurrence, obligation, or binding,
+// including a binding assigned to another occurrence with the same total count,
+// fails reconciliation with INCOMPLETE_EXTRACTION. Metadata-only occurrences can
+// require zero obligations. Publish a valid empty obligation array when the registry
+// requires none and still preserve the nonempty file inventory and all provenance.
+
+// Keep the POT contract at revision 2. Serialize provenance.semantic_ast_sha512,
+// provenance.sources and the entire root semantic_validate. Include the same AST
+// digest and full validation object in the Lean header. Verify both rendered outputs
+// against the captured AST before publishing either final file. A pair derived from
+// different AST bytes fails even if the decoded JSON is equivalent. On failure,
+// emit one structured diagnostic for the failing input and preserve both prior files.
+// Keep digest, source inventory, metadata, artifacts and diagnostics associated
+// with each batch input. Mixed batches still publish both files for each valid item.
+
+FLOW prepare_source_checked_pair(ast: Bytes) -> Boolean:
+    1. ACHIEVE "Capture and hash the exact input before decoding and validate the corresponding input format"
+        POSTCONDITION: result == true
+    2. ACHIEVE "Resolve every source occurrence and reconcile registry obligations and binding targets"
+        POSTCONDITION: result == true
+    3. ACHIEVE "Verify both rendered artifacts against the original capture and publish the pair"
+        POSTCONDITION: result == true
+    4. RETURN true

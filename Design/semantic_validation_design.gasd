@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Design: Semantic Validation Engine
    ====================================
@@ -35,55 +35,85 @@ DECISION "Error Collection Strategy":
 /// Pass 1: Duplicate Name Detection
 /// Ensures no two constructs of the same kind share a name.
 FLOW validate_duplicate_names() -> List<SemanticError>:
-    @trace #AC-PARSER-004-01
-    1. ACHIEVE "Collect all TYPE names into a set"
-    2. ACHIEVE "Verify that no duplicate TYPE names exist"
-    3. ACHIEVE "Collect all COMPONENT names into a set"
-    4. ACHIEVE "Verify that no duplicate COMPONENT names exist"
-    5. ACHIEVE "Collect all FLOW names into a set"
-    6. ACHIEVE "Verify that no duplicate FLOW names exist" @trace #AT-PARSER-004-01
-    7. ACHIEVE "Collect all STRATEGY names into a set"
-    8. ACHIEVE "Verify that no duplicate STRATEGY names exist"
-    9. ACHIEVE "Collect all DECISION names into a set"
-    10. ACHIEVE "Verify that no duplicate DECISION names exist"
+    @trace("AC-PARSER-004-01") AS TRACE_DUPLICATE_NAME_PASS
+    1. ACHIEVE "Collect all TYPE names into a set":
+        POSTCONDITION: "The set contains every declared TYPE name."
+    2. ACHIEVE "Verify that no duplicate TYPE names exist":
+        POSTCONDITION: "Each repeated TYPE name is recorded as a duplicate."
+    3. ACHIEVE "Collect all COMPONENT names into a set":
+        POSTCONDITION: "The set contains every declared COMPONENT name."
+    4. ACHIEVE "Verify that no duplicate COMPONENT names exist":
+        POSTCONDITION: "Each repeated COMPONENT name is recorded as a duplicate."
+    5. ACHIEVE "Collect all FLOW names into a set":
+        POSTCONDITION: "The set contains every declared FLOW name."
+    6. ACHIEVE "Verify that no duplicate FLOW names exist":
+        POSTCONDITION: "Each repeated FLOW name is recorded as a duplicate."
+        @trace("AT-PARSER-004-01") AS TRACE_DUPLICATE_FLOW_NAMES
+    7. ACHIEVE "Collect all STRATEGY names into a set":
+        POSTCONDITION: "The set contains every declared STRATEGY name."
+    8. ACHIEVE "Verify that no duplicate STRATEGY names exist":
+        POSTCONDITION: "Each repeated STRATEGY name is recorded as a duplicate."
+    9. ACHIEVE "Collect all DECISION names into a set":
+        POSTCONDITION: "The set contains every declared DECISION name."
+    10. ACHIEVE "Verify that no duplicate DECISION names exist":
+        POSTCONDITION: "Each repeated DECISION name is recorded as a duplicate."
     11. ENSURE "All names are unique within their construct kind"
         OTHERWISE RETURN "List of SemanticError for each duplicate"
 
 /// Pass 2: Required Sections Validation
 /// Ensures mandatory directives and structure are present.
 FLOW validate_required_sections() -> List<SemanticError>:
-    @trace #AC-PARSER-004-02
-    1. ACHIEVE "Check that CONTEXT directive exists"
-    2. ACHIEVE "Check that TARGET directive exists"
-    3. ACHIEVE "Check that at least one TYPE, COMPONENT, or FLOW exists" @trace #AT-PARSER-004-02
-    4. ACHIEVE "Check that every COMPONENT has an INTERFACE block"
-    5. ACHIEVE "Check that every DECISION has a CHOSEN field"
-    6. ACHIEVE "Check that every FLOW has at least one step"
+    @trace("AC-PARSER-004-02") AS TRACE_REQUIRED_SECTION_PASS
+    1. ACHIEVE "Check that CONTEXT directive exists":
+        POSTCONDITION: "A missing CONTEXT directive is recorded in the pass results."
+    2. ACHIEVE "Check that TARGET directive exists":
+        POSTCONDITION: "A missing TARGET directive is recorded in the pass results."
+    3. ACHIEVE "Check that at least one TYPE, COMPONENT, or FLOW exists":
+        POSTCONDITION: "The pass records a missing declaration when the file contains no TYPE, COMPONENT, or FLOW."
+        @trace("AT-PARSER-004-02") AS TRACE_REQUIRED_DECLARATIONS
+    4. ACHIEVE "Check that every COMPONENT has an INTERFACE block":
+        POSTCONDITION: "Each COMPONENT without an INTERFACE block has a diagnostic."
+    5. ACHIEVE "Check that every DECISION has a CHOSEN field":
+        POSTCONDITION: "Each DECISION without a CHOSEN field has a diagnostic."
+    6. ACHIEVE "Check that every FLOW has at least one step":
+        POSTCONDITION: "Each FLOW without steps has a diagnostic."
     7. ENSURE "All required sections are present"
         OTHERWISE RETURN "List of SemanticError for missing sections"
 
 /// Pass 3: Reference Resolution
 /// Ensures all cross-references between constructs resolve to valid targets.
 FLOW validate_references() -> List<SemanticError>:
-    @trace #AC-PARSER-004-03
-    1. ACHIEVE "Build symbol table of all declared names"
-    2. ACHIEVE "Resolve COMPONENT.DEPENDENCIES to known COMPONENTs"
-    3. ACHIEVE "Resolve DECISION.AFFECTS to known constructs"
-    4. ACHIEVE "Resolve FLOW parameter types to known TYPEs"
-    7. ACHIEVE "Verify that every resource reference in FLOW steps is bound to a COMPONENT RESOURCE"
-    8. ACHIEVE "Resolve TYPE field types to primitives or declared TYPEs"
-    9. ACHIEVE "Resolve FLOW VALIDATE statements' AS TYPE binding" @trace #AC-PARSER-008-05, #AT-VALIDATE-001
-    10. ACHIEVE "Verify IMPORT targets exist"
+    @trace("AC-PARSER-004-03") AS TRACE_REFERENCE_RESOLUTION_PASS
+    1. ACHIEVE "Build symbol table of all declared names":
+        POSTCONDITION: "The symbol table indexes every declared name for lookup."
+    2. ACHIEVE "Resolve COMPONENT.DEPENDENCIES to known COMPONENTs":
+        POSTCONDITION: "Each dependency identifies a declared COMPONENT or is recorded as unresolved."
+    3. ACHIEVE "Resolve DECISION.AFFECTS to known constructs":
+        POSTCONDITION: "Each AFFECTS target identifies a declared construct or is recorded as unresolved."
+    4. ACHIEVE "Resolve FLOW parameter types to known TYPEs":
+        POSTCONDITION: "Each parameter type resolves to a known type or is recorded as unresolved."
+    7. ACHIEVE "Verify that every resource reference in FLOW steps is bound to a COMPONENT RESOURCE":
+        POSTCONDITION: "Each resource reference links to a COMPONENT RESOURCE or is recorded as unresolved."
+    8. ACHIEVE "Resolve TYPE field types to primitives or declared TYPEs":
+        POSTCONDITION: "Each field type identifies a primitive or declared type, or is recorded as unresolved."
+    9. ACHIEVE "Resolve FLOW VALIDATE statements' AS TYPE binding":
+        POSTCONDITION: "Each VALIDATE binding resolves to its intended TYPE or is recorded as unresolved."
+        @trace("AC-PARSER-008-05", "AT-VALIDATE-001") AS TRACE_VALIDATE_TYPE_BINDING
+    10. ACHIEVE "Verify IMPORT targets exist":
+        POSTCONDITION: "Each missing IMPORT target is recorded against its source reference."
     11. ENSURE "All references resolve (though unresolved names are reported as WARNINGS to support external symbols)"
         OTHERWISE THROW "Unresolved references found"
 
 /// Pass 4: Location Metadata Enrichment
 /// Verifies that all reported errors carry correct location data.
 FLOW validate_error_locations() -> List<SemanticError>:
-    @trace #AC-PARSER-004-04
-    1. ACHIEVE "Verify every SemanticError has line and column"
-    2. ACHIEVE "Verify every SemanticError has a descriptive message"
-    3. ACHIEVE "Verify error context points to the offending construct name"
+    @trace("AC-PARSER-004-04") AS TRACE_ERROR_LOCATION_PASS
+    1. ACHIEVE "Verify every SemanticError has line and column":
+        POSTCONDITION: "Every SemanticError includes the line and column of its source location."
+    2. ACHIEVE "Verify every SemanticError has a descriptive message":
+        POSTCONDITION: "Every SemanticError message describes the detected violation."
+    3. ACHIEVE "Verify error context points to the offending construct name":
+        POSTCONDITION: "Each error context identifies the construct that produced the diagnostic."
 
 // ===================================================================
 // Validation Pipeline Orchestration
@@ -100,17 +130,25 @@ COMPONENT ValidationPipeline:
         runPass(passName: String, ast: GASDFile) -> List<SemanticError>
 
 FLOW run_all_validations(ast: GASDFile) -> List<SemanticError>:
-    1. ACHIEVE "Run validate_duplicate_names()" @trace #AC-PARSER-004-01
-    2. ACHIEVE "Run validate_required_sections()" @trace #AC-PARSER-004-02
-    3. ACHIEVE "Run validate_references()" @trace #AC-PARSER-004-03
-    4. ACHIEVE "Run validate_error_locations()" @trace #AC-PARSER-004-04
+    1. ACHIEVE "Run validate_duplicate_names()":
+        POSTCONDITION: "The accumulated results include the duplicate-name diagnostics."
+        @trace("AC-PARSER-004-01") AS TRACE_RUN_DUPLICATE_CHECK
+    2. ACHIEVE "Run validate_required_sections()":
+        POSTCONDITION: "The accumulated results include the required-section diagnostics."
+        @trace("AC-PARSER-004-02") AS TRACE_RUN_SECTION_CHECK
+    3. ACHIEVE "Run validate_references()":
+        POSTCONDITION: "The accumulated results include the reference-resolution diagnostics."
+        @trace("AC-PARSER-004-03") AS TRACE_RUN_REFERENCE_CHECK
+    4. ACHIEVE "Run validate_error_locations()":
+        POSTCONDITION: "The accumulated diagnostics carry the source locations and context checked by the location pass."
+        @trace("AC-PARSER-004-04") AS TRACE_RUN_LOCATION_CHECK
     5. RETURN "Merged list of all SemanticErrors"
 
 // ===================================================================
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "Validation MUST be non-halting: collect all errors before reporting" @trace #AC-PARSER-004-01
-CONSTRAINT: "Every error MUST include line, column, and context" @trace #AC-PARSER-004-04
-CONSTRAINT: "Reference resolution MUST cover all cross-construct links" @trace #AC-PARSER-004-03
-CONSTRAINT: "Required sections validation MUST check CONTEXT and TARGET at minimum" @trace #AC-PARSER-004-02
+CONSTRAINT: "Validation MUST be non-halting: collect all errors before reporting" @trace("AC-PARSER-004-01") AS TRACE_COLLECT_VALIDATION_ERRORS
+CONSTRAINT: "Every error MUST include line, column, and context" @trace("AC-PARSER-004-04") AS TRACE_DIAGNOSTIC_CONTEXT
+CONSTRAINT: "Reference resolution MUST cover all cross-construct links" @trace("AC-PARSER-004-03") AS TRACE_CROSS_CONSTRUCT_LINKS
+CONSTRAINT: "Required sections validation MUST check CONTEXT and TARGET at minimum" @trace("AC-PARSER-004-02") AS TRACE_REQUIRED_CONTEXT_AND_TARGET

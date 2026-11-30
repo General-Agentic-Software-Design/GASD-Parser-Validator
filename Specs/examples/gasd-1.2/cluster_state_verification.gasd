@@ -35,4 +35,4 @@ FLOW election_tick() -> Result<Void>:
         POSTCONDITION: result.timeout == true
     2. ACHIEVE "Start election"
         POSTCONDITION: result.status == "CANDIDATE"
-    3. RETURN result_of(step 2)
+    3. RETURN Void

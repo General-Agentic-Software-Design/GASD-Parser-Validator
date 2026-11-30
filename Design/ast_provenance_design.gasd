@@ -124,7 +124,7 @@ COMPONENT ArtifactDelivery:
         write_file(path: String, bytes: Bytes) -> DeliveryOutcome
         write_stdout(bytes: Bytes) -> DeliveryOutcome
 
-STRATEGY read_source_snapshot @trace(#AC-AST-PROVENANCE-014-02, #AC-AST-PROVENANCE-014-03) AS AST_SOURCE_SNAPSHOT:
+STRATEGY read_source_snapshot @trace("AC-AST-PROVENANCE-014-02", "AC-AST-PROVENANCE-014-03") AS AST_SOURCE_SNAPSHOT:
     ALGORITHM: "Read the file in binary mode once and return SourceCapture(raw, SHA512_HEX(raw))"
     INPUT: path: String
     OUTPUT: SourceCapture
@@ -133,12 +133,12 @@ STRATEGY read_stdin_snapshot:
     ALGORITHM: "Read the binary stdin stream once and return SourceCapture(raw, SHA512_HEX(raw))"
     OUTPUT: SourceCapture
 
-STRATEGY normalize_source_path @trace(#AC-AST-PROVENANCE-014-01, #AC-AST-PROVENANCE-014-04) AS AST_SOURCE_PATH:
+STRATEGY normalize_source_path @trace("AC-AST-PROVENANCE-014-01", "AC-AST-PROVENANCE-014-04") AS AST_SOURCE_PATH:
     ALGORITHM: "Use the AST exporter logical path function, preserve stdin, and reject an empty or unresolvable identity"
     INPUT: path: String
     OUTPUT: String
 
-STRATEGY resolve_file_imports @trace(#AC-AST-PROVENANCE-014-01, #AC-AST-PROVENANCE-014-04) AS AST_FILE_IMPORT_PATHS:
+STRATEGY resolve_file_imports @trace("AC-AST-PROVENANCE-014-01", "AC-AST-PROVENANCE-014-04") AS AST_FILE_IMPORT_PATHS:
     ALGORITHM: "For validated semantic exports, resolve each import against captured namespaces or the importer directory, using the current directory for stdin. Queue file imports regardless of suffix and report unresolved imports before semantic publication."
     INPUT: tree: Any, importer: String, strict: Boolean
     OUTPUT: List<String>
@@ -147,7 +147,8 @@ FLOW capture_source(input_path: String) -> SourceCapture:
     1. IF input_path == "stdin":
         APPLY STRATEGY read_stdin_snapshot()
         RETURN result
-    2. APPLY STRATEGY read_source_snapshot(input_path) @trace(#AC-AST-PROVENANCE-014-02) AS AST_READ_ONCE
+    2. APPLY STRATEGY read_source_snapshot(input_path) @trace("AC-AST-PROVENANCE-014-02") AS AST_READ_ONCE
+        POSTCONDITION: result IS SourceCapture
         POSTCONDITION: result.sha512 == SHA512_HEX(result.data)
     3. RETURN result_of(step 2)
 
@@ -199,11 +200,12 @@ FLOW prepare_report_content(serialized: String) -> Optional<ContentFingerprints>
     3. RETURN null
 
 FLOW export_semantic_artifact(request: ExportRequest, inputs: CapturedInputs, model: Any, marker: Optional<Map<String, Any>>) -> SemanticArtifactResult:
-    1. ENSURE request.validated == true AND inputs.failures == 0 @trace(#AC-AST-PROVENANCE-014-04) AS AST_CHECK_EXPORT_GATE
+    1. ENSURE request.validated == true AND inputs.failures == 0
+        @trace("AC-AST-PROVENANCE-014-04") AS AST_CHECK_EXPORT_GATE
         OTHERWISE THROW SemanticExportRejected
     2. EXECUTE SemanticArtifact.source_inventory(inputs.digests)
         POSTCONDITION: result.sources.length > 0
-    3. EXECUTE SemanticArtifact.to_json(model, marker, inputs.digests) @trace(#AC-AST-PROVENANCE-015-05, #AC-AST-PROVENANCE-015-06) AS AST_SERIALIZE_PROVENANCE
+    3. EXECUTE SemanticArtifact.to_json(model, marker, inputs.digests) @trace("AC-AST-PROVENANCE-015-05", "AC-AST-PROVENANCE-015-06") AS AST_SERIALIZE_PROVENANCE
         POSTCONDITION: result != ""
         POSTCONDITION: "The serialized AST has the full marker and verified occurrence inventory from cpc_semantic_ast_design.gasd"
     4. APPLY STRATEGY encode_artifact_bytes(result_of(step 3))
@@ -254,19 +256,20 @@ STRATEGY encode_content_v1:
     OUTPUT: Bytes
 
 FLOW canonical_content(artifact: Map<String, Any>) -> Bytes:
-    1. APPLY STRATEGY project_semantic_root(artifact) @trace(#AC-AST-PROVENANCE-017-01, #AC-AST-PROVENANCE-017-02) AS AST_PROJECT_ROOT
+    1. APPLY STRATEGY project_semantic_root(artifact) @trace("AC-AST-PROVENANCE-017-01", "AC-AST-PROVENANCE-017-02") AS AST_PROJECT_ROOT
     2. APPLY STRATEGY project_import_edges(artifact)
     3. IF result_of(step 2).length > 0:
         UPDATE result_of(step 1).imports = result_of(step 2)
     4. APPLY STRATEGY collect_generated_ids(result_of(step 1))
-    5. APPLY STRATEGY index_reference_paths(result_of(step 1), result_of(step 4)) @trace(#AC-AST-PROVENANCE-017-04) AS AST_PROJECT_REFERENCES
+    5. APPLY STRATEGY index_reference_paths(result_of(step 1), result_of(step 4)) @trace("AC-AST-PROVENANCE-017-04") AS AST_PROJECT_REFERENCES
     6. APPLY STRATEGY normalize_semantic_nodes(result_of(step 1), result_of(step 5))
-    7. APPLY STRATEGY encode_content_v1(result_of(step 6)) @trace(#AC-AST-PROVENANCE-017-03) AS AST_ENCODE_SEMANTICS
+    7. APPLY STRATEGY encode_content_v1(result_of(step 6)) @trace("AC-AST-PROVENANCE-017-03") AS AST_ENCODE_SEMANTICS
+        POSTCONDITION: result IS Bytes
     8. RETURN result_of(step 7)
 
-CONSTRAINT "Fingerprint formats": "Source, embedded, and report digests match ^[0-9a-f]{128}$. The semantic_ast_content_version string equals 1." @trace(#AC-AST-PROVENANCE-014-02, #AC-AST-PROVENANCE-015-02, #AC-AST-PROVENANCE-017-01) AS AST_PROVENANCE_FORMAT
-CONSTRAINT "Delivery gate": "Publish fingerprints after successful validated delivery. The JSON report includes semantic_ast_sha512 and both fingerprints under semantic_validate. The human-readable report includes semantic_ast_sha512. Reports use stderr. Failed exports omit the digests." @trace(#AC-AST-PROVENANCE-015-01, #AC-AST-PROVENANCE-015-03) AS AST_REPORT_DELIVERY
-CONSTRAINT "Handoff bytes": "The complete delivered UTF-8 byte sequence, including any final newline, is the artifact shared with both consumers and the input to the report byte digest." @trace(#AC-AST-PROVENANCE-015-04) AS AST_HANDOFF
-CONSTRAINT "Provenance destination parity": "Construct the complete artifact before routing its bytes. The AST carries the same provenance fields in stdout and file modes, including file export without a JSON report. With fixed run metadata the destinations deliver identical bytes." @trace(#AC-AST-PROVENANCE-015-05) AS AST_PROVENANCE_FORMAT_PARITY
-CONSTRAINT "Embedded digest verification": "Only the embedded byte digest value is zeroed when hashing the AST for its own marker. The report hashes the delivered bytes including the final embedded digest. Both markers carry the same content digest and rules version." @trace(#AC-AST-PROVENANCE-015-06) AS AST_EMBEDDED_DIGEST
-CONSTRAINT "Unordered collections": "Sort root globalConstraints, contracts, models and assumptions, metadata target and trace, SemanticFlowStep dependsOn, resolved expression dependencies, ResolvedComponent dependencies, resources, provides and requires, ResolvedDecision affectedComponents, ResolvedAssumption affected, and ResolvedResource permissions. Preserve multiplicity and all other array order." @trace(#AC-AST-PROVENANCE-017-02, #AC-AST-PROVENANCE-017-04) AS AST_CONTENT_ORDER
+CONSTRAINT "Fingerprint formats": "Source, embedded, and report digests match ^[0-9a-f]{128}$. The semantic_ast_content_version string equals 1." @trace("AC-AST-PROVENANCE-014-02", "AC-AST-PROVENANCE-015-02", "AC-AST-PROVENANCE-017-01") AS AST_PROVENANCE_FORMAT
+CONSTRAINT "Delivery gate": "Publish fingerprints after successful validated delivery. The JSON report includes semantic_ast_sha512 and both fingerprints under semantic_validate. The human-readable report includes semantic_ast_sha512. Reports use stderr. Failed exports omit the digests." @trace("AC-AST-PROVENANCE-015-01", "AC-AST-PROVENANCE-015-03") AS AST_REPORT_DELIVERY
+CONSTRAINT "Handoff bytes": "The complete delivered UTF-8 byte sequence, including any final newline, is the artifact shared with both consumers and the input to the report byte digest." @trace("AC-AST-PROVENANCE-015-04") AS AST_HANDOFF
+CONSTRAINT "Provenance destination parity": "Construct the complete artifact before routing its bytes. The AST carries the same provenance fields in stdout and file modes, including file export without a JSON report. With fixed run metadata the destinations deliver identical bytes." @trace("AC-AST-PROVENANCE-015-05") AS AST_PROVENANCE_FORMAT_PARITY
+CONSTRAINT "Embedded digest verification": "Only the embedded byte digest value is zeroed when hashing the AST for its own marker. The report hashes the delivered bytes including the final embedded digest. Both markers carry the same content digest and rules version." @trace("AC-AST-PROVENANCE-015-06") AS AST_EMBEDDED_DIGEST
+CONSTRAINT "Unordered collections": "Sort root globalConstraints, contracts, models and assumptions, metadata target and trace, SemanticFlowStep dependsOn, resolved expression dependencies, ResolvedComponent dependencies, resources, provides and requires, ResolvedDecision affectedComponents, ResolvedAssumption affected, and ResolvedResource permissions. Preserve multiplicity and all other array order." @trace("AC-AST-PROVENANCE-017-02", "AC-AST-PROVENANCE-017-04") AS AST_CONTENT_ORDER

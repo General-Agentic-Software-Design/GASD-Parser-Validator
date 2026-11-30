@@ -1,0 +1,13 @@
+VERSION 1.2
+CONTEXT: "Verify step-result type inference and semantic AST export"
+TARGET: "Python3"
+NAMESPACE: "validation.step_result_return_type.design"
+TRACE: "BUG-10", "DT-BUG10-01", "BUG-12", "DT-BUG12-01", "AC-SEMAST-001-12", "AST-AC-003-01"
+
+FLOW verify_step_result_type_design():
+    1. ACHIEVE "Return a grouped, nested field projection from a step whose postcondition asserts a qualified record type through an import alias. Give a field of that record a type defined in the imported namespace."
+        POSTCONDITION: "The reference retains its step number, symbol identity, and ordered member path. The operand type is the projected field's type."
+    2. ACHIEVE "Export a typed step result to stdout and a file using the same input."
+        POSTCONDITION: "Both exports contain the same operand type, producer link semantics, and canonical content fingerprint. The file export reports the digest of the delivered bytes."
+    3. ACHIEVE "Project a member from a numbered ENSURE inside a flow branch. Give the guard a whole-result type assertion that would make the projection valid on a value-producing step."
+        POSTCONDITION: "Semantic validation reports StepHasNoResult at the consuming RETURN before trying to resolve the member path."

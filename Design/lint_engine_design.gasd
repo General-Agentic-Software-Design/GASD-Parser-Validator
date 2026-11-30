@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Design: GASD 1.2 Linting Engine
    =================================
@@ -43,7 +43,7 @@ TYPE LintResult:
     message: String
     line: Integer
     column: Integer
-    context: String @optional
+    context: String @optional AS OPTIONAL_LINT_CONTEXT
 
 // ===================================================================
 // Lint Rule Registry — All 12 Rules from GEP-6 §9.1
@@ -64,7 +64,7 @@ TYPE LintResult:
 /// LINT-013: VERSION Mismatch between CLI and file — v1.2 ERROR, v1.1 Error
 TYPE LintRuleRegistry:
     rules: List<LintRule>
-    count: Integer @default("13")
+    count: Integer @default("13") AS DEFAULT_LINT_RULE_COUNT
 
 // ===================================================================
 // Lint Engine Component
@@ -80,25 +80,39 @@ COMPONENT LintEngine:
 
 /// Master lint orchestration flow.
 FLOW run_lint_engine(ast: GASDFile, version: String) -> List<LintResult>:
-    1. ACHIEVE "Run LINT-001: Check all ACHIEVE for POSTCONDITION"
-    2. ACHIEVE "Run LINT-002: Check all IMPORT for CONTRACT"
-    3. ACHIEVE "Run LINT-003: Check all INVARIANT for scope qualifier"
-    4. ACHIEVE "Run LINT-004: Check all @retry for @idempotent"
-    5. ACHIEVE "Run LINT-005: Check all @transaction_type for ASSUMPTION"
-    6. ACHIEVE "Run LINT-006: Check all GLOBAL INVARIANT for enforcement"
-    7. ACHIEVE "Run LINT-007: Check all CONTRACT CASE for THROWS or POSTCONDITION"
-    8. ACHIEVE "Run LINT-008: Check all DEPENDS_ON for valid step references"
-    9. ACHIEVE "Run LINT-009: Check all DEPENDS_ON for circular dependencies"
-    10. ACHIEVE "Run LINT-010: Check all AS identifiers for collisions"
-    11. ACHIEVE "Run LINT-011: Check all annotations for AS identifier presence"
-    12. ACHIEVE "Run LINT-012: Check all environmental annotations for ASSUMPTION"
-    13. ACHIEVE "Run LINT-013: Check for version mismatch between CLI and internal directive" @trace #AC-V2-009-02
+    1. ACHIEVE "Run LINT-001: Check all ACHIEVE for POSTCONDITION":
+        POSTCONDITION: "The results identify ACHIEVE steps without a postcondition and use the severity for the input version."
+    2. ACHIEVE "Run LINT-002: Check all IMPORT for CONTRACT":
+        POSTCONDITION: "The results identify imports without a corresponding contract."
+    3. ACHIEVE "Run LINT-003: Check all INVARIANT for scope qualifier":
+        POSTCONDITION: "The results identify invariants without an explicit scope qualifier."
+    4. ACHIEVE "Run LINT-004: Check all @retry for @idempotent":
+        POSTCONDITION: "The results identify retry annotations without idempotent on the same construct."
+    5. ACHIEVE "Run LINT-005: Check all @transaction_type for ASSUMPTION":
+        POSTCONDITION: "The results identify transaction annotations whose required assumptions are missing."
+    6. ACHIEVE "Run LINT-006: Check all GLOBAL INVARIANT for enforcement":
+        POSTCONDITION: "The results identify global invariants with enforcement only in the application."
+    7. ACHIEVE "Run LINT-007: Check all CONTRACT CASE for THROWS or POSTCONDITION":
+        POSTCONDITION: "The results identify cases with neither a THROWS clause nor a POSTCONDITION."
+    8. ACHIEVE "Run LINT-008: Check all DEPENDS_ON for valid step references":
+        POSTCONDITION: "The results identify every dependency whose referenced step is missing from its flow."
+    9. ACHIEVE "Run LINT-009: Check all DEPENDS_ON for circular dependencies":
+        POSTCONDITION: "The results identify flows whose step dependency graphs contain cycles."
+    10. ACHIEVE "Run LINT-010: Check all AS identifiers for collisions":
+        POSTCONDITION: "The results identify repeated obligation identifiers within the same file."
+    11. ACHIEVE "Run LINT-011: Check all annotations for AS identifier presence":
+        POSTCONDITION: "The results identify annotations missing an AS identifier at the severity for the input version."
+    12. ACHIEVE "Run LINT-012: Check all environmental annotations for ASSUMPTION":
+        POSTCONDITION: "The results identify annotations whose environmental dependencies have no matching assumption."
+    13. ACHIEVE "Run LINT-013: Check for version mismatch between CLI and internal directive":
+        POSTCONDITION: "A CLI version override that conflicts with the file directive produces an error."
+        @trace("AC-V2-009-02") AS TRACE_VERSION_MISMATCH_CHECK
     14. RETURN "Merged list of all LintResults"
 
 // ===================================================================
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "Lint engine MUST implement all 13 rules from GEP-6 §9.1 (Rules 1-12) and US-V2-009 (Rule 13)" @trace #AC-V2-009-10
+CONSTRAINT: "Lint engine MUST implement all 13 rules from GEP-6 §9.1 (Rules 1-12) and US-V2-009 (Rule 13)" @trace("AC-V2-009-10") AS TRACE_LINT_RULE_COVERAGE
 CONSTRAINT: "Each rule MUST apply version-sensitive severity (ERROR in 1.2, Warning/Info in 1.1)"
 CONSTRAINT: "Lint results MUST include rule ID, severity, message, and location metadata"
