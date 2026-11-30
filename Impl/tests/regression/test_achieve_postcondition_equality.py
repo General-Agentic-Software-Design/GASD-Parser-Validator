@@ -45,7 +45,7 @@ def mismatches(report):
 
 @pytest.mark.parametrize("coverage", [COVERAGE, COVERAGE_IMPLICIT], ids=["explicit", "implicit"])
 def test_matching_numeric_types_pass_validation_and_export(tmp_path, coverage):
-    """AT-BUG13-01."""
+    """AT-BUG13-01 and AT-BUG14-01."""
     source = coverage.replace(
         "coverage_percentage: Float", "coverage_percentage: Float\n    count: Integer"
     )
@@ -70,7 +70,7 @@ def test_matching_numeric_types_pass_validation_and_export(tmp_path, coverage):
 
 @pytest.mark.parametrize(("coverage", "line"), [(COVERAGE, 13), (COVERAGE_IMPLICIT, 12)], ids=["explicit", "implicit"])
 def test_default_validation_rejects_mixed_numeric_equality(tmp_path, coverage, line):
-    """NT-BUG13-01."""
+    """NT-BUG13-01 and NT-BUG14-01."""
     validation = run_cli(tmp_path, coverage)
     assert validation.returncode == 1
     output = validation.stdout + validation.stderr
@@ -84,7 +84,7 @@ def test_default_validation_rejects_mixed_numeric_equality(tmp_path, coverage, l
 @pytest.mark.parametrize("destination_state", ["stdout", "fresh file", "existing file"])
 @pytest.mark.parametrize(("coverage", "line"), [(COVERAGE, 13), (COVERAGE_IMPLICIT, 12)], ids=["explicit", "implicit"])
 def test_invalid_equality_blocks_validated_ast_publication(tmp_path, destination_state, coverage, line):
-    """NT-BUG13-01."""
+    """NT-BUG13-01 and NT-BUG14-01."""
     destination = tmp_path / "ast.json"
     if destination_state == "existing file":
         destination.write_bytes(b"previous AST\n")
@@ -161,7 +161,7 @@ def test_inline_whole_result_equality_uses_declared_type(tmp_path):
 
 
 def test_implicit_result_uses_all_formal_member_paths(tmp_path):
-    """DT-BUG13-01."""
+    """DT-BUG13-01 and DT-BUG14-01."""
     source = """VERSION 1.2
 CONTEXT: "Disambiguate nested result fields"
 TARGET: "Python3"
@@ -200,7 +200,7 @@ def test_legacy_and_syntax_only_accept_mixed_numeric_equality(tmp_path):
 
 
 def test_check_is_limited_to_known_result_types_and_formal_equality(tmp_path):
-    """RT-BUG13-01."""
+    """RT-BUG13-01 and RT-BUG14-01."""
     source = COVERAGE.replace("FLOW check_coverage", """\
 TYPE OtherReport:
     coverage_percentage: Integer
@@ -218,6 +218,6 @@ FLOW check_coverage""")
 
 
 def test_explicit_any_keeps_dynamic_result_even_with_a_unique_record(tmp_path):
-    """RT-BUG13-01."""
+    """RT-BUG13-01 and RT-BUG14-01."""
     validation = run_cli(tmp_path, COVERAGE.replace("result IS CoverageReport", "result IS Any"))
     assert validation.returncode == 0, validation.stdout + validation.stderr
