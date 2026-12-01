@@ -1,0 +1,7 @@
+VERSION 1.2
+CONTEXT: "Design validation for BUG-15"
+TARGET: "Python3"
+NAMESPACE: "validation.design.bug15"
+TRACE: "BUG-15"
+
+CONSTRAINT: "Validate typed returns, execution-path result binding, header order, contract coverage per import, comments on GLOBAL invariants, MATCH coverage, and CREATE completeness from the normal semantic entry points. Preserve authored source locations and the existing result reference schema."

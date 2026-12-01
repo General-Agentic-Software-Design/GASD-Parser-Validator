@@ -1,0 +1,8 @@
+VERSION 1.2
+CONTEXT: "Regression scenarios for BUG-15"
+TARGET: "Python3"
+NAMESPACE: "validation.regression.bug15"
+TRACE: "BUG-15", "AST-AC-003-01"
+
+CONSTRAINT: "Keep the authored numbering and AST schema for explicit result_of. Keep syntax-only validation and legacy GASD 1.1 return behavior. A named parameter called result resolves to the parameter. A non-returning MATCH fallback keeps later actions reachable."
+CONSTRAINT: "When ordinary validation rejects a return and combined export targets an existing file, leave that file byte-for-byte intact and report the diagnostic on stderr. Run the corrected Design directory and bundled examples through the normal validator."

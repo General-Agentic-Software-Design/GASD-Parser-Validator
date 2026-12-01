@@ -107,7 +107,10 @@ FLOW run_lint_engine(ast: GASDFile, version: String) -> List<LintResult>:
     13. ACHIEVE "Run LINT-013: Check for version mismatch between CLI and internal directive":
         POSTCONDITION: "A CLI version override that conflicts with the file directive produces an error."
         @trace("AC-V2-009-02") AS TRACE_VERSION_MISMATCH_CHECK
-    14. RETURN "Merged list of all LintResults"
+    14. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<LintResult>
+        POSTCONDITION: "Merged list of all LintResults"
+    15. RETURN result_of(step 14)
 
 // ===================================================================
 // Constraints

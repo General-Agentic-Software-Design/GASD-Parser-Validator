@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Design: Human-in-the-Loop Resolvers
    ====================================
@@ -15,12 +15,12 @@ TRACE: "US-SEMAST-014"
 // Human-in-the-Loop Model
 // ===================================================================
 
-TYPE ResolvedQuestionNode @trace("AC-SEMAST-014-01"):
+TYPE ResolvedQuestionNode @trace("AC-SEMAST-014-01") AS TRACE_AC_SEMAST_014_01:
     text: String
     isBlocking: Boolean
-    context: String @optional
+    context: String @optional AS OPTIONAL_CONTEXT
 
-TYPE ResolvedApprovalNode @trace("AC-SEMAST-014-02"):
+TYPE ResolvedApprovalNode @trace("AC-SEMAST-014-02") AS TRACE_AC_SEMAST_014_02:
     target: SymbolLink
     status: Enum(APPROVED, REJECTED)
     approver: String
@@ -30,10 +30,10 @@ TYPE ResolvedApprovalNode @trace("AC-SEMAST-014-02"):
 // Components
 // ===================================================================
 
-COMPONENT HumanInLoopResolver @trace("AC-SEMAST-014-04"):
+COMPONENT HumanInLoopResolver @trace("AC-SEMAST-014-04") AS TRACE_AC_SEMAST_014_04:
     INTERFACE:
         /// Resolve human interaction points.
-        resolve(node: SemanticNodeBase) -> SemanticNodeBase @trace("AC-SEMAST-014-03")
+        resolve(node: SemanticNodeBase) -> SemanticNodeBase @trace("AC-SEMAST-014-03") AS TRACE_AC_SEMAST_014_03
         /// Track approval status across system lifecycle.
         trackApproval(target: SymbolLink) -> ResolvedApprovalNode
 
@@ -41,5 +41,5 @@ COMPONENT HumanInLoopResolver @trace("AC-SEMAST-014-04"):
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "Blocking QUESTIONS MUST prevent system deployment if unresolved." @trace("AC-SEMAST-014-05")
-CONSTRAINT: "APPROVALS MUST be linked to a valid COMPONENT or FLOW." @trace("AC-SEMAST-014-06")
+CONSTRAINT: "Blocking QUESTIONS MUST prevent system deployment if unresolved." @trace("AC-SEMAST-014-05") AS TRACE_AC_SEMAST_014_05
+CONSTRAINT: "APPROVALS MUST be linked to a valid COMPONENT or FLOW." @trace("AC-SEMAST-014-06") AS TRACE_AC_SEMAST_014_06

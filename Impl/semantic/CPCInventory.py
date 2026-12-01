@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from ..ast.ASTNodes import MatchNode
 from .AnnotationResolver import AnnotationResolver
 from .ASTProvenance import BYTE_HASH_KEY, content_fingerprints
+from .FlowAnalyzer import ungroup_return_operand
 from .SemanticNodes import ScopeEnum
 from .SymbolTable import BuiltinTypeRegistry
 
@@ -467,6 +468,8 @@ class CPCInventory:
             raise CPCReconciliationError(self.first, "unexpected executable ENTRYPOINT")
         step_ids = defaultdict(list)
         step_references = []
+        inferred_steps = {}
+        linked_inferred_steps = set()
         for occurrence in self.occurrences:
             value = artifact
             try:
@@ -474,21 +477,44 @@ class CPCInventory:
                     value = value[part]
             except (KeyError, IndexError, TypeError):
                 raise CPCReconciliationError(occurrence, "semantic construct is missing or moved") from None
-            field = _difference(occurrence.fields, value)
+            fields = occurrence.fields
+            if (fields.get("stepNumber", _MISSING) is None and isinstance(value, dict)
+                    and value.get("inferredStepNumber") is True):
+                number = value.get("stepNumber")
+                if type(number) is not int or number < 1:
+                    raise CPCReconciliationError(occurrence, "inferred step number is invalid")
+                fields = {**fields, "stepNumber": number}
+                if fields.get("stepId") is None:
+                    index = occurrence.address[-1]
+                    fields["stepId"] = str(index + 1 if isinstance(index, int) else 1)
+                inferred_steps[value.get("id")] = occurrence
+            field = _difference(fields, value)
             if field:
                 raise CPCReconciliationError(occurrence, f"semantic {field} differs from the source")
             if occurrence.address[2:3] == ("flows",):
                 flow = occurrence.address[:4]
-                number = occurrence.fields.get("stepNumber")
+                number = fields.get("stepNumber")
                 if number is not None:
                     step_ids[flow, number].append(value.get("id"))
-                operand = occurrence.fields.get("targetExpression", {})
+                operand = fields.get("targetExpression", {})
+                actual_operand = value.get("targetExpression", {})
                 if operand.get("kind") == "StepReference":
-                    step_references.append((occurrence, (flow, operand["stepNumber"]), value["targetExpression"]))
-        for occurrence, target, operand in step_references:
+                    step_references.append((occurrence, (flow, operand["stepNumber"]), actual_operand, False))
+                elif fields.get("operation") == "RETURN" and actual_operand.get("kind") == "StepReference":
+                    name, *members = ungroup_return_operand(operand.get("value", "")).split(".")
+                    if name != "result" or actual_operand.get("memberPath") != members:
+                        raise CPCReconciliationError(occurrence, "implicit step result differs from the source")
+                    step_references.append((occurrence, (flow, actual_operand.get("stepNumber")), actual_operand, True))
+        for occurrence, target, operand, implicit in step_references:
             symbol_id = operand.get("symbolId")
-            if not symbol_id or step_ids[target] != [symbol_id]:
+            matches = step_ids[target]
+            if not symbol_id or (symbol_id not in matches if implicit else matches != [symbol_id]):
                 raise CPCReconciliationError(occurrence, "semantic step result points to the wrong step")
+            if implicit:
+                linked_inferred_steps.add(symbol_id)
+        for symbol_id, occurrence in inferred_steps.items():
+            if symbol_id not in linked_inferred_steps:
+                raise CPCReconciliationError(occurrence, "inferred step number has no implicit return")
         for name, count in self.root_counts.items():
             if len(artifact.get(name, ())) != count:
                 raise CPCReconciliationError(self.first, f"unexpected occurrence count in {name}")

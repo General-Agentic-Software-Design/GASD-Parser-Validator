@@ -1,4 +1,6 @@
 VERSION 1.2
+CONTEXT: "Inventory reservation service"
+TARGET: "Python3"
 NAMESPACE: "org.gasd.examples.multifile.inventory"
 
 IMPORT "common_types.gasd" AS Common

@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Design: Context & Directive Resolution
    ======================================
@@ -16,7 +16,7 @@ TRACE: "US-SEMAST-013"
 // Directive Model
 // ===================================================================
 
-TYPE ResolvedDirective @trace("AC-SEMAST-013-01"):
+TYPE ResolvedDirective @trace("AC-SEMAST-013-01") AS TRACE_AC_SEMAST_013_01:
     kind: Enum(CONTEXT, TARGET, TRACE)
     values: List<String>
     scope: Enum(Global, Local)
@@ -25,16 +25,16 @@ TYPE ResolvedDirective @trace("AC-SEMAST-013-01"):
 // Components
 // ===================================================================
 
-COMPONENT DirectiveResolver @trace("AC-SEMAST-013-04"):
+COMPONENT DirectiveResolver @trace("AC-SEMAST-013-04") AS TRACE_AC_SEMAST_013_04:
     INTERFACE:
         /// Resolve syntactic directives into system metadata.
-        resolve(directives: List<Directive>) -> Map<String, List<String>> @trace("AC-SEMAST-013-02")
+        resolve(directives: List<Directive>) -> Map<String, List<String>> @trace("AC-SEMAST-013-02") AS TRACE_AC_SEMAST_013_02
         /// Verify trace IDs exist and are valid.
-        verifyTraceIds(ids: List<String>) -> Void @trace("AC-SEMAST-013-03")
+        verifyTraceIds(ids: List<String>) -> Void @trace("AC-SEMAST-013-03") AS TRACE_AC_SEMAST_013_03
 
 // ===================================================================
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "CONTEXT and TARGET MUST be defined at the global level (§1.1.0)." @trace("AC-SEMAST-013-05")
-CONSTRAINT: "TRACE values MUST be alphanumeric strings." @trace("AC-SEMAST-013-06")
+CONSTRAINT: "CONTEXT and TARGET MUST be defined at the global level (§1.1.0)." @trace("AC-SEMAST-013-05") AS TRACE_AC_SEMAST_013_05
+CONSTRAINT: "TRACE values MUST be alphanumeric strings." @trace("AC-SEMAST-013-06") AS TRACE_AC_SEMAST_013_06

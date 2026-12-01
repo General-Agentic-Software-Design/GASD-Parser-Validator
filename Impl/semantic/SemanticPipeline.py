@@ -1,4 +1,6 @@
 import os
+import re
+from ast import Call, parse
 from collections import defaultdict
 from typing import List, Dict, Any, Optional, Union, Set
 from ..ast.ASTNodes import (
@@ -17,7 +19,7 @@ from .SemanticNodes import (
 from .SymbolTable import SymbolTable, SymbolEntry, SymbolKind, SemanticError
 from .AnnotationResolver import AnnotationResolver
 from .TypeContractBinder import BinderEngine
-from .FlowAnalyzer import FlowAnalyzer, describe_step_result_type, step_result_types_match
+from .FlowAnalyzer import FlowAnalyzer, describe_step_result_type, step_result_types_match, ungroup_return_operand
 from .StrategyResolver import StrategyResolver
 from .DecisionResolver import DecisionResolver
 from .NamespaceResolver import NamespaceResolver
@@ -32,7 +34,11 @@ from .NamespaceResolver import DependencyError
 from .ConstraintValidator import ConstraintValidator
 from .LintEngine import LintEngine
 from .VersionResolver import VersionResolver
-from .ContractValidator import ContractValidator
+from .ContractValidator import ContractValidator, literal_type_value
+
+
+_VALUE_PRODUCERS = {"ACHIEVE", "APPLY", "CREATE", "EXECUTE", "TRANSFORM", "UPDATE", "PERSIST"}
+_MEMBER_NAME = re.compile(r"[A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)*")
 
 class SemanticPipeline:
     def __init__(self, validate_built_in_types: bool = True, *, cpc=False):
@@ -325,13 +331,18 @@ class SemanticPipeline:
             known_type = asserted_type
         return known_type
 
-    def _project_step_result_type(self, result_type: TypeContract, member_path) -> Optional[TypeContract]:
+    def _project_step_result_type(self, result_type: TypeContract, member_path, *, return_location=None) -> Optional[TypeContract]:
         for member in member_path:
             symbol = self.symbol_table.resolve(result_type.qualifiedName)
             if not symbol or symbol.kind != SymbolKind.Type:
                 return None
             field = symbol.nodeLink.fields.get(member)
             if field is None:
+                if return_location is not None and symbol.nodeLink.fields:
+                    raise SemanticError(
+                        f"RETURN member {member!r} is not declared on {result_type.qualifiedName}.",
+                        location=return_location, code="UnresolvedReturnOperand",
+                    )
                 return None
             result_type = field.typeRef
         return result_type
@@ -383,7 +394,7 @@ class SemanticPipeline:
                 ))
 
     def _res_flow_steps(self, flow: FlowDefinition, resolved: ResolvedFlowNode, file: str,
-                        declarations: List[ResolvedTypeNode]) -> List[SemanticFlowStep]:
+                        declarations: List[ResolvedTypeNode], strict=False) -> List[SemanticFlowStep]:
         step_sources = {}
         pipeline = [self._res_step(step, file, step_sources) for step in flow.steps]
         numbered_steps = defaultdict(list)
@@ -420,7 +431,204 @@ class SemanticPipeline:
             )
             self.flow_analyzer.validate_step_result_return(step, resolved, operand)
             step.targetExpression = operand
+        if strict:
+            self._validate_flow_values(resolved, pipeline, step_sources, max(0, max(numbered_steps, default=0)))
         return pipeline
+
+    def _validate_flow_values(self, flow, pipeline, sources, last_number):
+        scope = {parameter.name: parameter.typeRef for parameter in flow.inputs}
+        positions = {}
+
+        def record_positions(steps):
+            for index, step in enumerate(steps, 1):
+                positions[step] = index
+                record_positions(step.subSteps)
+                for failure in (step.errorPath, step.otherwisePath):
+                    if failure:
+                        record_positions([failure])
+
+        record_positions(pipeline)
+
+        def walk(steps, producer, bindings):
+            nonlocal last_number
+            bindings = bindings.copy()
+            for step in steps:
+                operation = step.operation
+                if operation == "RETURN":
+                    if not isinstance(step.targetExpression, StepReferenceNode):
+                        returned = self._resolve_return(step, flow, producer, bindings, sources)
+                        if returned is not None and returned.stepNumber is None:
+                            last_number += 1
+                            returned.stepNumber = last_number
+                            returned.cpc_fields["inferredStepNumber"] = True
+                            if returned.cpc_fields.get("stepId") is None:
+                                returned.cpc_fields["stepId"] = str(positions[returned])
+                            step.targetExpression.stepNumber = last_number
+                    return producer, bindings, False
+                if operation == "THROW":
+                    return producer, bindings, False
+                if operation in {"IF", "MATCH"}:
+                    if operation == "MATCH":
+                        self._validate_match_coverage(step, bindings)
+                        branches = [case.subSteps for case in step.subSteps]
+                    else:
+                        branches = [
+                            [child for child in step.subSteps
+                             if child.cpc_fields.get("branch") == arm]
+                            for arm in ("then", "else")
+                        ]
+                    continuing = [state for branch in branches
+                                  if (state := walk(branch, producer, bindings))[2]]
+                    if not continuing:
+                        return producer, bindings, False
+                    candidate, bound, _ = continuing[0]
+                    producer = candidate if all(item[0] is candidate for item in continuing) else None
+                    bindings = {name: kind for name, kind in bound.items()
+                                if all(item[1].get(name) is kind for item in continuing)}
+                    continue
+                for failure in (step.errorPath, step.otherwisePath):
+                    if failure:
+                        walk([failure], producer, bindings)
+                if operation == "CREATE":
+                    created = self._validate_create(step, sources[step])
+                    if created:
+                        bindings[created[0]] = created[1]
+                elif operation == "VALIDATE":
+                    for name, link in step.bindings.items():
+                        symbol = self.symbol_table.resolve(link.symbolId)
+                        if symbol is not None and symbol.kind == SymbolKind.Type:
+                            bindings[name] = TypeContract(symbol.name, qualified_name=symbol.name)
+                walk(step.subSteps, producer, bindings)
+                if operation in _VALUE_PRODUCERS:
+                    producer = step
+            return producer, bindings, True
+
+        walk(pipeline, None, scope)
+
+    def _resolve_return(self, step, flow, producer, bindings, sources):
+        text = ungroup_return_operand(step.targetExpression.value)
+        if not text:
+            raise SemanticError("RETURN requires an operand.", location=step.sourceMap, code="MissingReturnOperand")
+        # A declared name named result takes precedence over the implicit result.
+        if _MEMBER_NAME.fullmatch(text) and text.split(".", 1)[0] == "result" and "result" not in bindings:
+            if producer is None:
+                raise SemanticError(f"RETURN operand {text!r} has no available producer.",
+                                    location=step.sourceMap, code="UnresolvedReturnOperand")
+            syntax = sources[producer]
+            evidence = (self._asserted_step_result_type(syntax, step.sourceMap.file, step.sourceMap)
+                        or self._operation_result_type(producer, flow)
+                        or self._created_result_type(getattr(syntax, "createdType", None), step.sourceMap.file))
+            members = text.split(".")[1:]
+            operand_type = self._project_step_result_type(
+                evidence, members, return_location=step.sourceMap,
+            ) or TypeContract("Any")
+            self.flow_analyzer.validate_return_type(step, flow, operand_type, text, require_evidence=True)
+            operand = StepReferenceNode(operand_type, producer.stepNumber, producer.id, members)
+            operand.value = step.targetExpression.value
+            step.targetExpression = operand
+            return producer
+
+        actual = self._return_operand_type(text, step, flow, bindings)
+        if actual is not None:
+            self.flow_analyzer.validate_return_type(step, flow, actual, text)
+        return None
+
+    def _return_operand_type(self, text, step, flow, bindings):
+        if text.lower() == "null":
+            return TypeContract("Null")
+        if text.lower() == "void":
+            return TypeContract("Void")
+        if text.lower() in {"true", "false"}:
+            return TypeContract("Boolean")
+        value = literal_type_value(text)
+        kind = {int: "Integer", float: "Float"}.get(type(value))
+        if len(text) >= 2 and text[0] in "\"'" and text[-1] == text[0]:
+            kind = "String"
+        if kind:
+            if flow.output and flow.output.literalValue is not None:
+                return TypeContract("literal", literal_value=text)
+            return TypeContract(kind)
+        if _MEMBER_NAME.fullmatch(text):
+            name, *members = text.split(".")
+            if name not in bindings:
+                raise SemanticError(f"RETURN operand {text!r} has no declared binding.",
+                                    location=step.sourceMap, code="UnresolvedReturnOperand")
+            bound = bindings[name]
+            return self._project_step_result_type(bound, members, return_location=step.sourceMap) if bound else None
+        return self._operation_result_type(step, flow)
+
+    def _operation_result_type(self, step, flow):
+        target = ungroup_return_operand(step.targetExpression.value)
+        if step.operation == "APPLY":
+            match = re.match(r"STRATEGY\s+([\w.-]+)", target)
+        else:
+            match = re.match(r"([\w.-]+)\s*\(", target)
+            if match:
+                try:
+                    expression = parse(target, mode="eval").body
+                except (SyntaxError, ValueError):
+                    return None
+                if not isinstance(expression, Call):
+                    return None
+        if not match:
+            return None
+        name = match[1]
+        namespace, _, _ = flow.fqn.rpartition(".")
+        symbol = self.symbol_table.resolve(f"{namespace}.{name}" if namespace else name) or self.symbol_table.resolve(name)
+        if symbol and symbol.kind in {SymbolKind.Flow, SymbolKind.Strategy}:
+            return symbol.nodeLink.output
+        component, _, method = name.rpartition(".")
+        if component:
+            symbol = self.symbol_table.resolve(component)
+            if symbol and symbol.kind == SymbolKind.Component and method in symbol.nodeLink.methods:
+                return symbol.nodeLink.methods[method].output
+        return None
+
+    def _validate_create(self, step, source):
+        name = re.match(r"([\w.-]+)", source.target)
+        if name is None:
+            return None
+        created = self._created_result_type(getattr(source, "createdType", None), step.sourceMap.file)
+        symbol = self.symbol_table.resolve(created.qualifiedName)
+        if symbol and source.target.rstrip().endswith(":"):
+            initialized = {re.split(r"\s*[:=]\s*", child.target, maxsplit=1)[0]
+                           for child in source.subSteps or () if getattr(child, "action", None) == "PROPERTY"}
+            missing = []
+            for field in symbol.nodeLink.fields.values():
+                annotations = {a["name"] for a in getattr(field, "cpc_fields", {}).get("annotations", ())}
+                if (field.name not in initialized and not field.isOptional
+                        and field.typeRef.qualifiedName != "Optional"
+                        and not annotations.intersection({"default", "optional", "auto_generate"})):
+                    missing.append(field.name)
+            if missing:
+                raise SemanticError(f"CREATE {name[1]} is missing required fields {', '.join(missing)}.",
+                                    location=step.sourceMap, code="MissingCreateField")
+        return name[1], created
+
+    def _validate_match_coverage(self, step, bindings):
+        patterns = [pattern for case in step.subSteps
+                    for pattern in case.cpc_fields.get("patterns", [case.targetExpression.value.rstrip(": ")])]
+        if (any(case.operation == "DEFAULT" for case in step.subSteps)
+                or any(re.fullmatch(r"DEFAULT(?:\s*[:>-]\s*)?", pattern) for pattern in patterns)):
+            return
+        name, *members = step.targetExpression.value.split(".")
+        subject = bindings.get(name)
+        if subject and members:
+            subject = self._project_step_result_type(subject, members)
+        expected = []
+        if subject and subject.qualifiedName == "Boolean":
+            expected = ["true", "false"]
+        elif subject and subject.literalValue is not None:
+            expected = [subject.literalValue]
+        elif subject:
+            symbol = self.symbol_table.resolve(subject.qualifiedName)
+            expected = subject.enumValues or (getattr(symbol.nodeLink, "enumValues", []) if symbol else [])
+        covered = [literal_type_value(pattern) for pattern in patterns]
+        literals = [literal_type_value(value) for value in expected]
+        if not literals or not all(any(type(value) is type(case) and value == case for case in covered)
+                                   for value in literals):
+            raise SemanticError("MATCH must be exhaustive or declare a DEFAULT case.",
+                                location=step.sourceMap, code="NonExhaustiveMatch")
 
     def _signatures_match(self, flow: ResolvedFlowNode, method: ResolvedMethodNode) -> bool:
         if len(flow.inputs) != len(method.inputs):
@@ -730,7 +938,9 @@ class SemanticPipeline:
             self.symbol_table.enter_scope(namespace)
             try:
                 self.flow_analyzer.set_version(VersionResolver.resolve_version(file_nodes[fpath].syntacticRoot, global_version))
-                resolved.pipeline = self._res_flow_steps(flow, resolved, fpath, types_by_namespace[namespace])
+                declared = VersionResolver.resolve_declared_version(file_nodes[fpath].syntacticRoot)
+                strict = self.cpc and VersionResolver.validation_version(global_version or declared or "1.1") == "1.2"
+                resolved.pipeline = self._res_flow_steps(flow, resolved, fpath, types_by_namespace[namespace], strict=strict)
             finally:
                 self.symbol_table.exit_scope()
 
@@ -771,6 +981,8 @@ class SemanticPipeline:
                 res_a = ResolvedAssumptionNode(self._get_range(a, fpath), a.name, a.consequence, affected=getattr(a, 'affects', []))
                 res_a.annotations = self.annotation_resolver.resolve(getattr(a, "annotations", []), ScopeEnum.COMPONENT)
                 all_assumptions.append(res_a)
+
+        contract_validator.validate_imports(global_version)
 
         all_flows = [s.nodeLink for s in self.symbol_table.global_scope.symbols.values() if s and s.kind == SymbolKind.Flow and s.nodeLink]
         all_decs = [s.nodeLink for s in self.symbol_table.global_scope.symbols.values() if s and s.kind == SymbolKind.Decision and s.nodeLink]

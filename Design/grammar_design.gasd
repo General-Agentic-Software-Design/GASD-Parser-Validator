@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Design: GASD Grammar — ANTLR4 Grammar Specification
    ====================================================
@@ -169,10 +169,10 @@ TYPE IndentationTokens:
 
 /// Top-level file structure: a GASD file is a sequence of sections.
 /// This rule proves a complete ANTLR grammar file exists for GASD.
-TYPE GasdFileRule @trace("AC-PARSER-001-01"):
+TYPE GasdFileRule @trace("AC-PARSER-001-01") AS TRACE_AC_PARSER_001_01:
     description: "gasd_file ::= { section } EOF"
     name: String
-    arguments: List<GrammarAnnotationArg> @optional
+    arguments: List<GrammarAnnotationArg> @optional AS OPTIONAL_ARGUMENTS
     sections: List<SectionRule>
 
 /// Each section maps to a top-level construct.
@@ -207,7 +207,7 @@ TYPE ComponentRule:
 TYPE FlowRule:
     syntax: "FLOW IDENTIFIER '(' param_list? ')' ('->' type_expr)? ':' INDENT (flow_step)+ DEDENT"
     flow_step: "INTEGER '.' (action | control_flow) annotations? | annotations"
-    actions: "Permissive sequences of tokens supporting natural language descriptions in ACHIEVE, CREATE, RETURN, LOG, etc. VALIDATE MUST use explicit binding: VALIDATE expr AS TYPE.typePath." @trace #AC-PARSER-008-01, #AC-PARSER-008-03
+    actions: "Permissive sequences of tokens supporting natural language descriptions in ACHIEVE, CREATE, RETURN, LOG, etc. VALIDATE MUST use explicit binding: VALIDATE expr AS TYPE.typePath." @trace("AC-PARSER-008-01", "AC-PARSER-008-03") AS TRACE_AC_PARSER_008_01
     control_flow: "ENSURE expr [OTHERWISE action] | MATCH expr | IF expr ... ELSE"
 
 /// STRATEGY definition rule.
@@ -238,10 +238,10 @@ TYPE AnnotationRule:
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "Grammar MUST compile successfully using ANTLR4 tooling without errors" @trace("AC-PARSER-001-02")
-CONSTRAINT: "Grammar MUST be unambiguous — zero ANTLR warnings in production" @trace("AC-PARSER-001-05")
-CONSTRAINT: "All GASD keywords are case-sensitive and MUST be UPPERCASE" @trace("AC-PARSER-001-03")
-CONSTRAINT: "Grammar MUST reject syntactically invalid files with clear error tokens" @trace("AC-PARSER-001-04")
-CONSTRAINT: "Grammar MUST support all GASD 1.1.0 constructs including Literal Types and expert natural language patterns" @trace("AC-PARSER-001-03")
-CONSTRAINT: "Grammar MUST reject VALIDATE statements without explicit AS TYPE binding" @trace("AC-PARSER-008-02")
+CONSTRAINT: "Grammar MUST compile successfully using ANTLR4 tooling without errors" @trace("AC-PARSER-001-02") AS TRACE_AC_PARSER_001_02
+CONSTRAINT: "Grammar MUST be unambiguous — zero ANTLR warnings in production" @trace("AC-PARSER-001-05") AS TRACE_AC_PARSER_001_05
+CONSTRAINT: "All GASD keywords are case-sensitive and MUST be UPPERCASE" @trace("AC-PARSER-001-03") AS TRACE_AC_PARSER_001_03
+CONSTRAINT: "Grammar MUST reject syntactically invalid files with clear error tokens" @trace("AC-PARSER-001-04") AS TRACE_AC_PARSER_001_04
+CONSTRAINT: "Grammar MUST support all GASD 1.1.0 constructs including Literal Types and expert natural language patterns" @trace("AC-PARSER-001-03") AS TRACE_AC_PARSER_001_03_2
+CONSTRAINT: "Grammar MUST reject VALIDATE statements without explicit AS TYPE binding" @trace("AC-PARSER-008-02") AS TRACE_AC_PARSER_008_02
 CONSTRAINT: "INLINE_TRACE (@trace) MUST NOT consume colons ':' to prevent swallowing structural delimiters"

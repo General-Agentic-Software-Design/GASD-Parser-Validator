@@ -47,6 +47,15 @@ def test_typed_contract_signatures(tmp_path):
         NAMESPACE: "test.common"
         TYPE OrderItem:
             sku: String
+        COMPONENT OrderData:
+            INTERFACE:
+                has_sku(item: OrderItem) -> Boolean
+        CONTRACT OrderData.has_sku:
+            INPUT: item: OrderItem
+            OUTPUT: Boolean
+            BEHAVIORS:
+                CASE checked:
+                    POSTCONDITION: "The result records whether the item has an SKU"
     """)
     source = write_spec(tmp_path, "orders.gasd", """
         IMPORT "common.gasd" AS Common

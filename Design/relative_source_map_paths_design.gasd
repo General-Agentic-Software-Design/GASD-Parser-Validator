@@ -8,9 +8,9 @@ VERSION 1.2
    Output: Impl/semantic/PathRelativizer.py
 */
 
-NAMESPACE: "GASD-Parser-Validator.Design"
 CONTEXT: "Semantic AST Exporter — Path Relativization"
 TARGET: "Python3"
+NAMESPACE: "GASD-Parser-Validator.Design"
 TRACE: "US-PARSER-010"
 
 // ===================================================================
@@ -67,6 +67,7 @@ FLOW structural_relativization(obj: Any, cwd: String) -> Any @id("FLOW_STRUCT_RE
                 relativize(item, cwd)
         IS String AND IS AbsolutePath ->
             relativize_path(obj, cwd)
+        DEFAULT -> RETURN obj
     2. RETURN obj
 
 // ===================================================================

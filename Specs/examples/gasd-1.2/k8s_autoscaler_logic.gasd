@@ -53,7 +53,7 @@ FLOW eval_scaling_logic(deployment: String) -> Result<Void>:
             ACHIEVE "Calculate Scale Down"
                 POSTCONDITION: result < current_replicas
             REACH step 3
-        OTHERWISE:
+        DEFAULT:
             RETURN Void
     3. ACHIEVE "K8sClient.update_replicas"
         POSTCONDITION: "K8s API acknowledged mutation"

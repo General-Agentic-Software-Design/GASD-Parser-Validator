@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Design: Decision Resolution
    ===========================
@@ -14,39 +14,46 @@ TRACE: "US-SEMAST-008", "US-X-SEMAST-008"
 
 IMPORT "ast_design.gasd"
 
+CONTRACT ASTGenerator.visitDecision:
+    INPUT: ctx: DecisionContext
+    OUTPUT: Decision
+    BEHAVIORS:
+        CASE parsed:
+            POSTCONDITION: "The decision preserves the chosen alternative, rationale, and affected nodes from the parse tree"
+
 // ===================================================================
 // Decision Model
 // ===================================================================
 
-TYPE ResolvedDecisionNode @trace("AC-SEMAST-008-01", "AC-X-SEMAST-008-01"):
+TYPE ResolvedDecisionNode @trace("AC-SEMAST-008-01", "AC-X-SEMAST-008-01") AS TRACE_AC_SEMAST_008_01:
     kind: "ResolvedDecision"
     name: String
     chosen: String
     rationale: String
     alternatives: List<String>
-    affectedNodes: List<SymbolLink> @trace #AC-X-SEMAST-008-01, #AC-X-SEMAST-008-02
-    isGlobal: Boolean @trace #AC-X-SEMAST-008-03
+    affectedNodes: List<SymbolLink> @trace("AC-X-SEMAST-008-01", "AC-X-SEMAST-008-02") AS TRACE_AC_X_SEMAST_008_01
+    isGlobal: Boolean @trace("AC-X-SEMAST-008-03") AS TRACE_AC_X_SEMAST_008_03
 
 // ===================================================================
 // Components
 // ===================================================================
 
-COMPONENT DecisionResolver @trace("AC-SEMAST-008-05"):
+COMPONENT DecisionResolver @trace("AC-SEMAST-008-05") AS TRACE_AC_SEMAST_008_05:
     INTERFACE:
         /// Resolve decision path and trace effects.
-        resolve(decision: Decision) -> ResolvedDecisionNode @trace("AC-SEMAST-008-02", "AC-X-SEMAST-008-05")
+        resolve(decision: Decision) -> ResolvedDecisionNode @trace("AC-SEMAST-008-02", "AC-X-SEMAST-008-05") AS TRACE_AC_SEMAST_008_02
         /// Verify the chosen alternative exists.
-        verifyChoice(decision: ResolvedDecisionNode) -> Void @trace("AC-SEMAST-008-03")
+        verifyChoice(decision: ResolvedDecisionNode) -> Void @trace("AC-SEMAST-008-03") AS TRACE_AC_SEMAST_008_03
         /// Generate impact matrix for all decisions across the unit.
-        generateImpactMatrix(unit: CompilationUnit) -> Map<String, List<SymbolLink>> @trace("AC-X-SEMAST-008-01")
+        generateImpactMatrix(unit: CompilationUnit) -> Map<String, List<SymbolLink>> @trace("AC-X-SEMAST-008-01") AS TRACE_AC_X_SEMAST_008_01_2
         /// Detect conflicting decisions affecting the same symbol.
-        detectConflicts(unit: CompilationUnit) -> Void @trace("AC-X-SEMAST-008-04")
+        detectConflicts(unit: CompilationUnit) -> Void @trace("AC-X-SEMAST-008-04") AS TRACE_AC_X_SEMAST_008_04
 
 // ===================================================================
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "Decisions MUST cite at least one affected component or node." @trace("AC-SEMAST-008-07")
-CONSTRAINT: "Rationale MUST be provided for non-trivial decisions (>= 3 alternatives)." @trace("AC-SEMAST-008-08")
-CONSTRAINT: "Conflicting decisions affecting the same symbol MUST be detected and reported." @trace("AC-X-SEMAST-008-04")
-CONSTRAINT: "Wildcard impacts (AFFECTS: [*]) MUST be applied to all relevant symbols globally." @trace("AC-X-SEMAST-008-03")
+CONSTRAINT: "Decisions MUST cite at least one affected component or node." @trace("AC-SEMAST-008-07") AS TRACE_AC_SEMAST_008_07
+CONSTRAINT: "Rationale MUST be provided for non-trivial decisions (>= 3 alternatives)." @trace("AC-SEMAST-008-08") AS TRACE_AC_SEMAST_008_08
+CONSTRAINT: "Conflicting decisions affecting the same symbol MUST be detected and reported." @trace("AC-X-SEMAST-008-04") AS TRACE_AC_X_SEMAST_008_04_2
+CONSTRAINT: "Wildcard impacts (AFFECTS: [*]) MUST be applied to all relevant symbols globally." @trace("AC-X-SEMAST-008-03") AS TRACE_AC_X_SEMAST_008_03_2

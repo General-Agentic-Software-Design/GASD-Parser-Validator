@@ -1,3 +1,4 @@
+VERSION 1.2
 /*
    Design: Obligation Identification (AS Identifiers)
    ====================================================
@@ -59,7 +60,10 @@ FLOW validate_obligation_identifiers(ast: GASDFile, version: String) -> List<Sem
         POSTCONDITION: "In GASD 1.2, each annotation without an AS identifier produces a LINT-011 error."
     4. ACHIEVE "For VERSION 1.1: auto-generate deterministic identifier PO-TYPE-FIELD-ANNOTATION":
         POSTCONDITION: "In GASD 1.1, each annotation without an authored identifier receives a deterministic identifier derived from its location in the design."
-    5. RETURN "List of errors or auto-generated IDs"
+    5. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<SemanticError>
+        POSTCONDITION: "List of errors or auto-generated IDs"
+    6. RETURN result_of(step 5)
 
 /// Validates AS identifier format and uniqueness.
 FLOW validate_identifier_format_and_uniqueness(ast: GASDFile) -> List<SemanticError>:
@@ -74,7 +78,10 @@ FLOW validate_identifier_format_and_uniqueness(ast: GASDFile) -> List<SemanticEr
         POSTCONDITION: "Every repeated obligation identifier is detected within its file scope."
     5. ENSURE "All identifiers are unique within file scope"
         OTHERWISE THROW "LINT-010: Identifier collision detected"
-    6. RETURN "List of errors"
+    6. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<SemanticError>
+        POSTCONDITION: "List of errors"
+    7. RETURN result_of(step 6)
 
 // ===================================================================
 // Constraints

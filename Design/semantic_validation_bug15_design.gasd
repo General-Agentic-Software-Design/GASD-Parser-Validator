@@ -1,0 +1,23 @@
+VERSION 1.2
+CONTEXT: "Validate GASD 1.2 return operands and design structure"
+TARGET: "Python3"
+NAMESPACE: "design.semantic_validation_bug15"
+TRACE: "BUG-15", "AC-V2-001-01", "AC-V2-004-03", "AC-V2-006-05", "AC-SEMAST-006-08", "AC-SEMAST-003-06", "AST-AC-003-01"
+
+CONSTRAINT: "Resolve a whole RETURN operand in GASD 1.2 before publishing validated output. Check concrete literals, parameters, typed local bindings and members, and the result of a declared operation when the type is known. Use the same compatibility rules as numbered results, including Result success values and Optional payloads or null. Reject incompatible types, unbound simple names, and missing operands. Accept Void as the unit value. Preserve dynamic expressions whose type cannot be decided and the existing syntax-only and GASD 1.1 behavior."
+
+CONSTRAINT: "A parameter or explicitly bound name named result resolves normally. Otherwise bare result identifies the available value producer on its execution path. A guard, transfer of control, or failed operation supplies no result. Branch-only results do not escape their branch unless every continuing path supplies the same producer. Derive type evidence from a declared operation result, CREATE type, or whole-result type postcondition. A concrete FLOW output does not supply evidence for its producer."
+
+CONSTRAINT: "Export a resolved implicit result using the existing StepReference representation with the producer ID and type. Reuse its authored step number or allocate a deterministic unused positive number in the semantic pipeline when the producer is unnumbered. Keep authored numbering intact in the source inventory and exclude generated identities from the canonical fingerprint."
+
+CONSTRAINT: "After VERSION, require CONTEXT then TARGET before other sections in a GASD 1.2 document with a document header. Check the first misplaced occurrence at its source. Retain compatibility with headerless fragments when neither header directive is supplied. Ignore comments and blank lines for directive order."
+
+CONSTRAINT: "In GASD 1.2, resolve each IMPORT to its actual provider and require a valid CONTRACT bound to an interface in that provider. The contract may be declared in the importer or by the provider. A contract on a different import or an unrelated file does not cover an edge. Report LINT-002 at the uncovered import."
+
+CONSTRAINT: "A top-level GASD 1.2 GLOBAL invariant must carry an adjacent authored comment identifying its enforcement points. Accept line, documentation, or block comments attached to the declaration and retain source coordinates. A comment on another construct does not cover the invariant."
+
+CONSTRAINT: "For GASD 1.2 MATCH, accept a DEFAULT branch or proven coverage of a finite subject such as Boolean, Enum, or a literal type. Report a nonexhaustive match before using it to infer that the following step is unreachable. Resolve structured and supported block-style DEFAULT branches."
+
+CONSTRAINT: "For CREATE of a declared record in GASD 1.2, validate the presence of every required field in its explicit initializer. Optional fields and fields with defaults may be omitted. Accept both field assignment and field property forms and keep existing free-form CREATE targets."
+
+CONSTRAINT: "Ordinary semantic validation and validated combined export reject the same invalid source. Diagnostics identify the offending occurrence and a failed validation does not publish or replace an AST."

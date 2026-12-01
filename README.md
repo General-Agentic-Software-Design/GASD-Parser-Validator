@@ -2,7 +2,7 @@
 
 The official, canonical parser and validator for the **General Agentic Software Design (GASD)** specification language (Version **1.2**).
 
-Version **2.2.11** includes the BUG-14 fix for mixed `Float` and `Integer` equality comparisons on GASD 1.2 `ACHIEVE` results with uniquely inferred types. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.11.md)
+Version **2.2.12** resolves implicit GASD 1.2 returns and checks return types, document header order, import contracts, global invariant comments, `MATCH` coverage, and record construction. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.12.md)
 
 ## Project Structure
 
@@ -41,7 +41,7 @@ By enforcing strict, language-level compliance through standard compiler design,
 The easiest way to use the parser is to install it as a standalone tool:
 
 ```bash
-python3 -m pip install Build/Installation/dist/gasd_parser-2.2.11-py3-none-any.whl
+python3 -m pip install Build/Installation/dist/gasd_parser-2.2.12-py3-none-any.whl
 ```
 
 To uninstall the standalone CLI:
@@ -102,6 +102,8 @@ gasd_parser --ast-combine spec1.gasd spec2.gasd > combined.json
 Ordinary semantic validation checks `RETURN result_of(step N)` against its flow's declared output. GASD 1.2 requires type evidence for concrete parts of that output. The producer's `CREATE` declaration or `POSTCONDITION: result IS T` can supply the type. A missing or incompatible type blocks a validated AST export.
 
 An `ENSURE` guard has no result. Returning its result produces `StepHasNoResult` at the `RETURN` and blocks validated AST export, even when the flow declares `Any` or the guard has a type assertion.
+
+In GASD 1.2, `RETURN result` resolves to the available producer on its execution path unless a local name or parameter named `result` is declared. The parser checks known literal, parameter, member, and call return types against the flow output. A missing operand or an unbound return name blocks validated AST export.
 
 ### Validate an executable
 

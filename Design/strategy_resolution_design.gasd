@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Design: Strategy Resolution
    ==========================
@@ -14,11 +14,18 @@ TRACE: "US-SEMAST-007", "US-X-SEMAST-008"
 
 IMPORT "ast_design.gasd"
 
+CONTRACT ASTGenerator.visitStrategyDef:
+    INPUT: ctx: StrategyDefContext
+    OUTPUT: StrategyDefinition
+    BEHAVIORS:
+        CASE parsed:
+            POSTCONDITION: "The strategy definition preserves the algorithm, precondition, complexity, inputs, and output from the parse tree"
+
 // ===================================================================
 // Strategy Model
 // ===================================================================
 
-TYPE ResolvedStrategyNode @trace("AC-SEMAST-007-01"):
+TYPE ResolvedStrategyNode @trace("AC-SEMAST-007-01") AS TRACE_AC_SEMAST_007_01:
     kind: "ResolvedStrategy"
     name: String
     algorithm: String
@@ -35,12 +42,12 @@ TYPE AlgorithmComplexity:
 // Components
 // ===================================================================
 
-COMPONENT StrategyResolver @trace("AC-SEMAST-007-05"):
+COMPONENT StrategyResolver @trace("AC-SEMAST-007-05") AS TRACE_AC_SEMAST_007_05:
     INTERFACE:
         /// Resolve algorithm name and complexity.
-        resolve(strategy: StrategyDefinition) -> ResolvedStrategyNode @trace("AC-SEMAST-007-02", "AC-X-SEMAST-008-05")
+        resolve(strategy: StrategyDefinition) -> ResolvedStrategyNode @trace("AC-SEMAST-007-02", "AC-X-SEMAST-008-05") AS TRACE_AC_SEMAST_007_02
         /// Verify inputs/outputs against strategy contract.
-        verifyContract(strategy: ResolvedStrategyNode) -> Void @trace("AC-SEMAST-007-03")
+        verifyContract(strategy: ResolvedStrategyNode) -> Void @trace("AC-SEMAST-007-03") AS TRACE_AC_SEMAST_007_03
         /// Rank strategies based on complexity classification.
         rank(strategies: List<ResolvedStrategyNode>) -> List<ResolvedStrategyNode>
 
@@ -48,5 +55,5 @@ COMPONENT StrategyResolver @trace("AC-SEMAST-007-05"):
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "Strategy algorithms MUST be valid against internal registry." @trace("AC-SEMAST-007-07")
-CONSTRAINT: "Complexity strings MUST follow standard Big-O notation format." @trace("AC-SEMAST-007-08")
+CONSTRAINT: "Strategy algorithms MUST be valid against internal registry." @trace("AC-SEMAST-007-07") AS TRACE_AC_SEMAST_007_07
+CONSTRAINT: "Complexity strings MUST follow standard Big-O notation format." @trace("AC-SEMAST-007-08") AS TRACE_AC_SEMAST_007_08

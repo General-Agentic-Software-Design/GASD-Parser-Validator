@@ -11,6 +11,13 @@ class FlowControlBlockKind(str, Enum):
     ENSURE_OTHERWISE = "ENSURE_OTHERWISE"
 
 
+def ungroup_return_operand(text: str) -> str:
+    operand = text.strip()
+    while operand.startswith("(") and operand.endswith(")"):
+        operand = operand[1:-1].strip()
+    return operand or text.strip()
+
+
 def _same_literal_type(actual, expected) -> bool:
     if actual == expected:
         return True
@@ -94,26 +101,33 @@ class FlowAnalyzer:
 
     def validate_step_result_return(self, step: SemanticFlowStep, flow: ResolvedFlowNode,
                                     operand: StepReferenceNode) -> None:
+        self.validate_return_type(step, flow, operand.type, f"step {operand.stepNumber}", require_evidence=True)
+
+    def validate_return_type(self, step, flow, actual, operand, *, require_evidence=False):
         expected = flow.output
         if expected is None:
             return
 
         allowed = [expected]
-        if expected.qualifiedName == "Result" and expected.args:
-            allowed.append(expected.args[0])
-        compatible = [target for target in allowed if step_result_types_match(operand.type, target, allow_any=True)]
+        payload = expected
+        while payload.qualifiedName in {"Result", "Optional"} and payload.args:
+            if payload.qualifiedName == "Optional":
+                allowed.append(TypeContract("Null"))
+            payload = payload.args[0]
+            allowed.append(payload)
+        compatible = [target for target in allowed if step_result_types_match(actual, target, allow_any=True)]
         if not compatible:
             raise SemanticError(
-                f"RETURN in FLOW '{flow.name}' uses step {operand.stepNumber} of type "
-                f"{describe_step_result_type(operand.type)}, which is incompatible with "
+                f"RETURN in FLOW '{flow.name}' uses {operand} of type "
+                f"{describe_step_result_type(actual)}, which is incompatible with "
                 f"the declared output {describe_step_result_type(expected)}.",
                 location=step.sourceMap, code="ReturnTypeMismatch",
             )
-        if self.version == "1.2" and not any(
-            _has_step_result_type_evidence(operand.type, target) for target in compatible
+        if require_evidence and self.version == "1.2" and not any(
+            _has_step_result_type_evidence(actual, target) for target in compatible
         ):
             raise SemanticError(
-                f"RETURN in FLOW '{flow.name}' has insufficient type evidence from step {operand.stepNumber} "
+                f"RETURN in FLOW '{flow.name}' has insufficient type evidence from {operand} "
                 f"for declared output {describe_step_result_type(expected)}. "
                 "Give the producer a known type, such as a result IS T postcondition.",
                 location=step.sourceMap, code="MissingStepResultType",

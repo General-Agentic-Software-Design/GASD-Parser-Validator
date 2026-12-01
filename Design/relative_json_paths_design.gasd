@@ -1,9 +1,10 @@
 VERSION 1.2
-NAMESPACE: "gasd.parser.serialization"
 CONTEXT: "Parser Core Validation Serialization"
 TARGET: "Python3"
+NAMESPACE: "gasd.parser.serialization"
 TRACE: "#US-PARSER-010", "#AC-PARSER-010-01", "#AC-PARSER-010-02", "#AC-PARSER-010-03", "#AC-PARSER-010-04", "#AC-PARSER-010-05", "#AC-PARSER-010-06"
 
+// Enforcement points are ASTExporter.to_json and SemanticASTExporter.export_json.
 INVARIANT GLOBAL: "Absolute file paths MUST NOT appear in any field of the JSON payload under any circumstances"
 
 DECISION "Path Relativization Approach":

@@ -29,6 +29,29 @@ class RequiredSectionsPass(ValidationPass):
             if d.directiveType == "NAMESPACE":
                 has_namespace = True
 
+        if is_v12 and (has_context or has_target):
+            sections = getattr(ast, "header_sections", None)
+            if sections is None:
+                sections = [(d.directiveType, d.line, d.column) for d in ast.directives if d.directiveType != "VERSION"]
+            for index, required in enumerate(("CONTEXT", "TARGET")):
+                name, line, column = sections[index] if index < len(sections) else (None, ast.line, ast.column)
+                if name != required:
+                    errors.append(SemanticError(
+                        code="HeaderOrder", severity="ERROR",
+                        message=f"Expected {required} in the GASD 1.2 document header after VERSION.",
+                        line=line, column=column, sourceFile=ast.sourceFile,
+                    ))
+                    break
+
+        if is_v12:
+            for invariant in ast.constraints:
+                if invariant.scope == "GLOBAL" and not getattr(invariant, "has_enforcement_comment", True):
+                    errors.append(SemanticError(
+                        code="MissingInvariantEnforcement", severity="ERROR",
+                        message="GLOBAL invariant requires a comment identifying its enforcement points.",
+                        line=invariant.line, column=invariant.column, sourceFile=ast.sourceFile,
+                    ))
+
         # NAMESPACE serves as the modern equivalent of CONTEXT
         if not has_context and not has_namespace and not is_v12:
             errors.append(SemanticError(

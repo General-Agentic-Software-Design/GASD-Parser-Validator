@@ -1,3 +1,4 @@
+VERSION 1.2
 /*
    Design: ASSUMPTION Blocks & Warning System
    =============================================
@@ -47,7 +48,10 @@ FLOW validate_assumption_coverage(ast: GASDFile, version: String) -> List<Semant
         POSTCONDITION: "In GASD 1.2, each uncovered environmental dependency produces a LINT-012 error."
     5. ACHIEVE "For VERSION 1.1: emit WARNING for annotation with env dependency but no ASSUMPTION":
         POSTCONDITION: "In GASD 1.1, each uncovered environmental dependency produces a warning."
-    6. RETURN "List of errors or warnings"
+    6. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<SemanticError>
+        POSTCONDITION: "List of errors or warnings"
+    7. RETURN result_of(step 6)
 
 /// Validates @transaction_type specifically requires ASSUMPTION in 1.2.
 FLOW validate_transaction_assumption(ast: GASDFile, version: String) -> List<SemanticError>:
@@ -60,7 +64,10 @@ FLOW validate_transaction_assumption(ast: GASDFile, version: String) -> List<Sem
         POSTCONDITION: "In GASD 1.2, each uncovered transaction_type annotation produces a LINT-005 error."
     4. ACHIEVE "For VERSION 1.1: emit WARNING for missing ASSUMPTION":
         POSTCONDITION: "In GASD 1.1, each uncovered transaction_type annotation produces a warning."
-    5. RETURN "List of errors or warnings"
+    5. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<SemanticError>
+        POSTCONDITION: "List of errors or warnings"
+    6. RETURN result_of(step 5)
 
 /// Validates @retry without @idempotent.
 FLOW validate_retry_idempotent(ast: GASDFile, version: String) -> List<SemanticError>:
@@ -73,7 +80,10 @@ FLOW validate_retry_idempotent(ast: GASDFile, version: String) -> List<SemanticE
         POSTCONDITION: "In GASD 1.2, each retry without idempotent produces a LINT-004 error."
     4. ACHIEVE "For VERSION 1.1: emit WARNING for @retry without @idempotent":
         POSTCONDITION: "In GASD 1.1, each retry without idempotent produces a warning."
-    5. RETURN "List of errors or warnings"
+    5. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<SemanticError>
+        POSTCONDITION: "List of errors or warnings"
+    6. RETURN result_of(step 5)
 
 // ===================================================================
 // Constraints

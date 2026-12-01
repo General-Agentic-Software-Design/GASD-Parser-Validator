@@ -49,7 +49,7 @@ FLOW route_and_execute(user_query: String) -> Result<Any>:
             ACHIEVE "Database.query"
                 POSTCONDITION: "Result matches expected schema"
                 TIMEOUT: 2s
-        OTHERWISE:
+        DEFAULT:
             ACHIEVE "Generate Direct LLM Response"
                 POSTCONDITION: result IS String
                 TIMEOUT: 30s

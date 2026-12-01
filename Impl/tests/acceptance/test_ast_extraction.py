@@ -10,7 +10,7 @@ Acceptance Test for US-PARSER-007: Bulk AST Extraction
 
 def test_cli_ast_output_console():
     """AT-PARSER-007-02: Print AST to console with --ast-sem and --json."""
-    with open("ast_test.gasd", "w") as f: f.write('VERSION 1.2\nNAMESPACE: "Test"\nCONTEXT: "AST"\nTARGET: "Python3"\nTYPE Dummy: f: String\n')
+    with open("ast_test.gasd", "w") as f: f.write('VERSION 1.2\nCONTEXT: "AST"\nTARGET: "Python3"\nNAMESPACE: "Test"\nTYPE Dummy: f: String\n')
     try:
         result = subprocess.run(["python3", "-m", "Impl.cli", "ast_test.gasd", "--ast-sem", "--json"], capture_output=True, text=True, env={"PYTHONPATH": "."})
         assert result.returncode == 0
@@ -21,7 +21,7 @@ def test_cli_ast_output_console():
 
 def test_cli_ast_output_file():
     """AT-PARSER-007-05: Save AST to specific file with --ast-output."""
-    with open("ast_test.gasd", "w") as f: f.write('VERSION 1.2\nNAMESPACE: "Test"\nCONTEXT: "AST"\nTARGET: "Python3"\nTYPE Dummy: f: String\n')
+    with open("ast_test.gasd", "w") as f: f.write('VERSION 1.2\nCONTEXT: "AST"\nTARGET: "Python3"\nNAMESPACE: "Test"\nTYPE Dummy: f: String\n')
     try:
         subprocess.run(["python3", "-m", "Impl.cli", "ast_test.gasd", "--ast-sem", "--ast-output", "out.json"], capture_output=True, env={"PYTHONPATH": "."})
         assert os.path.exists("out.json")
@@ -44,8 +44,8 @@ def test_cli_ast_output_file():
 
 def test_cli_ast_combine():
     """AT-PARSER-007-06: Combine multiple files into one AST JSON array."""
-    with open("a1.gasd", "w") as f: f.write('VERSION 1.2\nNAMESPACE: "Test"\nCONTEXT: "A1"\nTARGET: "Python3"\nTYPE T1: f: String\n')
-    with open("a2.gasd", "w") as f: f.write('VERSION 1.2\nNAMESPACE: "Test"\nCONTEXT: "A2"\nTARGET: "Python3"\nTYPE T2: f: String\n')
+    with open("a1.gasd", "w") as f: f.write('VERSION 1.2\nCONTEXT: "A1"\nTARGET: "Python3"\nNAMESPACE: "Test"\nTYPE T1: f: String\n')
+    with open("a2.gasd", "w") as f: f.write('VERSION 1.2\nCONTEXT: "A2"\nTARGET: "Python3"\nNAMESPACE: "Test"\nTYPE T2: f: String\n')
     try:
         result = subprocess.run(["python3", "-m", "Impl.cli", "a1.gasd", "a2.gasd", "--ast-sem", "--ast-combine"], capture_output=True, text=True, env={"PYTHONPATH": "."})
         data = json.loads(result.stdout)

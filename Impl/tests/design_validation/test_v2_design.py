@@ -29,10 +29,10 @@ def create_gasd(path, content):
         f.write(content)
 
 @pytest.mark.parametrize("design_file, content", [
-    ("grammar_design.gasd", "VERSION 1.2\nNAMESPACE: 'D'\nTARGET: 'P'\n// Design content"),
-    ("ast_design.gasd", "VERSION 1.2\nNAMESPACE: 'D'\nTARGET: 'P'\n// AST Design"),
-    ("lint_engine_design.gasd", "VERSION 1.2\nNAMESPACE: 'D'\nTARGET: 'P'\n// Lint Design"),
-    ("annotation_semantic_registry_design.gasd", "VERSION 1.2\nNAMESPACE: 'D'\nTARGET: 'P'\n// Registry Design"),
+    ("grammar_design.gasd", "VERSION 1.2\nCONTEXT: 'Design fixture'\nTARGET: 'P'\nNAMESPACE: 'D'\n// Design content"),
+    ("ast_design.gasd", "VERSION 1.2\nCONTEXT: 'Design fixture'\nTARGET: 'P'\nNAMESPACE: 'D'\n// AST Design"),
+    ("lint_engine_design.gasd", "VERSION 1.2\nCONTEXT: 'Design fixture'\nTARGET: 'P'\nNAMESPACE: 'D'\n// Lint Design"),
+    ("annotation_semantic_registry_design.gasd", "VERSION 1.2\nCONTEXT: 'Design fixture'\nTARGET: 'P'\nNAMESPACE: 'D'\n// Registry Design"),
 ])
 def test_design_validation_completeness(run_cli, design_file, content):
     with tempfile.TemporaryDirectory() as tmpdir:

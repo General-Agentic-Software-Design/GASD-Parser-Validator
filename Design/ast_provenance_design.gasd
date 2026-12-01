@@ -146,6 +146,7 @@ STRATEGY resolve_file_imports @trace("AC-AST-PROVENANCE-014-01", "AC-AST-PROVENA
 FLOW capture_source(input_path: String) -> SourceCapture:
     1. IF input_path == "stdin":
         APPLY STRATEGY read_stdin_snapshot()
+            POSTCONDITION: result IS SourceCapture
         RETURN result
     2. APPLY STRATEGY read_source_snapshot(input_path) @trace("AC-AST-PROVENANCE-014-02") AS AST_READ_ONCE
         POSTCONDITION: result IS SourceCapture

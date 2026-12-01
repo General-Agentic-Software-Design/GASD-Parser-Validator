@@ -1,3 +1,4 @@
+VERSION 1.2
 /*
    Design: DEPENDS_ON & Dependency Semantics
    ===========================================
@@ -64,7 +65,10 @@ FLOW validate_dependencies(ast: GASDFile) -> List<SemanticError>:
         POSTCONDITION: "The dependency graph contains the resolved step references and every cycle is detected."
     6. ENSURE "No circular dependencies exist in graph"
         OTHERWISE THROW "LINT-009: Circular dependency detected"
-    7. RETURN "List of errors"
+    7. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<SemanticError>
+        POSTCONDITION: "List of errors"
+    8. RETURN result_of(step 7)
 
 /// Infers dependencies when DEPENDS_ON is absent.
 FLOW infer_dependencies(flow: FlowRule) -> List<List<Integer>>:
@@ -75,7 +79,10 @@ FLOW infer_dependencies(flow: FlowRule) -> List<List<Integer>>:
         POSTCONDITION: "Each eligible step after the first depends on its predecessor unless an explicit dependency overrides that order."
     3. ENSURE "Inference produces deterministic results"
         OTHERWISE THROW "Non-deterministic dependency inference"
-    4. RETURN "Inferred dependency graph"
+    4. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<List<Integer>>
+        POSTCONDITION: "Inferred dependency graph"
+    5. RETURN result_of(step 4)
 
 // ===================================================================
 // Constraints

@@ -147,13 +147,14 @@ COMPONENT GASDErrorListener:
         /// Called by ANTLR when a syntax error is encountered.
         syntaxError(recognizer: String, offendingSymbol: String, line: Integer, column: Integer, msg: String, e: String) -> Void
 
-FLOW handle_syntax_error(line: Integer, column: Integer, msg: String, offendingSymbol: String):
+FLOW handle_syntax_error(line: Integer, column: Integer, msg: String, offendingSymbol: String, sourceFile: String):
     @trace("AT-PARSER-005-01") AS TRACE_CAPTURE_SYNTAX_ERROR
     1. CREATE SyntaxError:
         type: "SYNTAX"
         message: msg
         line: line
         column: column
+        sourceFile: sourceFile
         offendingToken: offendingSymbol
     2. PERSIST SyntaxError via ErrorReporter @trace("AT-PARSER-005-01") AS TRACE_RECORD_SYNTAX_ERROR
 

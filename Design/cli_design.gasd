@@ -116,7 +116,9 @@ FLOW execute_cli_validation(args: List<String>) -> Integer:
     10. ACHIEVE "Print final validation summary across all files":
         POSTCONDITION: "The report goes to stderr and includes the exact-byte hash after successful semantic delivery. The --json flag selects the structured report."
         @trace("AC-PARSER-006-03") AS ACHIEVE_SUMMARY_TRACE
-    11. RETURN exit_code
+    11. ACHIEVE "Compute the process exit code from the validation and delivery outcomes":
+        POSTCONDITION: result IS Integer
+    12. RETURN result
 
 // ===================================================================
 // Constraints

@@ -1,4 +1,6 @@
 VERSION 1.2
+CONTEXT: "Payment service provider"
+TARGET: "Python3"
 NAMESPACE: "org.gasd.examples.multifile.payment"
 
 IMPORT "common_types.gasd" AS Common

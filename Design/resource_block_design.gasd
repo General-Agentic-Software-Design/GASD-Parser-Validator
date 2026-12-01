@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Design: Resource Block Resolution
    =================================
@@ -16,20 +16,20 @@ TRACE: "US-SEMAST-015"
 // Resource Model
 // ===================================================================
 
-TYPE ResolvedResourceNode @trace("AC-SEMAST-015-01"):
+TYPE ResolvedResourceNode @trace("AC-SEMAST-015-01") AS TRACE_AC_SEMAST_015_01:
     name: String
     kind: Enum(DB, API, CACHE, STORAGE, AUTH)
-    uri: String @optional
+    uri: String @optional AS OPTIONAL_URI
     permissions: List<String>
 
 // ===================================================================
 // Components
 // ===================================================================
 
-COMPONENT ResourceResolver @trace("AC-SEMAST-015-02"):
+COMPONENT ResourceResolver @trace("AC-SEMAST-015-02") AS TRACE_AC_SEMAST_015_02:
     INTERFACE:
         /// Resolve resource definitions and verify URI formats.
-        resolve(node: ResourceNode) -> ResolvedResourceNode @trace("AC-SEMAST-015-03")
+        resolve(node: ResourceNode) -> ResolvedResourceNode @trace("AC-SEMAST-015-03") AS TRACE_AC_SEMAST_015_03
         /// Verify that a COMPONENT has all required resources linked.
         verifyLinks(comp: ResolvedComponentNode) -> Void
 
@@ -37,4 +37,4 @@ COMPONENT ResourceResolver @trace("AC-SEMAST-015-02"):
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "RESOURCES MUST specify a valid resource kind (DB, API, etc.)." @trace("AC-SEMAST-015-04")
+CONSTRAINT: "RESOURCES MUST specify a valid resource kind (DB, API, etc.)." @trace("AC-SEMAST-015-04") AS TRACE_AC_SEMAST_015_04

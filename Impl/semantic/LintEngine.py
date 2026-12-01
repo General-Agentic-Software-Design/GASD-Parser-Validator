@@ -48,19 +48,6 @@ class LintEngine:
                 self._report_at("V2-001", "SyntaxError: VERSION directive MUST be the first directive in the file.", 1, 1, fnode.filePath, level=severity)
             
         
-        # Pass 1: Cross-File & Namespace Linting
-        file_to_node = {f.filePath: f for f in system.metadata.files}
-        for fnode in system.metadata.files:
-            file_version = self.file_versions.get(fnode.filePath, self.version)
-            
-            # LINT-002: Check all IMPORT for CONTRACT (only for files that explicitly declare 1.2)
-            # Files without VERSION directive should not trigger 1.2-specific lint rules
-            has_explicit_version = fnode.syntacticRoot and hasattr(fnode.syntacticRoot, 'version') and fnode.syntacticRoot.version is not None
-            if fnode.imports and file_version == "1.2" and has_explicit_version:
-                # Find if any contract belongs to this import (simplified check)
-                if not system.contracts:
-                     self._report_at("LINT-002", "IMPORT detected without corresponding CONTRACT in GASD 1.2.", 1, 1, fnode.filePath)
-
         # Pass 2: Node-level linting (Recursive)
         for ns in system.namespaces.values():
             for t in ns.types.values(): self.lint_node(t)

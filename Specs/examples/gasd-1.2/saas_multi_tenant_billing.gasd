@@ -29,7 +29,7 @@ COMPONENT MeteringService:
     INTERFACE:
         get_usage_count(tenant_id: UUID, metric: String) -> Result<Integer>
 
-FLOW calculate_monthly_bill(tenant_id: UUID, plan: BillingPlan) -> Result<TenantInvoice>:
+FLOW calculate_monthly_bill(tenant_id: UUID, plan: BillingPlan, period_start: Date, period_end: Date) -> Result<TenantInvoice>:
     1. ACHIEVE "MeteringService.get_usage_count"
         POSTCONDITION: result >= 0
     2. MATCH plan.name:
@@ -42,7 +42,7 @@ FLOW calculate_monthly_bill(tenant_id: UUID, plan: BillingPlan) -> Result<Tenant
         CASE "ENTERPRISE":
             ACHIEVE "Calculate Enterprise Tier"
                 POSTCONDITION: result >= plan.base_price
-        OTHERWISE:
+        DEFAULT:
              THROW BillingError("Unknown plan type") AS UNKNOWN_PLAN_EXCEPTION
     3. ACHIEVE "Apply Regional Taxes"
         POSTCONDITION: result.tax_amount == amount * 0.2 // Simplified 20% tax
@@ -50,5 +50,7 @@ FLOW calculate_monthly_bill(tenant_id: UUID, plan: BillingPlan) -> Result<Tenant
         tenant_id = tenant_id
         amount_due = subtotal + tax
         tax_amount = tax
+        period_start = period_start
+        period_end = period_end
         @compliance("IFRS-15") AS REVENUE_RECOGNITION_AUDIT
     5. RETURN result_of(step 4)

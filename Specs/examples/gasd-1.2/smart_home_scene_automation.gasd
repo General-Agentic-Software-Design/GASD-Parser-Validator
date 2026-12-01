@@ -52,7 +52,7 @@ FLOW toggle_device(device: DeviceType, state: Boolean) -> Result<Void>:
             ACHIEVE "Send Zigbee Protocol Frame"
                 @monitor("Zigbee Bridge Status") AS ZIGBEE_COMM_AUDIT
                 POSTCONDITION: result.status == "DELIVERED"
-        OTHERWISE:
+        DEFAULT:
             ACHIEVE "Send REST API Request"
                 POSTCONDITION: result.status_code == 200
     2. RETURN Void

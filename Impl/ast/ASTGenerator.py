@@ -48,6 +48,7 @@ class ASTGenerator(GASDParserVisitor):
 
         first_directive_seen = False
         version_first = True
+        header_sections = []
         
         for section in ctx.section():
             node = self.visit(section)
@@ -59,6 +60,8 @@ class ASTGenerator(GASDParserVisitor):
                 version = node
                 if first_directive_seen:
                     version_first = False
+            elif len(header_sections) < 2:
+                header_sections.append((section.start.text, section.start.line, section.start.column))
             
             # Any non-annotation, non-comment section counts as a directive/construct
             if node and not is_version and not isinstance(node, list):
@@ -116,6 +119,7 @@ class ASTGenerator(GASDParserVisitor):
             sourceFile=self.source_file
         )
         res_file.annotations = self.pending_annotations
+        res_file.header_sections = header_sections
         self.pending_annotations = []
         if self.cpc:
             res_file.cpc_annotation_positions = self._annotation_positions(ctx)
@@ -1278,9 +1282,8 @@ class ASTGenerator(GASDParserVisitor):
 
     def visitInvariant_stmt(self, ctx: GASDParser.Invariant_stmtContext):
         scope = None
-        full_text = ctx.getText()
-        if ctx.GLOBAL_KW() or "GLOBAL" in full_text: scope = "GLOBAL"
-        elif ctx.LOCAL_KW() or "LOCAL" in full_text: scope = "LOCAL"
+        if ctx.GLOBAL_KW(): scope = "GLOBAL"
+        elif ctx.LOCAL_KW(): scope = "LOCAL"
         
         name = None
         text = ""
@@ -1308,6 +1311,23 @@ class ASTGenerator(GASDParserVisitor):
         )
         if self.cpc:
             result.annotations = self._visit_anns(ctx.annotations())
+        if scope == "GLOBAL":
+            source = ctx.start.getInputStream().strdata
+            prefix = source[:ctx.start.start]
+            preceding = prefix.rsplit("\n", 2)
+            previous_line = preceding[-2].strip() if len(preceding) > 1 else ""
+            current_line = source[ctx.start.start:].split("\n", 1)[0]
+            unquoted = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', '', current_line)
+            block_end = prefix.rfind("*/")
+            block_start = prefix.rfind("/*", 0, block_end) if block_end >= 0 else -1
+            preceding_block = (previous_line.endswith("*/") and block_start >= 0
+                               and prefix.rfind("*/", 0, block_end) < block_start
+                               and bool(re.search(r"\w", prefix[block_start + 2:block_end])))
+            result.has_enforcement_comment = bool(
+                re.match(r"(?://+|#\s)\s*\w", previous_line)
+                or preceding_block
+                or re.search(r"//+\s*\w|/\*\s*\w.*\*/", unquoted)
+            )
         return result
 
     def visitTodo_stmt(self, ctx: GASDParser.Todo_stmtContext):

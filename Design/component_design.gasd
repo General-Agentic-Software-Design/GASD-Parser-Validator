@@ -68,7 +68,7 @@ FLOW system_execution_flow(args: List<String>):
         8. IF "flags.ast_sem == true":
             9. ACHIEVE "Export semantic AST JSON":
                 POSTCONDITION: result IS String
-    10. RETURN
+    10. RETURN Void
 
 // ===================================================================
 // Constraints

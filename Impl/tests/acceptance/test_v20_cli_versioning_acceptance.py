@@ -115,7 +115,7 @@ def test_gep6_enforcement_lint_002():
     # Create the imported file in a temporary location
     other_path = os.path.join(tempfile.gettempdir(), "other_v2_acceptance.gasd")
     with open(other_path, "w") as f:
-        f.write('VERSION 1.2\nNAMESPACE: "Other"\nCONTEXT: "Other"\nTARGET: "Py"\n')
+        f.write('VERSION 1.2\nCONTEXT: "Other"\nTARGET: "Py"\nNAMESPACE: "Other"\n')
         
     content = f'VERSION 1.2\nCONTEXT: "Test"\nTARGET: "Py"\nIMPORT "{other_path}"\n'
     result, paths = run_cli("--gasd-ver", "1.2", input_content=content)

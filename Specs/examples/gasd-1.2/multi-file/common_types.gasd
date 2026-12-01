@@ -1,4 +1,6 @@
 VERSION 1.2
+CONTEXT: "Shared order data models"
+TARGET: "Python3"
 NAMESPACE: "org.gasd.examples.multifile.common"
 
 /* 
@@ -21,3 +23,14 @@ TYPE Order:
     total: Money
     customer_id: String
     status: Enum("PENDING", "PAID", "SHIPPED", "CANCELLED") AS ORDER_STATUS_ENUM
+
+COMPONENT OrderData:
+    INTERFACE:
+        currency_is_valid(money: Money) -> Boolean
+
+CONTRACT OrderData.currency_is_valid:
+    INPUT: money: Money
+    OUTPUT: Boolean
+    BEHAVIORS:
+        CASE checked:
+            POSTCONDITION: "The result is true exactly when the currency code contains three characters"

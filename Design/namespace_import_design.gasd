@@ -1,3 +1,4 @@
+VERSION 1.2
 /*
    Design: Namespace & Import Resolution
    =====================================
@@ -33,7 +34,7 @@ DECISION "Circular Import Detection":
 
 TYPE ResolvedNamespace @trace("AC-SEMAST-009-01", "AC-X-SEMAST-002-02") AS TRACE_AC_SEMAST_009_01:
     fqn: String // Fully Qualified Name
-    alias: String @optional
+    alias: String @optional AS OPTIONAL_ALIAS
     sourceFile: String // Path to the file defining this namespace
     exportedSymbols: Map<String, SymbolEntry>
     subNamespaces: Map<String, SymbolLink>

@@ -18,6 +18,7 @@ FLOW capture_entrypoints(document: Any) -> List<EntrypointOccurrence>:
         POSTCONDITION: "Require authored CONTEXT and TARGET before the directive. The directive can appear before or after its FLOW. Treat ENTRYPOINT as a soft keyword wherever an identifier is allowed."
     2. ACHIEVE "Capture the directives in source order":
         POSTCONDITION: "The syntax AST retains every occurrence in directives as directiveType ENTRYPOINT, with one value and the location of the directive token."
+        POSTCONDITION: result IS List<EntrypointOccurrence>
     3. RETURN result
 
 FLOW resolve_document_entrypoint(document: Any) -> Optional<ResolvedEntrypoint>:
@@ -27,6 +28,7 @@ FLOW resolve_document_entrypoint(document: Any) -> Optional<ResolvedEntrypoint>:
         POSTCONDITION: "Match case-sensitively and require exactly one declaration. Check authored flows before namespace indexing or symbol normalization. Report missing or ambiguous references at the directive. Flows from other files cannot satisfy this check."
     3. ACHIEVE "Expose the resolution on its compilation-unit file record":
         POSTCONDITION: "entrypoint contains the logical document_path and flow_name of the selected flow. It is absent when the document omits the directive. The selected flow's parameters, return type, and steps are subject to ordinary FLOW validation."
+        POSTCONDITION: result IS Optional<ResolvedEntrypoint>
     4. RETURN result
 
 FLOW validate_executable(documents: List<Any>) -> Optional<ResolvedEntrypoint>:
@@ -36,6 +38,7 @@ FLOW validate_executable(documents: List<Any>) -> Optional<ResolvedEntrypoint>:
         POSTCONDITION: "Zero or one declarations pass. For two or more declarations, emit ENTRYPOINT-DUPLICATE at every declaration, including its file, line, and column. Include occurrences from a document with repeated directives."
     3. ACHIEVE "Publish the selected flow identity in the semantic AST":
         POSTCONDITION: "One root entrypoint object identifies the selection when executable validation succeeds with one declaration. Omit it with no selection. Reconcile declarations against their compilation-unit records before publication. Include the selected identity in the semantic content fingerprint."
+        POSTCONDITION: result IS Optional<ResolvedEntrypoint>
     4. RETURN result
 
 CONSTRAINT: "The CLI applies executable validation when exporting a semantic AST with --ast-combine, --json, or --ast-output. The semantic API accepts executable=True. Validation outside executable scope enforces the rules inside each document and permits distinct declarations in separate documents. Syntax-only output preserves authored directives." @trace("GEP-8", "BUG-11") AS EXECUTABLE_VALIDATION_MODE

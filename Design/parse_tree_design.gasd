@@ -1,3 +1,4 @@
+VERSION 1.2
 /*
    Design: Parse Tree — Structure & API
    =====================================
@@ -35,12 +36,12 @@ DECISION "Tree Traversal Pattern":
 /// The node name matches the parser rule name from the grammar.
 /// The structured parse tree is the direct output of the ANTLR parser.
 TYPE ParseTreeNodeMap @trace("AC-PARSER-002-01") AS TRACE_AC_PARSER_002_01:
-    gasd_file: "Root node — contains all top-level sections" @trace("AT-PARSER-002-01")
+    gasd_file: "Root node — contains all top-level sections" @trace("AT-PARSER-002-01") AS TRACE_AT_PARSER_002_01
     context_dir: "CONTEXT, TARGET, TRACE directives"
     namespace_stmt: "NAMESPACE declaration"
     import_stmt: "IMPORT declaration"
     decision_blk: "DECISION block with CHOSEN, RATIONALE, AFFECTS"
-    type_def: "TYPE definition with fields" @trace("AC-PARSER-002-02")
+    type_def: "TYPE definition with fields" @trace("AC-PARSER-002-02") AS TRACE_AC_PARSER_002_02_2
     field_def: "Individual field within a TYPE"
     component_def: "COMPONENT with INTERFACE"
     method_sig: "Method signature within INTERFACE"
@@ -94,7 +95,7 @@ TYPE ParseError:
     line: Integer
     column: Integer
     message: String
-    offendingToken: String @optional
+    offendingToken: String @optional AS OPTIONAL_OFFENDING_TOKEN
 
 COMPONENT ParseTreeBuilder @trace("AC-PARSER-002-01") AS TRACE_AC_PARSER_002_01_2:
     INTERFACE:

@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Design: Semantic AST — Core Node Model
    ======================================
@@ -34,14 +34,14 @@ DECISION "Symbol Linking Strategy":
 // ===================================================================
 
 /// Base interface for all semantic nodes.
-TYPE SemanticNodeBase @trace("AC-SEMAST-001-01"):
+TYPE SemanticNodeBase @trace("AC-SEMAST-001-01") AS TRACE_AC_SEMAST_001_01:
     kind: String
     id: String // Unique ID for semantic hashing
-    symbolId: String @optional // Link to SymbolTable entry
+    symbolId: String @optional AS OPTIONAL_SYMBOL_ID // Link to SymbolTable entry
     sourceMap: SourceRange // Precise source location
     hash: String // SHA-256 semantic fingerprint
     annotations: List<ResolvedAnnotation>
-    documentation: String @optional
+    documentation: String @optional AS OPTIONAL_DOCUMENTATION
 
 TYPE SourceRange:
     file: String
@@ -68,14 +68,14 @@ TYPE SymbolLink:
 /// Reference to an external imported file/namespace.
 TYPE ImportLink:
     path: String
-    alias: String @optional
+    alias: String @optional AS OPTIONAL_ALIAS
 
 // ===================================================================
 // Root Semantic Model
 // ===================================================================
 
 /// Resolved root node of a GASD system.
-TYPE SemanticSystem @trace("AC-SEMAST-001-02"):
+TYPE SemanticSystem @trace("AC-SEMAST-001-02") AS TRACE_AC_SEMAST_001_02:
     kind: "SemanticSystem"
     compilationUnit: CompilationUnit
     namespaces: Map<String, NamespaceNode>
@@ -94,20 +94,54 @@ IMPORT "semantic_error_reporting_design.gasd"
 IMPORT "type_contract_binding_design.gasd"
 IMPORT "ast_design.gasd"
 
+CONTRACT StrategyResolver.resolve:
+    INPUT: strategy: StrategyDefinition
+    OUTPUT: ResolvedStrategyNode
+    BEHAVIORS:
+        CASE resolved:
+            POSTCONDITION: "The resolved strategy identifies the algorithm and its complexity classification"
+
+CONTRACT DecisionResolver.resolve:
+    INPUT: decision: Decision
+    OUTPUT: ResolvedDecisionNode
+    BEHAVIORS:
+        CASE resolved:
+            POSTCONDITION: "The resolved decision records the chosen alternative and links to the affected nodes"
+
+CONTRACT SymbolTable.registerBuiltIns:
+    INPUT: types: List<String>
+    OUTPUT: Void
+    BEHAVIORS:
+        CASE registered:
+            POSTCONDITION: "Each supplied built-in type name resolves through the symbol table"
+
+CONTRACT SemanticErrorReporter.getSortedErrors:
+    OUTPUT: List<SemanticError>
+    BEHAVIORS:
+        CASE reported:
+            POSTCONDITION: "The returned errors are ordered by source path and location"
+
+CONTRACT ASTGenerator.generate:
+    INPUT: parseTree: GasdFileContext
+    OUTPUT: GASDFile
+    BEHAVIORS:
+        CASE parsed:
+            POSTCONDITION: "The returned GASD file represents the supplied parse tree as typed syntax nodes"
+
 TYPE SystemMetadata:
     version: String
     target: String
-    context: String @optional
+    context: String @optional AS OPTIONAL_CONTEXT
 
 /// Multi-File Compilation Unit representing the entire system scope.
-TYPE CompilationUnit @trace("AC-X-SEMAST-001-03"):
+TYPE CompilationUnit @trace("AC-X-SEMAST-001-03") AS TRACE_AC_X_SEMAST_001_03:
     kind: "CompilationUnit"
     files: Map<String, ProjectFileNode> // Canonical path -> File node
     deterministicOrder: List<String> // Sorted canonical paths
 
 TYPE ProjectFileNode:
-    path: String @trace #AC-X-SEMAST-001-01
-    canonicalPath: String @trace #AC-X-SEMAST-001-02
+    path: String @trace("AC-X-SEMAST-001-01") AS TRACE_AC_X_SEMAST_001_01
+    canonicalPath: String @trace("AC-X-SEMAST-001-02") AS TRACE_AC_X_SEMAST_001_02
     namespace: String
     imports: List<ImportLink>
     syntacticAst: GASDFile // Root of the syntactic AST
@@ -126,13 +160,13 @@ TYPE NamespaceNode:
 // ===================================================================
 
 /// Resolved Type Definition with cross-reference support.
-TYPE ResolvedTypeNode @trace("AC-SEMAST-001-03"):
+TYPE ResolvedTypeNode @trace("AC-SEMAST-001-03") AS TRACE_AC_SEMAST_001_03:
     kind: "ResolvedType"
     name: String
     fields: Map<String, ResolvedFieldNode>
     isEnum: Boolean
-    enumValues: List<String> @optional
-    validationBinding: String @optional // Linked to VALIDATE AS TYPE target
+    enumValues: List<String> @optional AS OPTIONAL_ENUM_VALUES
+    validationBinding: String @optional AS OPTIONAL_VALIDATION_BINDING // Linked to VALIDATE AS TYPE target
 
 TYPE ResolvedFieldNode:
     name: String
@@ -142,44 +176,44 @@ TYPE ResolvedFieldNode:
 /// Type Structure representing §12 and §13 requirements.
 TYPE TypeStructure:
     baseType: String
-    args: List<TypeStructure> @optional
-    constraints: List<String> @optional
+    args: List<TypeStructure> @optional AS OPTIONAL_ARGS
+    constraints: List<String> @optional AS OPTIONAL_CONSTRAINTS
 
 // ===================================================================
 // Flow & Step Semantics
 // ===================================================================
 
-TYPE ResolvedFlowNode @trace("AC-SEMAST-001-04"):
+TYPE ResolvedFlowNode @trace("AC-SEMAST-001-04") AS TRACE_AC_SEMAST_001_04:
     kind: "ResolvedFlow"
     name: String
     inputs: List<ResolvedParameter>
-    output: TypeStructure @optional
+    output: TypeStructure @optional AS OPTIONAL_OUTPUT
     pipeline: List<SemanticFlowStep>
 
 TYPE ResolvedParameter:
     name: String
     type: TypeStructure
 
-TYPE SemanticFlowStep @trace("AC-SEMAST-001-10"):
+TYPE SemanticFlowStep @trace("AC-SEMAST-001-10") AS TRACE_AC_SEMAST_001_10:
     kind: "SemanticFlowStep"
     operation: String
     targetExpression: ResolvedExpression
     bindings: Map<String, SymbolLink>
-    errorPath: SemanticFlowStep @optional
-    otherwisePath: SemanticFlowStep @optional
-    subSteps: List<SemanticFlowStep> @optional
+    errorPath: SemanticFlowStep @optional AS OPTIONAL_ERROR_PATH
+    otherwisePath: SemanticFlowStep @optional AS OPTIONAL_OTHERWISE_PATH
+    subSteps: List<SemanticFlowStep> @optional AS OPTIONAL_SUB_STEPS
 
 TYPE ResolvedExpression:
     kind: String
     type: TypeStructure
-    value: Any @optional
+    value: Any @optional AS OPTIONAL_VALUE
     dependencies: List<SymbolLink>
 
 // ===================================================================
 // Component & Architecture
 // ===================================================================
 
-TYPE ResolvedComponentNode @trace("AC-SEMAST-001-05"):
+TYPE ResolvedComponentNode @trace("AC-SEMAST-001-05") AS TRACE_AC_SEMAST_001_05:
     kind: "ResolvedComponent"
     name: String
     pattern: String
@@ -190,13 +224,13 @@ TYPE ResolvedComponentNode @trace("AC-SEMAST-001-05"):
 TYPE ResourceNode:
     name: String
     kind: Enum(DB, API, CACHE, QUEUE, FILE, ENV)
-    config: Map<String, Any> @optional
+    config: Map<String, Any> @optional AS OPTIONAL_CONFIG
 
 TYPE ResolvedMethodNode:
     name: String
     inputs: List<ResolvedParameter>
-    output: TypeStructure @optional
-    isAsync: Boolean @default(false)
+    output: TypeStructure @optional AS OPTIONAL_OUTPUT_2
+    isAsync: Boolean @default(false) AS DEFAULT_IS_ASYNC
 
 // ===================================================================
 // Semantic Model Construction
@@ -207,18 +241,25 @@ COMPONENT SemanticPipeline:
     INTERFACE:
         run(fileNodes: List<ProjectFileNode>) -> SemanticSystem
 
-COMPONENT SemanticModelBuilder @trace("AC-SEMAST-001-11"):
+COMPONENT SemanticModelBuilder @trace("AC-SEMAST-001-11") AS TRACE_AC_SEMAST_001_11:
     INTERFACE:
         /// Build a semantic system from a set of syntactic ASTs.
         build(asts: List<GASDFile>) -> SemanticSystem
         /// Perform incremental update for specific file.
         update(system: SemanticSystem, fileAst: GASDFile) -> SemanticSystem
 
+CONTRACT SemanticModelBuilder.update:
+    INPUT: system: SemanticSystem, fileAst: GASDFile
+    OUTPUT: SemanticSystem
+    BEHAVIORS:
+        CASE updated:
+            POSTCONDITION: "The returned semantic system incorporates the supplied file's current syntax tree"
+
 // ===================================================================
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "Every SemanticNode MUST yield a deterministic hash for CI/CD comparison." @trace("AC-SEMAST-001-08")
-CONSTRAINT: "Semantic AST MUST be self-contained for offline validation." @trace("AC-SEMAST-001-09")
-CONSTRAINT: "File paths MUST be normalized across different OS environments." @trace("AC-X-SEMAST-001-01")
-CONSTRAINT: "Input files MUST be sorted by canonical path for deterministic processing." @trace("AC-X-SEMAST-001-02")
+CONSTRAINT: "Every SemanticNode MUST yield a deterministic hash for CI/CD comparison." @trace("AC-SEMAST-001-08") AS TRACE_AC_SEMAST_001_08
+CONSTRAINT: "Semantic AST MUST be self-contained for offline validation." @trace("AC-SEMAST-001-09") AS TRACE_AC_SEMAST_001_09
+CONSTRAINT: "File paths MUST be normalized across different OS environments." @trace("AC-X-SEMAST-001-01") AS TRACE_AC_X_SEMAST_001_01_2
+CONSTRAINT: "Input files MUST be sorted by canonical path for deterministic processing." @trace("AC-X-SEMAST-001-02") AS TRACE_AC_X_SEMAST_001_02_2
