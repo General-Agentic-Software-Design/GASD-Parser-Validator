@@ -4,7 +4,8 @@ import re
 
 from antlr4.Token import Token
 from .ASTNodes import *
-from ..parser.ParseTreeAPI import parse_type_test
+from .StepExpressions import StepExpression, read_arguments, read_expression, read_postcondition
+from ..parser.ParseTreeAPI import parse_fragment
 from ..parser.generated.grammar.GASDParser import GASDParser
 from ..parser.generated.grammar.GASDParserVisitor import GASDParserVisitor
 
@@ -532,38 +533,37 @@ class ASTGenerator(GASDParserVisitor):
                 key=lambda annotation: (annotation.line, annotation.column),
             )
             res.stepId = step_id_ctx.getText() if step_id_ctx else None
-            res.postconditionNodes = main_op.get("postconditionNodes", []) if isinstance(main_op, dict) else []
+        if isinstance(res, FlowStepNode):
+            res.malformedPostcondition = (step_id_ctx is not None
+                                          and step_id_ctx.start.type == GASDParser.POSTCONDITION_KW)
+            conditions = [item.postcondition_expr() for item in ctx.inline_postcondition()]
             if ctx.internal_block():
-                for statement in ctx.internal_block().postcondition_stmt():
-                    res.postconditionNodes.extend(self._cpc_condition(item) for item in statement.postcondition_expr())
+                conditions.extend(condition for statement in ctx.internal_block().postcondition_stmt()
+                                  for condition in statement.postcondition_expr())
+            res.postconditionSyntax = [
+                read_postcondition(condition, self._get_loc, self.visit, self._step_result_reference)
+                for condition in conditions
+            ]
+            res.postconditions = [
+                syntax.text if syntax.kind == "Is" else authored.getText()
+                for syntax, authored in zip(res.postconditionSyntax, conditions)
+            ]
+            res.resultTypeAssertions = [
+                condition.asserted_type for condition in res.postconditionSyntax
+                if condition.kind == "Is" and condition.operands[0].kind == "Reference"
+                and condition.operands[0].value == "result"
+            ]
+            if self.cpc:
+                res.postconditionNodes = [
+                    self._cpc_condition(condition, syntax)
+                    for condition, syntax in zip(conditions, res.postconditionSyntax)
+                ]
         # Handle internal_block content for properties/dependencies
         if ctx.internal_block():
-            if isinstance(res, FlowStepNode) and res.action != "CREATE":
-                conditions = [
-                    condition
-                    for statement in ctx.internal_block().postcondition_stmt()
-                    for condition in statement.postcondition_expr()
-                ]
-                res.resultTypeAssertions = [
-                    asserted_type
-                    for condition in conditions
-                    if (asserted_type := self._whole_result_type(condition)) is not None
-                ]
-                if res.action == "ACHIEVE":
-                    res.resultEqualities = [
-                        equality for condition in conditions
-                        if (equality := self._result_equality(condition)) is not None
-                    ]
-                    if res.resultEqualities and not res.resultTypeAssertions:
-                        res.resultMemberPaths = {
-                            path for condition in conditions for path in self._result_member_paths(condition)
-                        }
             block_items = self.visit(ctx.internal_block())
             for item in block_items:
                 if isinstance(item, list) and len(item) > 0 and isinstance(item[0], str) and item[0] == "DEPENDS":
                     res.dependsOn.extend(item[1:])
-                elif isinstance(item, list) and len(item) > 0 and isinstance(item[0], str) and item[0] == "POSTCONDITION":
-                    res.postconditions.extend(item[1:])
                 elif isinstance(item, list) and len(item) > 0 and isinstance(item[0], str) and item[0] == "TIMEOUT":
                     res.timeout = item[1]
                 elif self.cpc and getattr(item, "action", None) == "ANNOTATION":
@@ -590,7 +590,7 @@ class ASTGenerator(GASDParserVisitor):
             elif (self.cpc and isinstance(child, GASDParser.Match_exprContext)) or isinstance(
                     child, (GASDParser.Flow_stepContext, GASDParser.Step_propertyContext,
                                  GASDParser.Otherwise_stmtContext, GASDParser.Depends_stmtContext,
-                                 GASDParser.Postcondition_stmtContext, GASDParser.Timeout_stmtContext)):
+                                 GASDParser.Timeout_stmtContext)):
                 res = self.visit(child)
                 if res: items.append(res)
         return items
@@ -603,74 +603,7 @@ class ASTGenerator(GASDParserVisitor):
         pcs = [pe.getText() for pe in ctx.postcondition_expr()]
         return ["POSTCONDITION"] + pcs
 
-    def _whole_result_type(self, condition):
-        predicate = parse_type_test(condition.expr())
-        if predicate is None:
-            return None
-        subject = predicate.contract_arithmetic(0)
-        while subject.LPAREN() is not None and subject.qualified_name() is None:
-            subject = subject.contract_arithmetic(0)
-        if subject.getText() == "result":
-            return self.visit(predicate.type_expr())
-        return None
-
-    @staticmethod
-    def _result_member_path(value) -> Optional[Tuple[str, ...]]:
-        members = []
-        while value.DOT() is not None:
-            members.append((value.soft_id() or value.INTEGER()).getText())
-            value = value.value(0)
-        if value.start is value.stop and value.start.text == "result":
-            return tuple(reversed(members))
-        return None
-
-    @classmethod
-    def _result_member_paths(cls, node):
-        if isinstance(node, GASDParser.ValueContext):
-            path = cls._result_member_path(node)
-            if path:
-                yield path
-                return
-        for child in getattr(node, "children", None) or ():
-            yield from cls._result_member_paths(child)
-
-    @classmethod
-    def _result_equality_operand(cls, expr) -> Optional[ResultEqualityOperand]:
-        text = expr.getText()
-        while isinstance(expr, GASDParser.ParenExprContext):
-            expr = expr.expr()
-        if not isinstance(expr, GASDParser.ValueExprContext):
-            return None
-
-        value = expr.value()
-        if value.start is value.stop:
-            if value.start.type == GASDParser.INTEGER:
-                return ResultEqualityOperand(text, literal_type="Integer")
-            if value.start.type == GASDParser.FLOAT_LITERAL:
-                return ResultEqualityOperand(text, literal_type="Float")
-
-        path = cls._result_member_path(value)
-        if path is not None:
-            return ResultEqualityOperand(text, member_path=path)
-        return None
-
-    def _result_equality(self, condition) -> Optional[ResultEquality]:
-        expr = condition.expr()
-        while isinstance(expr, GASDParser.ParenExprContext):
-            expr = expr.expr()
-        if not isinstance(expr, GASDParser.ComparisonExprContext):
-            return None
-        operator = expr.comparison_op()
-        if operator is None or operator.EQ_OP() is None:
-            return None
-
-        left = self._result_equality_operand(expr.left)
-        right = self._result_equality_operand(expr.right)
-        if left is None or right is None or (left.member_path is None and right.member_path is None):
-            return None
-        return ResultEquality(left, right, condition.start.line, condition.start.column)
-
-    def _cpc_condition(self, ctx):
+    def _cpc_condition(self, ctx, syntax):
         def expression(node):
             left, right = getattr(node, "left", None), getattr(node, "right", None)
             if left is not None and right is not None:
@@ -681,7 +614,8 @@ class ASTGenerator(GASDParserVisitor):
                 }
             return {"value": node.getText()}
 
-        return {**self._get_loc(ctx), "kind": "Postcondition", "expression": expression(ctx.expr())}
+        authored = {"value": syntax.text} if syntax.kind == "Is" else expression(ctx.expr())
+        return {**self._get_loc(ctx), "kind": "Postcondition", "expression": authored}
 
     def _cpc_annotations(self, ctx):
         if isinstance(ctx, GASDParser.AnnotationContext):
@@ -699,8 +633,9 @@ class ASTGenerator(GASDParserVisitor):
             action=action["action"], target=action["target"], stepReference=action.get("stepReference"),
             **fields, **location,
         )
-        if "createdType" in action:
-            step.createdType = action["createdType"]
+        for name in ("createdType", "validatedType", "targetSyntax", "permissiveAction"):
+            if name in action:
+                setattr(step, name, action[name])
         return step
 
     def _cpc_action_step(self, ctx, branch=None):
@@ -719,7 +654,9 @@ class ASTGenerator(GASDParserVisitor):
         else:
             expr_text = " ".join([id.getText() for id in ctx.soft_id()])
         cases = [self.visit(c) for c in ctx.match_case()]
-        return MatchNode(expression=expr_text, cases=cases, **loc)
+        node = MatchNode(expression=expr_text, cases=cases, **loc)
+        node.permissiveSubject = ctx.expr() is None
+        return node
 
     def visitMatch_case(self, ctx: GASDParser.Match_caseContext):
         if self.cpc:
@@ -737,6 +674,17 @@ class ASTGenerator(GASDParserVisitor):
             case = MatchCase(condition=" | ".join(patterns), target="")
             case.patterns = patterns
             case.steps = steps
+            case.patternIssue = None
+            for pattern in ctx.match_pattern():
+                tokens = pattern.parser.getTokenStream().tokens[pattern.start.tokenIndex:pattern.stop.tokenIndex + 1]
+                tokens = [token for token in tokens if token.channel == Token.DEFAULT_CHANNEL]
+                if tokens and tokens[0].type == GASDParser.CONTAINS_KW:
+                    tokens = tokens[1:]
+                if len(tokens) != 1:
+                    case.patternIssue = self._get_loc(pattern)
+                    break
+            case.permissiveSyntax = (ctx.ARROW() is None or ctx.match_case_block_items() is not None
+                                     or ctx.expr() is not None or not steps)
             for key, value in self._get_loc(ctx).items():
                 setattr(case, key, value)
             return case
@@ -887,11 +835,6 @@ class ASTGenerator(GASDParserVisitor):
             else:
                 target = sl.getText().strip('"\'') if sl else ""
             
-            # Inline version: ACHIEVE 'Task': expr
-            if hasattr(ctx, 'postcondition_expr') and ctx.postcondition_expr():
-                pc_text = ctx.postcondition_expr().getText()
-                postconditions.append(pc_text)
-            # Indented blocks are now handled by visitFlow_step's internal_block check
         elif ctx.CREATE_KW() or ctx.RETURN_KW() or ctx.LOG_KW() or ctx.THROW_KW() or ctx.UPDATE_KW():
             # For these, the target is the rest of the line content
             # Reconstruct target from children excluding keywords and punctuation
@@ -925,12 +868,26 @@ class ASTGenerator(GASDParserVisitor):
             )
         elif ctx.CREATE_KW() and ctx.type_expr():
             result["createdType"] = self.visit(ctx.type_expr())
+        elif ctx.VALIDATE_KW() and ctx.type_expr():
+            result["validatedType"] = self.visit(ctx.type_expr())
+        if (ctx.RETURN_KW() or ctx.EXECUTE_KW()) and ctx.expr(0) is not None and not ctx.permissive_action_token():
+            result["targetSyntax"] = read_expression(ctx.expr(0), self._get_loc, self._step_result_reference)
+        elif ctx.APPLY_KW() and ctx.action_id() is None:
+            name = ctx.soft_id(0)
+            if ctx.TO_KW():
+                operands = (read_expression(ctx.expr(0), self._get_loc, self._step_result_reference),)
+            else:
+                operands = read_arguments(ctx.call_args(), self._get_loc, self._step_result_reference)
+            result["targetSyntax"] = StepExpression(
+                "Call", ctx.getText(), **self._get_loc(name), value=name.getText(),
+                operands=operands,
+            )
+        if ctx.action_id() is not None:
+            result["permissiveAction"] = True
         if self.cpc:
             if not result["action"]:
                 result["action"] = ctx.start.text
             result["annotations"] = self._cpc_annotations(ctx)
-            if hasattr(ctx, "postcondition_expr") and ctx.postcondition_expr():
-                result["postconditionNodes"] = [self._cpc_condition(ctx.postcondition_expr())]
         return result
 
     def visitControl_flow(self, ctx: GASDParser.Control_flowContext):
@@ -956,19 +913,22 @@ class ASTGenerator(GASDParserVisitor):
                     branch_annotations = next((a for a in annotations if a.start.tokenIndex > otherwise_index), None)
                     separator = parts.index("OTHERWISE")
                     reference = None
+                    operand = None
                     branch_action = ctx.getChild(ctx.children.index(otherwise) + 1)
                     if branch_action is not None and branch_action.getText() == "RETURN":
                         action_token = branch_action.start if hasattr(branch_action, "start") else branch_action.getSymbol()
-                        reference = self._step_result_reference(
-                            ctx.parser, action_token.tokenIndex + 1,
-                            branch_annotations.start.tokenIndex if branch_annotations else ctx.stop.tokenIndex + 1,
-                        )
+                        start = action_token.tokenIndex + 1
+                        stop = branch_annotations.start.tokenIndex if branch_annotations else ctx.stop.tokenIndex + 1
+                        reference = self._step_result_reference(ctx.parser, start, stop)
+                        operand = parse_fragment(ctx.parser.getTokenStream().tokens[start:stop], "expr")
                     branch = FlowStepNode(
                         action="OTHERWISE", target=" ".join(parts[separator + 1:]),
                         annotations=self._cpc_annotations(branch_annotations),
                         stepReference=reference,
                         line=token.line, column=token.column, sourceFile=self.source_file,
                     )
+                    if operand is not None:
+                        branch.targetSyntax = read_expression(operand, self._get_loc, self._step_result_reference)
                     result["target"] = " ".join(parts[:separator])
                     result["subSteps"] = [branch]
             return result
@@ -1014,7 +974,10 @@ class ASTGenerator(GASDParserVisitor):
         if action_type == "RETURN":
             expr = ctx.expr()
             reference = self._step_result_reference(ctx.parser, expr.start.tokenIndex, expr.stop.tokenIndex + 1)
-        return FlowStepNode(action="OTHERWISE", target=f"{action_type} {target}", stepReference=reference, **loc)
+        step = FlowStepNode(action="OTHERWISE", target=f"{action_type} {target}", stepReference=reference, **loc)
+        if action_type == "RETURN":
+            step.targetSyntax = read_expression(expr, self._get_loc, self._step_result_reference)
+        return step
 
     def visitAnnotations(self, ctx: GASDParser.AnnotationsContext):
         return [self.visit(a) for a in ctx.annotation()]

@@ -6,9 +6,9 @@ VERSION 1.2
    Traces: #US-V2, #US-PARSER-007
 */
 
-NAMESPACE: "GASD-Validator.Validation.Acceptance"
 CONTEXT: "Verification of Final Acceptance Criteria"
 TARGET: "GASD Agent"
+NAMESPACE: "GASD-Validator.Validation.Acceptance"
 TRACE: "US-V2-001", "US-PARSER-007"
 
 FLOW validate_acceptance_tests():

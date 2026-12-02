@@ -5,9 +5,9 @@ VERSION 1.2
    Exhaustive check of invalid and edge-case configurations for --ast-output.
 */
 
-NAMESPACE: "GASD-Validator.Validation.Negative"
 CONTEXT: "Negative Verification of Exclusive File Output"
 TARGET: "GASD Agent", "Python3"
+NAMESPACE: "GASD-Validator.Validation.Negative"
 TRACE: "US-PARSER-013"
 
 FLOW test_negative_permission_denied():

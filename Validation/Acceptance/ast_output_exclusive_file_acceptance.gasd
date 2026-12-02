@@ -5,9 +5,9 @@ VERSION 1.2
    Verifies the core functional requirements for --ast-output exclusive file behavior.
 */
 
-NAMESPACE: "GASD-Validator.Validation.Acceptance"
 CONTEXT: "Acceptance Verification of Exclusive File Output"
 TARGET: "GASD Agent", "Python3"
+NAMESPACE: "GASD-Validator.Validation.Acceptance"
 TRACE: "US-PARSER-013"
 
 FLOW test_acceptance_file_write():

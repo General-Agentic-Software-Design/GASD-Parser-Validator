@@ -6,9 +6,9 @@ VERSION 1.2
    validation marker feature as defined in US-PARSER-008.
 */
 
-NAMESPACE: "GASD-Validator.Validation.Acceptance"
 CONTEXT: "Acceptance Verification of Validation Marker"
 TARGET: "GASD Agent"
+NAMESPACE: "GASD-Validator.Validation.Acceptance"
 TRACE: "US-PARSER-008"
 
 IMPORT "../../Design/semantic_validation_marker_design.gasd"

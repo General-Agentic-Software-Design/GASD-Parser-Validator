@@ -6,9 +6,9 @@ VERSION 1.2
    Traces: US-V2-002, AC-V2-002-02
 */
 
-NAMESPACE: "GASD-Validator.Validation.SemanticRegistry"
 CONTEXT: "Validation of Semantic Triples for Standard Annotations"
 TARGET: "GASD Agent"
+NAMESPACE: "GASD-Validator.Validation.SemanticRegistry"
 TRACE: "US-V2-002"
 
 FLOW validate_standard_annotations():

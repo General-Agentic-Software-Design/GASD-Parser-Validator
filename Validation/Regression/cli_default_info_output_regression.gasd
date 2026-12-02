@@ -1,7 +1,7 @@
 VERSION 1.2
-NAMESPACE: "gasd.validation.regression.cli"
 CONTEXT: "Regression Validation for Default CLI Output"
 TARGET: "Python3"
+NAMESPACE: "gasd.validation.regression.cli"
 TRACE: "#US-PARSER-011", "#RT-PARSER-011-01", "#RT-PARSER-011-02"
 
 INVARIANT LOCAL: "Adding default output behavior must not break existing explicit version and help flag functionality"

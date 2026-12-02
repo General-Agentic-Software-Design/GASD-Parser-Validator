@@ -1,4 +1,4 @@
-# Generated from Impl/grammar/GASDParser.g4 by ANTLR 4.13.2
+# Generated from grammar/GASDParser.g4 by ANTLR 4.13.2
 from antlr4 import *
 if "." in __name__:
     from .GASDParser import GASDParser
@@ -194,6 +194,11 @@ class GASDParserVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by GASDParser#inline_postcondition.
+    def visitInline_postcondition(self, ctx:GASDParser.Inline_postconditionContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by GASDParser#timeout_stmt.
     def visitTimeout_stmt(self, ctx:GASDParser.Timeout_stmtContext):
         return self.visitChildren(ctx)
@@ -256,6 +261,11 @@ class GASDParserVisitor(ParseTreeVisitor):
 
     # Visit a parse tree produced by GASDParser#match_pattern.
     def visitMatch_pattern(self, ctx:GASDParser.Match_patternContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by GASDParser#match_pattern_tail.
+    def visitMatch_pattern_tail(self, ctx:GASDParser.Match_pattern_tailContext):
         return self.visitChildren(ctx)
 
 
@@ -406,6 +416,16 @@ class GASDParserVisitor(ParseTreeVisitor):
 
     # Visit a parse tree produced by GASDParser#primary_expr.
     def visitPrimary_expr(self, ctx:GASDParser.Primary_exprContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by GASDParser#call_args.
+    def visitCall_args(self, ctx:GASDParser.Call_argsContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by GASDParser#call_arg.
+    def visitCall_arg(self, ctx:GASDParser.Call_argContext):
         return self.visitChildren(ctx)
 
 

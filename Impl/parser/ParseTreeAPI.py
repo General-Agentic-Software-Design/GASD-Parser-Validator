@@ -23,18 +23,33 @@ class SourceCapture:
 
 
 def parse_type_test(expr):
-    """Parse a complete IS predicate using the grammar's type expression rule."""
+    """Recover the subject and type of a complete, outer IS predicate."""
     while isinstance(expr, GASDParser.ParenExprContext):
         expr = expr.expr()
-    tokens = expr.parser.getTokenStream().tokens[expr.start.tokenIndex:expr.stop.tokenIndex + 1]
-    if not any(token.type == GASDParser.IS_KW for token in tokens):
+    tokens = [token for token in expr.parser.getTokenStream().tokens[expr.start.tokenIndex:expr.stop.tokenIndex + 1]
+              if token.channel == Token.DEFAULT_CHANNEL]
+    depth = 0
+    for index, token in enumerate(tokens):
+        if token.type in (GASDParser.LPAREN, GASDParser.LBRACKET, GASDParser.LBRACE):
+            depth += 1
+        elif token.type in (GASDParser.RPAREN, GASDParser.RBRACKET, GASDParser.RBRACE):
+            depth -= 1
+        elif token.type == GASDParser.IS_KW and depth == 0 and 0 < index < len(tokens) - 1:
+            subject = parse_fragment(tokens[:index], "expr")
+            asserted = parse_fragment(tokens[index + 1:], "type_expr")
+            if subject is not None and asserted is not None:
+                return subject, asserted
+    return None
+
+
+def parse_fragment(tokens, rule):
+    if not tokens:
         return None
     parser = GASDParser(CommonTokenStream(ListTokenSource([copy(token) for token in tokens])))
     parser.removeErrorListeners()
-    predicate = parser.contract_predicate()
-    if (predicate.IS_KW() is not None and parser.getNumberOfSyntaxErrors() == 0
-            and parser.getCurrentToken().type == Token.EOF):
-        return predicate
+    fragment = getattr(parser, rule)()
+    if parser.getNumberOfSyntaxErrors() == 0 and parser.getCurrentToken().type == Token.EOF:
+        return fragment
     return None
 
 
@@ -48,12 +63,17 @@ class _AchievePostconditionChecks(GASDParserListener):
         self.parser = parser
 
     def enterPostcondition_stmt(self, ctx):
-        step = ctx.parentCtx.parentCtx
+        self._check_postconditions(ctx.parentCtx.parentCtx, ctx.postcondition_expr())
+
+    def enterInline_postcondition(self, ctx):
+        self._check_postconditions(ctx.parentCtx, [ctx.postcondition_expr()])
+
+    def _check_postconditions(self, step, conditions):
         action = step.action()
         if action is None or action.start.type != GASDParser.ACHIEVE_KW:
             return
 
-        for condition in ctx.postcondition_expr():
+        for condition in conditions:
             if not self._is_predicate(condition.expr()):
                 self.parser.notifyErrorListeners(
                     "GASD 1.2 ACHIEVE POSTCONDITION requires a comparison or an IS type check",

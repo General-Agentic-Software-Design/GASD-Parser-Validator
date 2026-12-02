@@ -61,23 +61,30 @@ COMPONENT GASDCLI @trace("AC-PARSER-006-01") AS COMP_CLI_MAIN:
 // Execution Flow
 // ===================================================================
 
+TYPE ParsedCLIFlags:
+    ast_sem: Boolean
+
+TYPE CLIValidationSummary:
+    processed: Integer
+
 FLOW execute_cli_validation(args: List<String>) -> Integer:
     1. ACHIEVE "Parse flags (--json, --no-validate, --ast-sem, --ast-output, --ast-combine, --gasd-ver) and positional path arguments":
         POSTCONDITION:
-            flags.ast == undefined
-            flags.ast_sem == true
+            result IS ParsedCLIFlags
+            result.ast_sem == true
+            "The removed ast flag is absent"
         @trace("AC-PARSER-007-01", "AC-PARSER-007-02", "AC-PARSER-007-03", "AC-PARSER-007-04", "AC-V2-009-01") AS ACHIEVE_PARSE_TRACE
     2. ACHIEVE "Determine global_version from --gasd-ver OR default to 1.2":
-        POSTCONDITION: global_version IS String
+        POSTCONDITION: result IS String
         @trace("AC-V2-009-03", "AC-V2-009-04") AS ACHIEVE_VER_TRACE
     3. CREATE target_files: "Empty list of paths"
     4. ACHIEVE "Evaluate each path in args":
-        POSTCONDITION: target_files.count >= 0
+        POSTCONDITION: result IS List<String>
         1. ACHIEVE "Recursively find *.gasd files for directories":
-            POSTCONDITION: result.count >= 0
+            POSTCONDITION: result IS List<String>
             @trace("AC-PARSER-006-02") AS ACHIEVE_FIND_GASD
         2. ACHIEVE "Add direct .gasd files":
-            POSTCONDITION: result.count >= 0
+            POSTCONDITION: result IS List<String>
             @trace("AC-PARSER-006-02") AS ACHIEVE_ADD_DIRECT
         3. LOG "Error for missing paths"
 
@@ -87,9 +94,10 @@ FLOW execute_cli_validation(args: List<String>) -> Integer:
     
     6. CREATE summary: "Counters for success/failure"
     7. ACHIEVE "Iterate through each file in target_files":
-        POSTCONDITION: summary.processed > 0
+        POSTCONDITION: result IS CLIValidationSummary
+        POSTCONDITION: result.processed > 0
         1. ACHIEVE "Read file content":
-            POSTCONDITION: content IS String
+            POSTCONDITION: result IS String
             @trace("AC-PARSER-006-02") AS ACHIEVE_READ_FILE
         2. ACHIEVE "Run GASDParser":
             POSTCONDITION: result IS Any
@@ -106,7 +114,8 @@ FLOW execute_cli_validation(args: List<String>) -> Integer:
             POSTCONDITION: "Output printed"
             @trace("AC-PARSER-006-03") AS ACHIEVE_PRNT_RES
         12. ACHIEVE "Update summary counters":
-            POSTCONDITION: summary.processed > 0
+            POSTCONDITION: result IS CLIValidationSummary
+            POSTCONDITION: result.processed > 0
             @trace("AC-PARSER-006-03") AS ACHIEVE_UPDT_SUM
         
     8. IF "--json, --ast-output or --ast-combine requests an export and validation has no errors":

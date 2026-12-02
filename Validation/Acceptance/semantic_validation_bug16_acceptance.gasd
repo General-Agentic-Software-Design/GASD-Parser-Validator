@@ -1,0 +1,9 @@
+VERSION 1.2
+CONTEXT: "Acceptance scenarios for BUG-16"
+TARGET: "Python3"
+NAMESPACE: "validation.acceptance.bug16"
+TRACE: "BUG-16", "AST-REQ-002", "AST-AC-003-01"
+
+CONSTRAINT: "AT-BUG16-01: Validate and export a nested step with a named String IS predicate, a typed record member, a comparison with a declared call, and arithmetic on a numbered result. Assert the ordered conditionNodes, operand kinds and types, readable IS boundary, source positions, and inventory pointers."
+CONSTRAINT: "AT-BUG16-02: Return flow calls and a component interface call with nested arguments. Assert the qualified callees, argument order, each return type, and inventory pointers."
+CONSTRAINT: "AT-BUG16-03: Strict validation accepts GASD 1.2 MATCH patterns and a quoted CONTRACT CASE outcome."

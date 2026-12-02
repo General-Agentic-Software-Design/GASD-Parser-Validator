@@ -1,7 +1,7 @@
 VERSION 1.2
-NAMESPACE: "gasd.validation.design.json"
 CONTEXT: "Design Validation for JSON Paths"
 TARGET: "Python3"
+NAMESPACE: "gasd.validation.design.json"
 TRACE: "#US-PARSER-010", "#AC-PARSER-010-06"
 
 INVARIANT LOCAL: "Every path emitted by SemanticASTExporter must be relative"

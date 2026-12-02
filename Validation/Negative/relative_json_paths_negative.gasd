@@ -1,7 +1,7 @@
 VERSION 1.2
-NAMESPACE: "gasd.validation.negative.json"
 CONTEXT: "Negative Validation for JSON Paths"
 TARGET: "Python3"
+NAMESPACE: "gasd.validation.negative.json"
 TRACE: "#US-PARSER-010", "#AC-PARSER-010-02"
 
 INVARIANT LOCAL: "Failure to relativize an absolute path must drop it without leaking"

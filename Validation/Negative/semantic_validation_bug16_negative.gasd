@@ -1,0 +1,9 @@
+VERSION 1.2
+CONTEXT: "Negative scenarios for BUG-16"
+TARGET: "Python3"
+NAMESPACE: "validation.negative.bug16"
+TRACE: "BUG-16", "AST-AC-003-01"
+
+CONSTRAINT: "NT-BUG16-01: Reject unbound names and calls, missing concrete fields, unknown asserted types, wrong call arity, wrong argument types, incompatible comparison or IS types, and arithmetic with a nonnumeric operand."
+CONSTRAINT: "NT-BUG16-02: Report the same source-located error in ordinary validation and validated export. Preserve an existing destination on failure."
+CONSTRAINT: "NT-BUG16-03: In strict mode reject quoted step postconditions, EXECUTE, an undeclared action, and a MATCH IS pattern. Reject undeclared EXECUTE targets and malformed MATCH IS arms in compatibility mode."

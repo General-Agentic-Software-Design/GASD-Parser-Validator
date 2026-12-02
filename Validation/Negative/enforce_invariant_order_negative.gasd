@@ -5,9 +5,9 @@ VERSION 1.2
    Exhaustive check of invalid syntactic configurations for INVARIANT.
 */
 
-NAMESPACE: "GASD-Validator.Validation.Negative"
 CONTEXT: "Negative Verification of Invariant Scope Ordering"
 TARGET: "GASD Agent", "Python3"
+NAMESPACE: "GASD-Validator.Validation.Negative"
 TRACE: "US-PARSER-012"
 
 FLOW test_negative_repeated_keywords():

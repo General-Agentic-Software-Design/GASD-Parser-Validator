@@ -1,7 +1,7 @@
 VERSION 1.2
-NAMESPACE: "gasd.validation.acceptance.json"
 CONTEXT: "Acceptance Validation for JSON Paths"
 TARGET: "Python3"
+NAMESPACE: "gasd.validation.acceptance.json"
 TRACE: "#US-PARSER-010", "#AT-PARSER-010-01", "#AT-PARSER-010-02", "#AT-PARSER-010-03", "#AT-PARSER-010-04"
 
 INVARIANT LOCAL: "Standard JSON and Semantic AST must not leak absolute paths"

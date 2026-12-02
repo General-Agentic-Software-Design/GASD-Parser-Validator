@@ -7,9 +7,9 @@ VERSION 1.2
    Based on Design/semantic_validation_marker_design.gasd and US-PARSER-008.
 */
 
-NAMESPACE: "GASD-Validator.Validation.Design"
 CONTEXT: "Verification of Semantic Validation Marker"
 TARGET: "GASD Agent", "Python3"
+NAMESPACE: "GASD-Validator.Validation.Design"
 TRACE: "US-PARSER-008"
 
 IMPORT "../../Design/semantic_validation_marker_design.gasd"

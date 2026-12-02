@@ -41,18 +41,15 @@ FLOW route_and_execute(user_query: String) -> Result<Any>:
         @reasoning("Selecting tool based on query intent") AS TOOL_SELECTION_AUDIT
         TIMEOUT: 5000ms
     2. MATCH result_of(step 1).tool_name:
-        CASE "search":
-            ACHIEVE "WebSearch.search"
-                POSTCONDITION: result.length >= 0
-                TIMEOUT: 10s
-        CASE "db_query":
-            ACHIEVE "Database.query"
-                POSTCONDITION: "Result matches expected schema"
-                TIMEOUT: 2s
-        DEFAULT:
-            ACHIEVE "Generate Direct LLM Response"
-                POSTCONDITION: result IS String
-                TIMEOUT: 30s
+        "search" -> ACHIEVE "WebSearch.search"
+            POSTCONDITION: result.length >= 0
+            TIMEOUT: 10s
+        "db_query" -> ACHIEVE "Database.query"
+            POSTCONDITION: "Result matches expected schema"
+            TIMEOUT: 2s
+        DEFAULT -> ACHIEVE "Generate Direct LLM Response"
+            POSTCONDITION: result IS String
+            TIMEOUT: 30s
     3. ACHIEVE "Summarize Result"
         DEPENDS_ON: [step 2]
         POSTCONDITION: result.length > 0

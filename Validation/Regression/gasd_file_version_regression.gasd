@@ -1,11 +1,11 @@
 VERSION 1.2
-NAMESPACE: "gasd.validation.regression.file_version"
 /*
    Validation: Regression testing for US-PARSER-009
 */
 
 CONTEXT: "Compiler / Language Tooling"
 TARGET: "Python3"
+NAMESPACE: "gasd.validation.regression.file_version"
 TRACE: "#US-PARSER-009", "#RT-PARSER-009-01", "#RT-PARSER-009-02", "#RT-PARSER-009-03"
 
 INVARIANT LOCAL: "Adding version metadata must not break legacy Semantic AST consumers"

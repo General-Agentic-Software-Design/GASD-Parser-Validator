@@ -51,8 +51,7 @@ COMPONENT SemanticASTExporter @trace("AC-PARSER-007-02") AS COMP_ASTEXP_TRACE:
 FLOW system_execution_flow(args: List<String>):
     1. ACHIEVE "Parse CLI arguments":
         POSTCONDITION:
-            flags.ast_sem == true
-            flags.ast == undefined
+            "The semantic AST flag is enabled and the removed ast flag is absent"
         @trace("AC-PARSER-007-01", "AC-PARSER-007-02", "AC-V2-001-03") AS FLOW_TRACE
     2. CREATE version: "Resolve version from --gasd-ver OR default to 1.2"
     3. ACHIEVE "Process input files":

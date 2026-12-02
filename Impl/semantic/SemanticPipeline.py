@@ -6,7 +6,7 @@ from typing import List, Dict, Any, Optional, Union, Set
 from ..ast.ASTNodes import (
     GASDFile, TypeDefinition, ComponentDefinition, FlowDefinition, StrategyDefinition, Decision, 
     QuestionNode, ApprovalNode, ReviewNode, FlowStepNode, TypeExpression, Parameter, MatchNode,
-    ContractDefinition, ModelDefinition, AssumptionDefinition, ResultEqualityOperand
+    ContractDefinition, ModelDefinition, AssumptionDefinition
 )
 from .SemanticNodes import (
     SemanticSystem, NamespaceNode, SystemMetadata, SourceRange, CompilationUnit, ProjectFileNode,
@@ -35,15 +35,17 @@ from .ConstraintValidator import ConstraintValidator
 from .LintEngine import LintEngine
 from .VersionResolver import VersionResolver
 from .ContractValidator import ContractValidator, literal_type_value
+from .StepExpressionResolver import StepExpressionResolver, location as expression_location, member_path
 
 
 _VALUE_PRODUCERS = {"ACHIEVE", "APPLY", "CREATE", "EXECUTE", "TRANSFORM", "UPDATE", "PERSIST"}
 _MEMBER_NAME = re.compile(r"[A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)*")
 
 class SemanticPipeline:
-    def __init__(self, validate_built_in_types: bool = True, *, cpc=False):
+    def __init__(self, validate_built_in_types: bool = True, *, cpc=False, strict_language=False):
         self.validate_built_in_types = validate_built_in_types
         self.cpc = cpc
+        self.strict_language = strict_language
         self.reporter = None
         self.symbol_table = SymbolTable(validate_built_in_types=validate_built_in_types)
         self.annotation_resolver = AnnotationResolver()
@@ -144,9 +146,9 @@ class SemanticPipeline:
                 "enumValues": list(expr.enumValues or ()),
             }
             if hasattr(expr, "recordFields"):
-                resolved.cpc_fields["recordFields"] = [
-                    field.to_dict() for field in self._res_params(expr.recordFields, file)
-                ]
+                fields = self._res_params(expr.recordFields, file)
+                resolved.recordFields = {field.name: field.typeRef for field in fields}
+                resolved.cpc_fields["recordFields"] = [field.to_dict() for field in fields]
         return resolved
 
     def _node_fields(self, node, file, scope):
@@ -229,6 +231,7 @@ class SemanticPipeline:
                 resolved.annotations = self.annotation_resolver.resolve(step.annotations, ScopeEnum.FIELD)
                 if hasattr(step, "type"):
                     resolved.cpc_fields = {"dataType": self._res_type_expr(step.type, file).to_dict()}
+                    step_sources[resolved] = step
             return resolved
 
         # Resolve target expression
@@ -296,7 +299,7 @@ class SemanticPipeline:
             resolved.cpc_fields = {
                 "stepId": getattr(step, "stepId", None),
                 "branch": getattr(step, "branch", None),
-                "conditionNodes": getattr(step, "postconditionNodes", []),
+                "conditionNodes": [dict(node) for node in getattr(step, "postconditionNodes", ())],
             }
             handlers = [
                 child for child in resolved.subSteps
@@ -347,12 +350,6 @@ class SemanticPipeline:
             result_type = field.typeRef
         return result_type
 
-    def _result_equality_operand_type(self, operand: ResultEqualityOperand, result_type: TypeContract) -> Optional[str]:
-        if operand.member_path is None:
-            return operand.literal_type
-        projected = self._project_step_result_type(result_type, operand.member_path)
-        return projected.qualifiedName if projected is not None else None
-
     def _infer_achieve_result_type(self, member_paths, declarations: List[ResolvedTypeNode]) -> Optional[TypeContract]:
         if not member_paths:
             return None
@@ -365,34 +362,6 @@ class SemanticPipeline:
                 match = candidate
         return match
 
-    def _validate_achieve_equalities(self, source: FlowStepNode, location: SourceRange,
-                                    declarations: List[ResolvedTypeNode]) -> None:
-        equalities = getattr(source, "resultEqualities", ())
-        if not equalities:
-            return
-        try:
-            result_type = self._asserted_step_result_type(source, location.file, location)
-        except SemanticError as error:
-            if error.code != "InvalidStepResultType":
-                raise
-            return
-        if result_type is None and not source.resultTypeAssertions:
-            result_type = self._infer_achieve_result_type(source.resultMemberPaths, declarations)
-        if result_type is None:
-            return
-
-        for equality in equalities:
-            left_type = self._result_equality_operand_type(equality.left, result_type)
-            right_type = self._result_equality_operand_type(equality.right, result_type)
-            if {left_type, right_type} == {"Float", "Integer"}:
-                self.reporter.report(StructuredSemanticError(
-                    code="PostconditionTypeMismatch",
-                    message=(f"ACHIEVE postcondition compares {equality.left.text} ({left_type}) "
-                             f"with {equality.right.text} ({right_type}) using ==."),
-                    level=ErrorLevel.ERROR,
-                    location=self._get_range(equality, location.file),
-                ))
-
     def _res_flow_steps(self, flow: FlowDefinition, resolved: ResolvedFlowNode, file: str,
                         declarations: List[ResolvedTypeNode], strict=False) -> List[SemanticFlowStep]:
         step_sources = {}
@@ -402,9 +371,9 @@ class SemanticPipeline:
             if step.stepNumber is not None:
                 numbered_steps[step.stepNumber].append(step)
 
+        if strict:
+            self._validate_step_expressions(resolved, pipeline, step_sources, numbered_steps, declarations)
         for step, source in step_sources.items():
-            if step.operation == "ACHIEVE" and self.flow_analyzer.version == "1.2":
-                self._validate_achieve_equalities(source, step.sourceMap, declarations)
             reference = getattr(source, "stepReference", None)
             if reference is None:
                 continue
@@ -424,7 +393,8 @@ class SemanticPipeline:
                 )
             producer_source = step_sources[producer]
             asserted_type = self._asserted_step_result_type(producer_source, file, step.sourceMap)
-            producer_type = asserted_type or self._created_result_type(getattr(producer_source, "createdType", None), file)
+            producer_type = (asserted_type or self._operation_result_type(producer, resolved)
+                             or self._created_result_type(getattr(producer_source, "createdType", None), file))
             result_type = self._project_step_result_type(producer_type, reference.memberPath) or TypeContract("Any")
             operand = StepReferenceNode(
                 result_type, reference.stepNumber, producer.id, reference.memberPath,
@@ -434,6 +404,157 @@ class SemanticPipeline:
         if strict:
             self._validate_flow_values(resolved, pipeline, step_sources, max(0, max(numbered_steps, default=0)))
         return pipeline
+
+    def _validate_step_expressions(self, flow, steps, sources, numbered, declarations):
+        visible_steps = {}
+        local_result = set()
+
+        def report(error):
+            self.reporter.report(StructuredSemanticError(
+                code=error.code, level=ErrorLevel.ERROR, message=str(error), location=error.location,
+            ))
+
+        def result_type(step):
+            if step.operation not in _VALUE_PRODUCERS:
+                return None
+            source = sources[step]
+            target = getattr(source, "targetSyntax", None)
+            if target is not None and target.kind == "Call":
+                signature = self._resolve_callable(target.value, flow)
+                if signature is not None and signature[2].baseType != "Any":
+                    return signature[2]
+            created = getattr(source, "createdType", None)
+            if created is not None:
+                return self._created_result_type(created, step.sourceMap.file)
+            assertions = () if step in local_result else getattr(source, "resultTypeAssertions", ())
+            for assertion in assertions:
+                try:
+                    resolved = resolver.asserted_type(assertion)
+                except SemanticError:
+                    continue
+                if resolved.baseType != "Any":
+                    return resolved
+            if step.operation == "ACHIEVE" and not assertions and step not in local_result:
+                paths = set()
+                for condition in getattr(source, "postconditionSyntax", ()):
+                    for operand in condition.walk():
+                        root, members = member_path(operand)
+                        if members and root.kind == "Reference" and root.value == "result":
+                            paths.add(members)
+                inferred = self._infer_achieve_result_type(paths, declarations)
+                if inferred is not None:
+                    return inferred
+            return TypeContract("Any")
+
+        resolver = StepExpressionResolver(self, flow, numbered, result_type, visible_steps)
+
+        def walk(block, bindings, preceding=()):
+            bindings = bindings.copy()
+            preceding = list(preceding)
+            for step in block:
+                visible_steps[step] = frozenset(preceding)
+                if "result" in bindings:
+                    local_result.add(step)
+                source = sources.get(step)
+                if source is not None:
+                    try:
+                        self._check_step_syntax(step, source)
+                        target = getattr(source, "targetSyntax", None)
+                        if step.operation == "EXECUTE" and (target is None or target.kind != "Call"):
+                            raise SemanticError(
+                                f"EXECUTE requires a declared operation call, received {source.target!r}.",
+                                step.sourceMap, code="UnresolvedOperation",
+                            )
+                        if (target is not None and target.kind == "Call" and
+                                (step.operation in {"RETURN", "EXECUTE"}
+                                 or (step.operation == "APPLY" and self.strict_language))):
+                            checked = step.operation != "RETURN" or self.strict_language
+                            expression = resolver.resolve(target, bindings, step, checked=checked)
+                            if "callee" in expression.details:
+                                expression.value = step.targetExpression.value
+                                step.targetExpression = expression
+                    except SemanticError as error:
+                        report(error)
+                    for node, condition in zip(step.cpc_fields.get("conditionNodes", []),
+                                               getattr(source, "postconditionSyntax", ())):
+                        try:
+                            if condition.kind == "String":
+                                if self.strict_language:
+                                    raise SemanticError(
+                                        "GASD 1.2 step POSTCONDITION requires a comparison or IS type check. "
+                                        "Quoted outcomes are supported in CONTRACT cases.",
+                                        expression_location(condition), code="QuotedStepPostcondition",
+                                    )
+                                self._step_extension(step, "quoted-step-postcondition")
+                            elif condition.kind in {"Comparison", "Is"}:
+                                expression = resolver.resolve(condition, bindings, step)
+                                node.update({key: value for key, value in expression.to_dict().items() if key != "kind"})
+                            else:
+                                raise SemanticError(
+                                    "GASD 1.2 step POSTCONDITION requires a comparison or an IS type check.",
+                                    expression_location(condition), code="InvalidStepPostcondition",
+                                )
+                        except SemanticError as error:
+                            report(error)
+                    if step.operation == "CREATE" and getattr(source, "createdType", None) is not None:
+                        bindings[source.createdType.baseType] = result_type(step)
+                    elif step.operation == "DATA":
+                        bindings[source.name] = self._res_type_expr(source.type, step.sourceMap.file)
+                    elif step.operation == "VALIDATE" and source.target in bindings:
+                        validated = getattr(source, "validatedType", None)
+                        symbol = self.symbol_table.resolve(validated.baseType) if validated is not None else None
+                        if symbol is not None and symbol.kind == SymbolKind.Type:
+                            bindings[source.target] = self._res_type_expr(validated, step.sourceMap.file)
+                for failure in (step.errorPath, step.otherwisePath):
+                    if failure:
+                        walk([failure], bindings, preceding)
+                if step.operation == "IF":
+                    for arm in ("then", "else", None):
+                        branch = [child for child in step.subSteps if child.cpc_fields.get("branch") == arm]
+                        walk(branch, bindings, preceding)
+                else:
+                    walk(step.subSteps, bindings, preceding)
+                if step.stepNumber is not None:
+                    preceding.append(step)
+
+        walk(steps, {parameter.name: parameter.typeRef for parameter in flow.inputs})
+
+    @staticmethod
+    def _step_extension(step, name):
+        extensions = step.cpc_fields.setdefault("extensions", [])
+        if name not in extensions:
+            extensions.append(name)
+
+    def _check_step_syntax(self, step, source):
+        if getattr(source, "malformedPostcondition", False):
+            raise SemanticError("Invalid POSTCONDITION expression.", step.sourceMap, code="InvalidStepPostcondition")
+        if isinstance(source, MatchNode):
+            for case in source.cases:
+                if case.patternIssue:
+                    raise SemanticError("Malformed MATCH pattern. Use a literal or identifier pattern.",
+                                        self._get_range(case, step.sourceMap.file), code="InvalidMatchPattern")
+            if source.permissiveSubject or any(case.permissiveSyntax for case in source.cases):
+                if self.strict_language:
+                    raise SemanticError("GASD 1.2 MATCH requires an expression and pattern -> action arms.",
+                                        step.sourceMap, code="InvalidMatchPattern")
+                self._step_extension(step, "legacy-match")
+        elif getattr(source, "permissiveAction", False):
+            if step.operation == "MATCH":
+                invalid = next((child for child in step.subSteps if child.operation == "IS"), None)
+                if invalid or self.strict_language:
+                    raise SemanticError("Malformed MATCH arm. Use a literal or identifier pattern followed by ->.",
+                                        (invalid or step).sourceMap, code="InvalidMatchPattern")
+                self._step_extension(step, "legacy-match")
+            elif self.strict_language:
+                raise SemanticError(f"Unsupported GASD 1.2 action {step.operation!r}.",
+                                    step.sourceMap, code="UnsupportedAction")
+            else:
+                self._step_extension(step, "free-form-action")
+        elif step.operation == "EXECUTE":
+            if self.strict_language:
+                raise SemanticError("EXECUTE is a compatibility extension outside GASD 1.2 Appendix A.",
+                                    step.sourceMap, code="UnsupportedAction")
+            self._step_extension(step, "EXECUTE")
 
     def _validate_flow_values(self, flow, pipeline, sources, last_number):
         scope = {parameter.name: parameter.typeRef for parameter in flow.inputs}
@@ -528,7 +649,8 @@ class SemanticPipeline:
             step.targetExpression = operand
             return producer
 
-        actual = self._return_operand_type(text, step, flow, bindings)
+        actual = (step.targetExpression.type if step.targetExpression.kind == "Call"
+                  else self._return_operand_type(text, step, flow, bindings))
         if actual is not None:
             self.flow_analyzer.validate_return_type(step, flow, actual, text)
         return None
@@ -558,6 +680,8 @@ class SemanticPipeline:
         return self._operation_result_type(step, flow)
 
     def _operation_result_type(self, step, flow):
+        if step.targetExpression.kind == "Call":
+            return step.targetExpression.type
         target = ungroup_return_operand(step.targetExpression.value)
         if step.operation == "APPLY":
             match = re.match(r"STRATEGY\s+([\w.-]+)", target)
@@ -572,16 +696,22 @@ class SemanticPipeline:
                     return None
         if not match:
             return None
-        name = match[1]
+        signature = self._resolve_callable(match[1], flow)
+        return signature[2] if signature is not None else None
+
+    def _resolve_callable(self, name, flow):
         namespace, _, _ = flow.fqn.rpartition(".")
         symbol = self.symbol_table.resolve(f"{namespace}.{name}" if namespace else name) or self.symbol_table.resolve(name)
         if symbol and symbol.kind in {SymbolKind.Flow, SymbolKind.Strategy}:
-            return symbol.nodeLink.output
+            operation = symbol.nodeLink
+            return operation.fqn, [item.typeRef for item in operation.inputs], operation.output or TypeContract("Void")
         component, _, method = name.rpartition(".")
         if component:
             symbol = self.symbol_table.resolve(component)
             if symbol and symbol.kind == SymbolKind.Component and method in symbol.nodeLink.methods:
-                return symbol.nodeLink.methods[method].output
+                operation = symbol.nodeLink.methods[method]
+                return (f"{symbol.nodeLink.fqn}.{method}", [item.typeRef for item in operation.inputs],
+                        operation.output or TypeContract("Void"))
         return None
 
     def _validate_create(self, step, source):

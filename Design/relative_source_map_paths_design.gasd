@@ -46,9 +46,8 @@ COMPONENT PathRelativizer @id("COMP_PATH_REL") AS ID_COMP_PATH_REL:
 FLOW relativize_path(path: String, cwd: String) -> String @id("FLOW_RELAVI_LOGIC") AS ID_FLOW_RELAVI:
     1. MATCH path:
         "stdin" | "<string>" | "virtual:*" -> RETURN path @trace("AC-PARSER-010-05") AS ID_STDIN_TRACE
-        DEFAULT:
-            ACHIEVE "Compute real relative path" @trace("AC-PARSER-010-01") AS ID_REL_TRACE
-                POSTCONDITION: "Relative path calculated via realpath"
+        DEFAULT -> ACHIEVE "Compute real relative path" @trace("AC-PARSER-010-01") AS ID_REL_TRACE
+            POSTCONDITION: "Relative path calculated via realpath"
     2. ACHIEVE "Apply normalization" @trace("AC-PARSER-010-03") AS ID_NORM_TRACE
         POSTCONDITION: "Output uses forward slashes"
     3. ACHIEVE "Handle parent directory escape" @trace("AC-PARSER-010-04") AS ID_PARENT_TRACE
@@ -57,18 +56,15 @@ FLOW relativize_path(path: String, cwd: String) -> String @id("FLOW_RELAVI_LOGIC
 
 FLOW structural_relativization(obj: Any, cwd: String) -> Any @id("FLOW_STRUCT_REL") AS ID_FLOW_STRUCT:
     @trace("AC-PARSER-010-06") AS ID_STRUCT_TRACE
-    1. MATCH obj:
-        IS Dictionary -> 
-            FOR EACH key, value in obj:
-                relativize(key, cwd)
-                relativize(value, cwd)
-        IS List ->
-            FOR EACH item in obj:
-                relativize(item, cwd)
-        IS String AND IS AbsolutePath ->
-            relativize_path(obj, cwd)
-        DEFAULT -> RETURN obj
-    2. RETURN obj
+    1. IF "obj is a dictionary":
+        ACHIEVE "Relativize each dictionary key and value recursively"
+            POSTCONDITION: "The dictionary preserves its entries with normalized paths"
+    2. IF "obj is a list":
+        ACHIEVE "Relativize each list item recursively"
+            POSTCONDITION: "The list preserves its item order"
+    3. IF "obj is a string containing an absolute path":
+        RETURN relativize_path(obj, cwd)
+    4. RETURN obj
 
 // ===================================================================
 // Constraints

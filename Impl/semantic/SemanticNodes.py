@@ -158,11 +158,13 @@ class ResolvedParameter:
 
 
 class ResolvedExpression:
-    def __init__(self, kind: str, type_contract: TypeContract, value: Any = None, dependencies: Optional[List[SymbolLink]] = None):
+    def __init__(self, kind: str, type_contract: TypeContract, value: Any = None,
+                 dependencies: Optional[List[SymbolLink]] = None, *, details=None):
         self.kind = kind
         self.type = type_contract
         self.value = value
         self.dependencies = dependencies or []
+        self.details = details or {}
 
     def to_dict(self):
         d = {
@@ -172,7 +174,7 @@ class ResolvedExpression:
         }
         if self.value is not None:
             d["value"] = self.value
-        return d
+        return {**d, **self.details}
 
 
 class StepReferenceNode(ResolvedExpression):

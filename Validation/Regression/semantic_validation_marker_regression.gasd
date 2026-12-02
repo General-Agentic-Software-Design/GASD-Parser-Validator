@@ -6,9 +6,9 @@ VERSION 1.2
    not negatively impact legacy (v1.1) processing or existing JSON consumers.
 */
 
-NAMESPACE: "GASD-Validator.Validation.Regression"
 CONTEXT: "Regression Verification for US-PARSER-008"
 TARGET: "GASD Agent"
+NAMESPACE: "GASD-Validator.Validation.Regression"
 TRACE: "US-PARSER-008"
 
 // See Design/semantic_validation_marker_design.gasd for the marker structure.

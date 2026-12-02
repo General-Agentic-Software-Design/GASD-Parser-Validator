@@ -5,6 +5,7 @@ from copy import deepcopy
 from dataclasses import asdict, dataclass
 from hashlib import sha512
 import json
+import os
 from types import SimpleNamespace
 
 from ..ast.ASTNodes import MatchNode
@@ -13,6 +14,7 @@ from .ASTProvenance import BYTE_HASH_KEY, content_fingerprints
 from .FlowAnalyzer import ungroup_return_operand
 from .SemanticNodes import ScopeEnum
 from .SymbolTable import BuiltinTypeRegistry
+from .VersionResolver import VersionResolver
 
 
 VERSION = 1
@@ -96,11 +98,28 @@ def _difference(expected, actual, field="value"):
 class CPCInventory:
     """Immutable expectations taken from syntax before semantic conversion."""
 
-    def __init__(self, sources, paths, digests, *, executable=False):
+    def __init__(self, sources, paths, digests, *, executable=False, global_version=None):
         self.paths = dict(paths)
         self.sources = [{"path": path, "sha512": digest} for path, digest in sorted(digests.items())]
         self.syntax = {source.sourceFile: source for source in sources}
         self.namespaces = {source.sourceFile: _namespace(source) for source in sources}
+        self.formal_steps = {
+            source.sourceFile for source in sources
+            if VersionResolver.validation_version(
+                global_version or VersionResolver.resolve_declared_version(source) or "1.1"
+            ) == "1.2"
+        }
+        self.operations = {}
+        for source in sources:
+            namespace = self.namespaces[source.sourceFile]
+            for declaration in source.flows:
+                self.operations[self._qualified(namespace, declaration.name)] = (source, declaration.returnType)
+            for declaration in source.strategies:
+                self.operations[self._qualified(namespace, declaration.name)] = (source, declaration.output)
+            for component in source.components:
+                for method in component.methods:
+                    name = self._qualified(namespace, f"{component.name}.{method.name}")
+                    self.operations[name] = (source, method.returnType)
         self.occurrences = []
         self.entrypoints = {}
         self.executable = executable
@@ -209,6 +228,57 @@ class CPCInventory:
             fields["output"] = self._type(result_type, source, address + ("output",), owner)
         return fields
 
+    @staticmethod
+    def _qualified(namespace, name):
+        return name if namespace == "global" else f"{namespace}.{name}"
+
+    def _callee(self, source, name):
+        namespace = self.namespaces[source.sourceFile]
+        candidates = [self._qualified(namespace, name), name]
+        prefix, separator, tail = name.partition(".")
+        if separator:
+            for resolved in source.cpc_imports:
+                provider = self.namespaces.get(resolved["path"])
+                if resolved["alias"] == prefix and provider is not None:
+                    candidates.append(self._qualified(provider, tail))
+        return next((candidate for candidate in candidates if candidate in self.operations), None)
+
+    def _operand(self, syntax, source):
+        kind = syntax.kind
+        path, line, column = self._location(syntax)
+        fields = {"kind": kind, "sourceMap": {"file": path, "startLine": line, "startCol": column}}
+        if kind in {"Comparison", "Arithmetic", "Is"}:
+            fields.update(operator=syntax.operator, left=self._operand(syntax.operands[0], source))
+            if kind == "Is":
+                asserted = syntax.asserted_type
+                if asserted.baseType in BuiltinTypeRegistry.GENERIC_ARG_COUNTS and not asserted.genericArgs:
+                    fields["assertedType"] = {"baseType": asserted.baseType}
+                else:
+                    fields["assertedType"] = self._type(asserted, source)
+            else:
+                fields["right"] = self._operand(syntax.operands[1], source)
+        elif kind == "Call":
+            fields.update(name=syntax.value, arguments=[self._operand(arg, source) for arg in syntax.operands])
+            callee = self._callee(source, syntax.value)
+            if callee is not None:
+                provider, output = self.operations[callee]
+                fields.update(callee=callee, type=self._type(output, provider) if output else {"baseType": "Void"})
+            elif syntax.receiver is not None and syntax.value.rsplit(".", 1)[-1] in {"contains", "contains_all"}:
+                fields.update(callee=f"List.{syntax.value.rsplit('.', 1)[-1]}",
+                              receiver=self._operand(syntax.receiver, source))
+        elif kind == "StepReference":
+            fields.update(stepNumber=syntax.value, memberPath=[])
+        elif kind == "Member":
+            fields.update(value=syntax.value, receiver=self._operand(syntax.operands[0], source))
+        elif kind == "Unsupported":
+            fields["value"] = syntax.text
+        elif syntax.value is not None:
+            value = syntax.value
+            if isinstance(value, str) and os.path.isabs(value):
+                value = self.paths.get(value, os.path.relpath(os.path.realpath(value), os.path.realpath(os.getcwd())))
+            fields["value"] = value
+        return fields
+
     def _step(self, node, owner, address, branch=None):
         if isinstance(node, MatchNode):
             self._match(node, owner, address, branch)
@@ -234,6 +304,12 @@ class CPCInventory:
                 "kind": "StepReference", "stepNumber": node.stepReference.stepNumber,
                 "memberPath": node.stepReference.memberPath,
             }
+        source = self.syntax[node.sourceFile]
+        formal = node.sourceFile in self.formal_steps
+        syntax = getattr(node, "targetSyntax", None)
+        if (formal and operation in {"RETURN", "EXECUTE"} and syntax is not None
+                and syntax.kind == "Call" and self._callee(source, syntax.value) is not None):
+            operand.update(self._operand(syntax, source))
         fields = {"operation": operation, "targetExpression": operand, "annotations": annotations}
         if kind != "branch":
             fields.update(
@@ -246,8 +322,14 @@ class CPCInventory:
             conditions = getattr(node, "postconditionNodes", [])
             fields["conditionNodes"] = [self._serialized(condition) for condition in conditions]
             for index, condition in enumerate(conditions):
+                expected = self._serialized(condition)
+                if formal:
+                    authored = node.postconditionSyntax[index]
+                    if authored.kind in {"Comparison", "Is"}:
+                        expected.update({key: value for key, value in self._operand(authored, source).items()
+                                         if key != "kind"})
                 self._add(condition, "postcondition", owner, address + ("conditionNodes", index),
-                          self._serialized(condition), map_location=False)
+                          expected, map_location=False)
         else:
             fields["branch"] = "otherwise"
         steps = [

@@ -6,9 +6,9 @@ VERSION 1.2
    invalid inputs and configurations for GASD v2.0.
 */
 
-NAMESPACE: "GASD-Validator.Validation.Negative"
 CONTEXT: "Verification of Error Handling and Reject Logic"
 TARGET: "GASD Agent"
+NAMESPACE: "GASD-Validator.Validation.Negative"
 TRACE: "US-V2-001", "US-PARSER-007"
 
 FLOW validate_negative_scenarios():
@@ -37,7 +37,7 @@ FLOW validate_negative_scenarios():
     4. ACHIEVE "Reject: Usage of legacy --ast flag":
         POSTCONDITION:
             result.code == "UNKNOWN_ARGUMENT"
-            exit_code == 1
+            result.exit_code == 1
         @trace(#AC-PARSER-007-01) AS ACHIEVE_NEG_AST_TRACE
     
     5. ACHIEVE "Reject: Version mismatch between --gasd-ver and VERSION directive":
@@ -48,7 +48,7 @@ FLOW validate_negative_scenarios():
 
     // --- Structural Errors ---
     6. ACHIEVE "Reject: Invalid VERSION directive placement (not at top)":
-        POSTCONDITION: result IS SyntaxError
+        POSTCONDITION: "The result is a syntax error"
         @trace(#AC-V2-001-01) AS ACHIEVE_NEG_PLACE_TRACE
 
     7. ENSURE "All critical error conditions are formally identified and rejected"

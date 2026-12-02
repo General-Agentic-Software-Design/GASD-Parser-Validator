@@ -45,14 +45,11 @@ FLOW run_goodnight_scene() -> Result<Void>:
 
 FLOW toggle_device(device: DeviceType, state: Boolean) -> Result<Void>:
     1. MATCH device.protocol:
-        CASE "MATTER":
-            ACHIEVE "Send Matter Command"
-                POSTCONDITION: "UDP Cluster command acknowledged"
-        CASE "ZIGBEE":
-            ACHIEVE "Send Zigbee Protocol Frame"
-                @monitor("Zigbee Bridge Status") AS ZIGBEE_COMM_AUDIT
-                POSTCONDITION: result.status == "DELIVERED"
-        DEFAULT:
-            ACHIEVE "Send REST API Request"
-                POSTCONDITION: result.status_code == 200
+        "MATTER" -> ACHIEVE "Send Matter Command"
+            POSTCONDITION: "UDP Cluster command acknowledged"
+        "ZIGBEE" -> ACHIEVE "Send Zigbee Protocol Frame"
+            @monitor("Zigbee Bridge Status") AS ZIGBEE_COMM_AUDIT
+            POSTCONDITION: result.status == "DELIVERED"
+        DEFAULT -> ACHIEVE "Send REST API Request"
+            POSTCONDITION: result.status_code == 200
     2. RETURN Void

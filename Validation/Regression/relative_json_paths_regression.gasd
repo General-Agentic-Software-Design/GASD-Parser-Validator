@@ -1,7 +1,7 @@
 VERSION 1.2
-NAMESPACE: "gasd.validation.regression.json"
 CONTEXT: "Regression Validation for JSON Paths"
 TARGET: "Python3"
+NAMESPACE: "gasd.validation.regression.json"
 TRACE: "#US-PARSER-010", "#RT-PARSER-010-01", "#RT-PARSER-010-02", "#RT-PARSER-010-03"
 
 INVARIANT LOCAL: "Legacy JSON standard output must align with Semantic AST relativization"

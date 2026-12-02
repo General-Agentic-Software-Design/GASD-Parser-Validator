@@ -51,6 +51,8 @@ COMPONENT SemanticArtifact:
 COMPONENT ASTProvenance:
     PATTERN: "Strategy"
     INTERFACE:
+        sha512_hex(data: Bytes) -> String
+        parse_json(serialized: String) -> Any
         canonical_content(artifact: Map<String, Any>) -> Bytes
         content_fingerprints(artifact: Map<String, Any>) -> ContentFingerprints
         report_fingerprints(delivered_bytes: Bytes, content: ContentFingerprints) -> ProvenanceFingerprints
@@ -150,7 +152,7 @@ FLOW capture_source(input_path: String) -> SourceCapture:
         RETURN result
     2. APPLY STRATEGY read_source_snapshot(input_path) @trace("AC-AST-PROVENANCE-014-02") AS AST_READ_ONCE
         POSTCONDITION: result IS SourceCapture
-        POSTCONDITION: result.sha512 == SHA512_HEX(result.data)
+        POSTCONDITION: result.sha512 == ASTProvenance.sha512_hex(result.data)
     3. RETURN result_of(step 2)
 
 FLOW capture_source_queue(state: CapturedInputs, strict: Boolean) -> CapturedInputs:
@@ -192,7 +194,7 @@ FLOW deliver_artifact(request: ExportRequest, payload: Bytes) -> DeliveryOutcome
     2. RETURN ArtifactDelivery.write_file(request.file_path, payload)
 
 FLOW prepare_report_content(serialized: String) -> Optional<ContentFingerprints>:
-    1. EXECUTE parse_json(serialized)
+    1. EXECUTE ASTProvenance.parse_json(serialized)
     2. IF result_of(step 1).semantic_validate != null:
         CREATE ContentFingerprints:
             semantic_ast_content_sha512 = result_of(step 1).semantic_validate.semantic_ast_content_sha512
