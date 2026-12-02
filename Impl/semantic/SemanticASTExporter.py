@@ -82,6 +82,8 @@ class SemanticASTExporter:
                 elif k in path_keys and isinstance(v, str):
                     # Relativize standalone path fields
                     new_obj[new_k] = self._format_path(v, cwd)
+                elif k == "operator" and v == "/":
+                    new_obj[new_k] = v
                 else:
                     new_obj[new_k] = self.relativize_dict(v, cwd)
             return new_obj

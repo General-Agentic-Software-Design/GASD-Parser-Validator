@@ -2,7 +2,7 @@
 
 The official, canonical parser and validator for the **General Agentic Software Design (GASD)** specification language (Version **1.2**).
 
-Version **2.2.11** includes the BUG-14 fix for mixed `Float` and `Integer` equality comparisons on GASD 1.2 `ACHIEVE` results with uniquely inferred types. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.11.md)
+Version **2.2.13** validates GASD 1.2 step postconditions and preserves typed predicates and calls in the semantic AST. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.13.md)
 
 ## Project Structure
 
@@ -41,7 +41,7 @@ By enforcing strict, language-level compliance through standard compiler design,
 The easiest way to use the parser is to install it as a standalone tool:
 
 ```bash
-python3 -m pip install Build/Installation/dist/gasd_parser-2.2.11-py3-none-any.whl
+python3 -m pip install Build/Installation/dist/gasd_parser-2.2.13-py3-none-any.whl
 ```
 
 To uninstall the standalone CLI:
@@ -97,11 +97,19 @@ gasd_parser --ast-combine spec1.gasd spec2.gasd > combined.json
 
 `--json` selects a JSON validation report on stderr and sends the AST to stdout unless `--ast-output` selects a file. File export without `--json` prints a human-readable report on stderr. Validated exports have a top-level `SemanticSystem`. Separate invocations can have different generated node IDs and validation timestamps.
 
+### Validate step postconditions
+
+GASD 1.2 semantic validation resolves names, fields, and call signatures in step postconditions and checks operand types. Validated ASTs include the operator and typed operands in `conditionNodes`. A resolved return call includes its qualified callee, ordered arguments, and return type in `targetExpression`.
+
+Use `--strict` to reject quoted step postconditions, `EXECUTE`, free-form actions, and nonstandard `MATCH` syntax in GASD 1.2. Quoted `CONTRACT CASE` outcomes are valid in strict mode. The default mode identifies accepted step extensions in the semantic AST's `extensions` fields.
+
 ### Validate step-result return types
 
 Ordinary semantic validation checks `RETURN result_of(step N)` against its flow's declared output. GASD 1.2 requires type evidence for concrete parts of that output. The producer's `CREATE` declaration or `POSTCONDITION: result IS T` can supply the type. A missing or incompatible type blocks a validated AST export.
 
 An `ENSURE` guard has no result. Returning its result produces `StepHasNoResult` at the `RETURN` and blocks validated AST export, even when the flow declares `Any` or the guard has a type assertion.
+
+In GASD 1.2, `RETURN result` resolves to the available producer on its execution path unless a local name or parameter named `result` is declared. The parser checks known literal, parameter, member, and call return types against the flow output. A missing operand or an unbound return name blocks validated AST export.
 
 ### Validate an executable
 

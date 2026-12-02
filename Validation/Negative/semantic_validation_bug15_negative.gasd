@@ -1,0 +1,9 @@
+VERSION 1.2
+CONTEXT: "Negative scenarios for BUG-15"
+TARGET: "Python3"
+NAMESPACE: "validation.negative.bug15"
+TRACE: "BUG-15", "AC-V2-004-03", "AC-V2-006-05"
+
+CONSTRAINT: "Reject a bare result with no producer, a branch-only producer used after its branch, a producer with insufficient type evidence, an unbound return name, an operandless RETURN, a String literal returned as List, and a String parameter returned as Integer."
+CONSTRAINT: "Reject NAMESPACE before CONTEXT and TARGET, a header with a missing directive, a second import covered only by the first import's contract, a GLOBAL invariant lacking an attached enforcement comment, a non-exhaustive String MATCH, and a CREATE missing a required field."
+CONSTRAINT: "Both ordinary semantic validation and combined export exit with status 1 and a source-located diagnostic for each invalid case. A failed export does not write a new AST."

@@ -57,8 +57,11 @@ FLOW validate_duplicate_names() -> List<SemanticError>:
         POSTCONDITION: "The set contains every declared DECISION name."
     10. ACHIEVE "Verify that no duplicate DECISION names exist":
         POSTCONDITION: "Each repeated DECISION name is recorded as a duplicate."
-    11. ENSURE "All names are unique within their construct kind"
-        OTHERWISE RETURN "List of SemanticError for each duplicate"
+    11. ACHIEVE "Collect the diagnostics for this pass":
+        POSTCONDITION: result IS List<SemanticError>
+        POSTCONDITION: "List of SemanticError for each duplicate"
+    12. ENSURE "All names are unique within their construct kind"
+        OTHERWISE RETURN result_of(step 11)
 
 /// Pass 2: Required Sections Validation
 /// Ensures mandatory directives and structure are present.
@@ -77,8 +80,11 @@ FLOW validate_required_sections() -> List<SemanticError>:
         POSTCONDITION: "Each DECISION without a CHOSEN field has a diagnostic."
     6. ACHIEVE "Check that every FLOW has at least one step":
         POSTCONDITION: "Each FLOW without steps has a diagnostic."
-    7. ENSURE "All required sections are present"
-        OTHERWISE RETURN "List of SemanticError for missing sections"
+    7. ACHIEVE "Collect the diagnostics for this pass":
+        POSTCONDITION: result IS List<SemanticError>
+        POSTCONDITION: "List of SemanticError for missing sections"
+    8. ENSURE "All required sections are present"
+        OTHERWISE RETURN result_of(step 7)
 
 /// Pass 3: Reference Resolution
 /// Ensures all cross-references between constructs resolve to valid targets.
@@ -142,7 +148,10 @@ FLOW run_all_validations(ast: GASDFile) -> List<SemanticError>:
     4. ACHIEVE "Run validate_error_locations()":
         POSTCONDITION: "The accumulated diagnostics carry the source locations and context checked by the location pass."
         @trace("AC-PARSER-004-04") AS TRACE_RUN_LOCATION_CHECK
-    5. RETURN "Merged list of all SemanticErrors"
+    5. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<SemanticError>
+        POSTCONDITION: "Merged list of all SemanticErrors"
+    6. RETURN result_of(step 5)
 
 // ===================================================================
 // Constraints

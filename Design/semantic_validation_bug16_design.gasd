@@ -1,0 +1,21 @@
+VERSION 1.2
+CONTEXT: "Resolve GASD step postconditions and preserve semantic operands"
+TARGET: "Python3"
+NAMESPACE: "design.semantic_validation_bug16"
+TRACE: "BUG-16", "AC-V2-003-02", "AST-REQ-002", "AST-AC-003-01"
+
+CONSTRAINT: "For GASD 1.2, resolve every machine-readable step POSTCONDITION through the same semantic pass for ordinary validation and validated export. Visit inline, block, and nested predicates on all action kinds. Require a comparison or IS at the root and preserve the authored order."
+
+CONSTRAINT: "Resolve a predicate in the owning flow and its lexical scope. Include parameters, preceding visible typed bindings and numbered step results. A step's unbound name result denotes that step's output. Use a declared operation, CREATE type, or a whole-result IS assertion on the same step as evidence. An ACHIEVE with a prose target introduces a dynamic result when concrete evidence is unavailable. Allow dynamic access through a declared Any value. Report unbound roots, missing members of concrete types, and unresolved or ambiguous callees at the offending expression."
+
+CONSTRAINT: "Provide the standard-output observation from the GASD 1.2 Hello World example through stdout.line_count as Integer and stdout.last_line as String. A locally declared stdout binding takes precedence."
+
+CONSTRAINT: "Use the existing flow, strategy, and component interface declarations to resolve calls. Validate positional argument counts and types against their signatures, including nested calls. Recognize the existing numbered result expression and typed collection members used in bundled designs. Resolve literals, parenthesized expressions, field paths, and arithmetic recursively."
+
+CONSTRAINT: "Check comparisons once operand types are known. Equality and inequality require compatible types, including comparison of an Optional with null. Distinguish Integer from Float for equality. Order numeric operands and compatible ordered values. Arithmetic requires numbers and preserves Integer or Float type according to the operator and operands. IS resolves its asserted type and permits refinement from Any and Optional. Diagnose incompatible operands with predicate source coordinates."
+
+CONSTRAINT: "Preserve each comparison and IS in conditionNodes as a structured node containing the operator, operand expressions and types, and the asserted type for IS. Preserve a readable postconditions entry with an explicit IS boundary. Export a resolved call in a RETURN or predicate as a Call with its qualified callee, ordered arguments, return type, and source location. Keep the syntax-only route available for inspection."
+
+CONSTRAINT: "Reconcile authored predicate structure and return call structure against the semantic AST. Include operator, operand order, callee, and argument order in the occurrence comparison. A missing or changed occurrence or a validation error prevents publication of a PASSED artifact. Valid reference and arithmetic comparisons remain eligible for GASD validation. The exported operand kinds and compatibility markers let downstream CPC tools evaluate their own proof rules."
+
+CONSTRAINT: "For GASD 1.2, --strict rejects quoted step postconditions, EXECUTE, unrecognized actions, and MATCH patterns or arm syntax outside Appendix A. A quoted CONTRACT CASE outcome remains valid. Compatibility mode accepts quoted step evidence and declared EXECUTE calls and identifies them in the semantic AST. Report undeclared EXECUTE targets and malformed MATCH arms. Preserve the legacy GASD 1.1 validation path."

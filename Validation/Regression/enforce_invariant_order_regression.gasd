@@ -5,9 +5,9 @@ VERSION 1.2
    Ensures that existing valid invariant patterns continue to function correctly.
 */
 
-NAMESPACE: "GASD-Validator.Validation.Regression"
 CONTEXT: "Regression Verification of Invariant Scope Ordering"
 TARGET: "GASD Agent", "Python3"
+NAMESPACE: "GASD-Validator.Validation.Regression"
 TRACE: "US-PARSER-012"
 
 FLOW test_regression_unscoped_invariant():

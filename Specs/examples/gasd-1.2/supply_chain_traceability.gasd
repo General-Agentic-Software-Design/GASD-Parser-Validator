@@ -15,6 +15,10 @@ NAMESPACE: "org.gasd.realistic.supplychain"
 
 TYPE Address: String
 
+TYPE OwnershipCheck:
+    sender: Address
+    current_owner: Address
+
 TYPE ProductBatch:
     batch_id: UUID @pii_redact AS BATCH_ID_AUDIT
     origin_supplier_id: String
@@ -52,7 +56,8 @@ CONTRACT SupplyChainRegistry.record_transfer:
 
 FLOW log_product_milestone(batch_id: UUID, details: String) -> Result<Void>:
     1. ACHIEVE "Verify On-chain Ownership"
-        POSTCONDITION: msg.sender == current_owner
+        POSTCONDITION: result IS OwnershipCheck
+        POSTCONDITION: result.sender == result.current_owner
     2. ACHIEVE "SupplyChainRegistry.add_transformation"
         DEPENDS_ON: [step 1]
         POSTCONDITION: "Step added to transformation_history"

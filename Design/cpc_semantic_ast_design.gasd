@@ -36,6 +36,7 @@ FLOW capture_checked_inputs(request: Any) -> CheckedInputs:
         POSTCONDITION: "The parse trees and hashes are derived from the same captured bytes and all consumed logical paths are known"
     2. ACHIEVE "Collect source occurrences and their authored semantics from syntax before constructing the semantic AST"
         POSTCONDITION: "The expected occurrence identity includes coordinates and qualified ownership and retains semantic values and ordering"
+        POSTCONDITION: result IS CheckedInputs
     3. RETURN result
 
 FLOW export_cpc_artifact(inputs: CheckedInputs, request: Any):

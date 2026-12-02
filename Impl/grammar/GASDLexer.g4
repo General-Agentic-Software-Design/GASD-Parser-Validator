@@ -68,7 +68,7 @@ ELSE_KW        : 'ELSE' ;
 VIA_KW         : 'via' ;
 CONTAINS_KW    : 'CONTAINS' ;
 HAS_KW         : 'HAS' ;
-TO_KW          : 'to' ;
+TO_KW          : 'to' | 'TO' ;
 RESOURCES_KW   : 'RESOURCES' ;
 
 STRATEGY_KW    : 'STRATEGY' ;

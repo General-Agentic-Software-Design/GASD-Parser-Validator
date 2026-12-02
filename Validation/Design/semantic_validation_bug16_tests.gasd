@@ -1,0 +1,9 @@
+VERSION 1.2
+CONTEXT: "Design validation for BUG-16"
+TARGET: "Python3"
+NAMESPACE: "validation.design.bug16"
+TRACE: "BUG-16", "AST-REQ-002"
+
+CONSTRAINT: "DT-BUG16-01: Resolve machine-readable postconditions on ACHIEVE and other action kinds from the owning scope. Let the action result or its whole-result IS assertion supply type evidence and visit each nested predicate once."
+CONSTRAINT: "DT-BUG16-02: Build an independently sourced occurrence for each predicate and return call. Reconcile the occurrence against structured semantic fields, preserving source coordinates and authored operand order."
+CONSTRAINT: "DT-BUG16-03: Validate and export the complete Design directory. The provenance hash resolves to its declared signature, named or result IS predicates stay structured, and the compatibility extensions are marked."

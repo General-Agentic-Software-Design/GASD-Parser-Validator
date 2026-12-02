@@ -1,7 +1,7 @@
 VERSION 1.2
-NAMESPACE: "gasd.validation.acceptance.cli"
 CONTEXT: "Acceptance Validation for Default CLI Output"
 TARGET: "Python3"
+NAMESPACE: "gasd.validation.acceptance.cli"
 TRACE: "#US-PARSER-011", "#AT-PARSER-011-01", "#AT-PARSER-011-02", "#AT-PARSER-011-03"
 
 INVARIANT LOCAL: "CLI must print version, build info, and help strings when invoked without arguments"

@@ -2,11 +2,12 @@
 
 import ast
 import re
-from collections import Counter, deque
+from collections import Counter, defaultdict, deque
 
 from .SemanticErrorReporter import ErrorLevel, StructuredSemanticError
 from .SemanticNodes import SourceRange
 from .SymbolTable import BuiltinTypeRegistry
+from .VersionResolver import VersionResolver
 
 NUMERIC_TYPES = {"Integer", "Int", "Int32", "Float", "Decimal"}
 _DURATION = re.compile(r"([0-9]+)(ms|s|m)\Z")
@@ -37,6 +38,7 @@ class ContractValidator:
     def __init__(self, files, reporter):
         self.files = files
         self.reporter = reporter
+        self.contract_providers = defaultdict(set)
 
     def _report(self, file, node, message):
         self.reporter.report(StructuredSemanticError(
@@ -157,6 +159,7 @@ class ContractValidator:
             self._report(file, contract, f"CONTRACT '{contract.name}' input signature differs from the interface method.")
         if contract.output and self._signature_type(file, contract.output) != self._signature_type(provider, method.returnType):
             self._report(file, contract, f"CONTRACT '{contract.name}' output type differs from the interface method.")
+        return provider
 
     def _operand_type(self, file, guard, operand, inputs):
         kind = operand["kind"]
@@ -222,9 +225,29 @@ class ContractValidator:
                     self._report(file, guard, f"WHEN operator '{guard.operator}' requires numeric operands.")
 
     def validate(self, contract, file, cases):
-        self._validate_signature(contract, file)
+        before = len(self.reporter.errors)
+        provider = self._validate_signature(contract, file)
         for duplicate in contract.duplicateCases:
             self._report(file, duplicate, f"Duplicate CASE '{duplicate.name}' in CONTRACT '{contract.name}'.")
         inputs = {parameter.name: parameter.type for parameter in contract.inputs}
         for case in cases:
             self._validate_case(file, case, inputs)
+        if provider is not None and len(self.reporter.errors) == before:
+            self.contract_providers[file.filePath].add(provider.filePath)
+
+    def validate_imports(self, cli_version):
+        for file in self.files.values():
+            declared = VersionResolver.resolve_declared_version(file.syntacticRoot)
+            if VersionResolver.validation_version(cli_version or declared or "1.1") != "1.2":
+                continue
+            directives = [d for d in file.syntacticRoot.directives if d.directiveType == "IMPORT"]
+            for dependency, directive in zip(file.imports, directives):
+                path = dependency["path"]
+                if path in self.contract_providers[file.filePath] or path in self.contract_providers[path]:
+                    continue
+                self.reporter.report(StructuredSemanticError(
+                    code="LINT-002", level=ErrorLevel.ERROR,
+                    message=f"IMPORT {directive.values[0]} has no corresponding CONTRACT for its provider.",
+                    location=SourceRange(file.filePath, directive.line, directive.column,
+                                         directive.endLine, directive.endColumn),
+                ))

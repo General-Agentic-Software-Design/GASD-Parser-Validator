@@ -6,9 +6,9 @@ VERSION 1.2
    Design/component_design.gasd for GASD v2.0.
 */
 
-NAMESPACE: "GASD-Validator.Validation.Design"
 CONTEXT: "Verification of High-Level Design Integrity"
 TARGET: "GASD Agent"
+NAMESPACE: "GASD-Validator.Validation.Design"
 TRACE: "US-V2-001", "US-PARSER-007"
 
 FLOW validate_core_architecture():

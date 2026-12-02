@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Design: AST — Abstract Syntax Tree Model
    ==========================================
@@ -58,7 +58,7 @@ DECISION "AST Node Identity":
     ALTERNATIVES: ["Discriminated Union with NodeKind Enum", "Class-based Polymorphism"]
     AFFECTS: [ASTNodes]
 
-DECISION "AST Serialization Format" @trace("AC-PARSER-007-03"):
+DECISION "AST Serialization Format" @trace("AC-PARSER-007-03") AS TRACE_AC_PARSER_007_03:
     CHOSEN: "JSON"
     RATIONALE: "JSON is the industry standard for structured data exchange and is easily consumable by downstream tooling."
     ALTERNATIVES: ["JSON", "XML", "Protobuf"]
@@ -69,19 +69,19 @@ DECISION "AST Serialization Format" @trace("AC-PARSER-007-03"):
 // ===================================================================
 
 /// Every AST node contains source location metadata.
-TYPE ASTNodeBase @trace("AC-PARSER-003-03"):
+TYPE ASTNodeBase @trace("AC-PARSER-003-03") AS TRACE_AC_PARSER_003_03:
     kind: String
     line: Integer
     column: Integer
-    endLine: Integer @optional
-    endColumn: Integer @optional
-    sourceFile: String @optional
-    annotations: List<Annotation> @optional
+    endLine: Integer @optional AS OPTIONAL_END_LINE
+    endColumn: Integer @optional AS OPTIONAL_END_COLUMN
+    sourceFile: String @optional AS OPTIONAL_SOURCE_FILE
+    annotations: List<Annotation> @optional AS OPTIONAL_ANNOTATIONS
 
 /// An annotation attached to any construct.
 TYPE Annotation:
     name: String
-    arguments: List<AnnotationArg> @optional
+    arguments: List<AnnotationArg> @optional AS OPTIONAL_ARGUMENTS
 
 // ===================================================================
 // Design Constraints
@@ -90,7 +90,7 @@ TYPE Annotation:
 CONSTRAINT: "INLINE_TRACE (@trace) MUST NOT contain a colon ':' to avoid swallowing structural delimiters."
 
 TYPE AnnotationArg:
-    key: String @optional
+    key: String @optional AS OPTIONAL_KEY
     value: String
 
 // ===================================================================
@@ -107,25 +107,25 @@ TYPE GASDFile:
     flows: List<FlowDefinition>
     strategies: List<StrategyDefinition>
     constraints: List<ConstraintNode>
-    questions: List<QuestionNode> @optional
-    approvals: List<ApprovalNode> @optional
-    todos: List<TodoNode> @optional
-    reviews: List<ReviewNode> @optional
+    questions: List<QuestionNode> @optional AS OPTIONAL_QUESTIONS
+    approvals: List<ApprovalNode> @optional AS OPTIONAL_APPROVALS
+    todos: List<TodoNode> @optional AS OPTIONAL_TODOS
+    reviews: List<ReviewNode> @optional AS OPTIONAL_REVIEWS
 
 /// Context/Target/Trace/Namespace/Import directives.
 TYPE Directive:
     kind: "Directive"
     directiveType: Enum(CONTEXT, TARGET, TRACE, NAMESPACE, IMPORT)
     values: List<String>
-    alias: String @optional
+    alias: String @optional AS OPTIONAL_ALIAS
 
 /// DECISION block.
 TYPE Decision:
     kind: "Decision"
     name: String
     chosen: String
-    rationale: String @optional
-    alternatives: List<String> @optional
+    rationale: String @optional AS OPTIONAL_RATIONALE
+    alternatives: List<String> @optional AS OPTIONAL_ALTERNATIVES
     affects: List<String>
 
 /// TYPE definition with fields.
@@ -144,19 +144,19 @@ TYPE FieldNode:
 TYPE TypeExpression:
     kind: "TypeExpression"
     baseType: String
-    literalValue: String @optional
-    genericArgs: List<TypeExpression> @optional
-    enumValues: List<TypeExpression> @optional
-    isOptional: Boolean @default(false)
+    literalValue: String @optional AS OPTIONAL_LITERAL_VALUE
+    genericArgs: List<TypeExpression> @optional AS OPTIONAL_GENERIC_ARGS
+    enumValues: List<TypeExpression> @optional AS OPTIONAL_ENUM_VALUES
+    isOptional: Boolean @default(false) AS DEFAULT_IS_OPTIONAL
 
 /// COMPONENT definition.
 TYPE ComponentDefinition:
     kind: "Component"
     name: String
-    pattern: String @optional
-    dependencies: List<String> @optional
-    resources: List<String> @optional
-    methods: List<String> @optional
+    pattern: String @optional AS OPTIONAL_PATTERN
+    dependencies: List<String> @optional AS OPTIONAL_DEPENDENCIES
+    resources: List<String> @optional AS OPTIONAL_RESOURCES
+    methods: List<String> @optional AS OPTIONAL_METHODS
 
 /// Method signature within INTERFACE.
 TYPE MethodSignature:
@@ -174,7 +174,7 @@ TYPE FlowDefinition:
     kind: "Flow"
     name: String
     parameters: List<Parameter>
-    returnType: TypeExpression @optional
+    returnType: TypeExpression @optional AS OPTIONAL_RETURN_TYPE
     steps: List<FlowStepNode>
 
 /// Individual step in a FLOW.
@@ -182,18 +182,18 @@ TYPE FlowStepNode:
     kind: "FlowStep"
     action: Enum(VALIDATE, ACHIEVE, CREATE, PERSIST, RETURN, LOG, EXECUTE, TRANSFORM, ENSURE, MATCH, IF, ELSE, APPLY, UPDATE, ON_ERROR, OTHERWISE, THROW)
     target: String
-    asBinding: String @optional @trace("AC-PARSER-008-04")
-    typePath: String @optional @trace("AC-PARSER-008-04")
-    errorHandler: String @optional
-    subSteps: List<FlowStepNode> @optional
+    asBinding: String @optional AS OPTIONAL_AS_BINDING @trace("AC-PARSER-008-04") AS TRACE_AC_PARSER_008_04
+    typePath: String @optional AS OPTIONAL_TYPE_PATH @trace("AC-PARSER-008-04") AS TRACE_AC_PARSER_008_04_2
+    errorHandler: String @optional AS OPTIONAL_ERROR_HANDLER
+    subSteps: List<FlowStepNode> @optional AS OPTIONAL_SUB_STEPS
 
 /// STRATEGY definition.
 TYPE StrategyDefinition:
     kind: "Strategy"
     name: String
     algorithm: String
-    precondition: String @optional
-    complexity: String @optional
+    precondition: String @optional AS OPTIONAL_PRECONDITION
+    complexity: String @optional AS OPTIONAL_COMPLEXITY
     inputs: List<Parameter>
     output: TypeExpression
 
@@ -206,8 +206,8 @@ TYPE ConstraintNode:
 TYPE QuestionNode:
     kind: "Question"
     text: String
-    blocking: Boolean @default(false)
-    context: String @optional
+    blocking: Boolean @default(false) AS DEFAULT_BLOCKING
+    context: String @optional AS OPTIONAL_CONTEXT
 
 /// APPROVE node.
 TYPE ApprovalNode:
@@ -216,7 +216,7 @@ TYPE ApprovalNode:
     status: Enum(APPROVED, REJECTED)
     by: String
     date: String
-    notes: String @optional
+    notes: String @optional AS OPTIONAL_NOTES
 
 /// TODO node.
 TYPE TodoNode:
@@ -251,18 +251,18 @@ COMPONENT ASTGenerator:
         visitStrategyDef(ctx: StrategyDefContext) -> StrategyDefinition
 
 /// Component responsible for serializing the AST to JSON.
-COMPONENT ASTExporter @trace("US-PARSER-007"):
+COMPONENT ASTExporter @trace("US-PARSER-007") AS TRACE_US_PARSER_007:
     PATTERN: "Serializer"
     DEPENDENCIES: [ASTNodes]
     INTERFACE:
         /// Convert a GASDFile AST into a JSON string.
-        toJSON(ast: GASDFile, prettyPrint: Boolean) -> String @trace("AC-PARSER-007-03", "AC-PARSER-007-08")
+        toJSON(ast: GASDFile, prettyPrint: Boolean) -> String @trace("AC-PARSER-007-03", "AC-PARSER-007-08") AS TRACE_AC_PARSER_007_03_2
 
 // ===================================================================
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "AST MUST be deterministic: same input always produces identical AST" @trace("AC-PARSER-003-04")
-CONSTRAINT: "AST MUST enforce parent-child hierarchy (e.g. Fields under Types, Methods under Components)" @trace("AC-PARSER-003-02")
-CONSTRAINT: "Every AST node MUST include source location metadata (line, column)" @trace("AC-PARSER-003-03", "AC-PARSER-007-10")
-CONSTRAINT: "AST node classes MUST represent all GASD constructs" @trace("AC-PARSER-003-01", "AC-PARSER-007-07")
+CONSTRAINT: "AST MUST be deterministic: same input always produces identical AST" @trace("AC-PARSER-003-04") AS TRACE_AC_PARSER_003_04
+CONSTRAINT: "AST MUST enforce parent-child hierarchy (e.g. Fields under Types, Methods under Components)" @trace("AC-PARSER-003-02") AS TRACE_AC_PARSER_003_02
+CONSTRAINT: "Every AST node MUST include source location metadata (line, column)" @trace("AC-PARSER-003-03", "AC-PARSER-007-10") AS TRACE_AC_PARSER_003_03_2
+CONSTRAINT: "AST node classes MUST represent all GASD constructs" @trace("AC-PARSER-003-01", "AC-PARSER-007-07") AS TRACE_AC_PARSER_003_01

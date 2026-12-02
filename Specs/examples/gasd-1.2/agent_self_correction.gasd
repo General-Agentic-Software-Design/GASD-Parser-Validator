@@ -34,6 +34,7 @@ COMPONENT TestRunner:
 
 FLOW autonomous_develop(task: String) -> Result<CodeDraft>:
     1. ACHIEVE "CoderAgent.write_solution"
+        POSTCONDITION: result IS CodeDraft
         POSTCONDITION: result.content != ""
         @reasoning("Initial draft based on task description") AS INITIAL_THOUGHTS
     2. ACHIEVE "TestRunner.execute"
@@ -42,7 +43,7 @@ FLOW autonomous_develop(task: String) -> Result<CodeDraft>:
     3. IF result_of(step 2).passed == false:
         ACHIEVE "CoderAgent.apply_fix"
             @reasoning("Reflecting on error: {{result_of(step 2).error_message}}") AS REFLECTION_STEP
-            POSTCONDITION: result.version > prev.version
+            POSTCONDITION: result.version > result_of(step 1).version
         REACH step 2 // RECURSIVE LOOP
     4. ACHIEVE "Get the current draft that passed the tests"
         POSTCONDITION: result IS CodeDraft

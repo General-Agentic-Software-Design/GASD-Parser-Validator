@@ -142,8 +142,8 @@ flow_def
     ;
 
 flow_step
-    : step_id (control_flow | action | match_expr)? depends_clause? annotations? NEWLINE? internal_block?
-    | (control_flow | action | match_expr) depends_clause? annotations? NEWLINE? internal_block?
+    : step_id (control_flow | action | match_expr)? inline_postcondition* depends_clause? annotations? NEWLINE? internal_block?
+    | (control_flow | action | match_expr) inline_postcondition* depends_clause? annotations? NEWLINE? internal_block?
     | annotations NEWLINE? internal_block?
     ;
 
@@ -182,6 +182,10 @@ postcondition_expr
     : expr
     ;
 
+inline_postcondition
+    : POSTCONDITION_KW COLON postcondition_expr
+    ;
+
 timeout_stmt
     : TIMEOUT_KW COLON duration_literal NEWLINE
     ;
@@ -205,7 +209,7 @@ permissive_token
 
 // Leave DEPENDS_ON STEP for flow_step while retaining DEPENDS_ON as a soft identifier.
 permissive_action_token
-    : {not (self._input.LA(1) == self.DEPENDS_ON_KW and self._input.LA(2) == self.STEP_KW)}? permissive_token
+    : {not (self._input.LA(1) == self.DEPENDS_ON_KW and self._input.LA(2) == self.STEP_KW) and not (self._input.LA(1) == self.POSTCONDITION_KW and self._input.LA(2) == self.COLON)}? permissive_token
     ;
 
 action
@@ -220,7 +224,8 @@ action
     | TRANSFORM_KW expr ((VIA_KW | COMMA) expr)? (COLON | EQUALS)? permissive_action_token*
     | TRANSFORM_KW LPAREN annotation RPAREN
     | UPDATE_KW expr? permissive_action_token*
-    | APPLY_KW STRATEGY_KW soft_id (LPAREN value_list? RPAREN)?
+    | APPLY_KW STRATEGY_KW soft_id (LPAREN call_args? RPAREN)?
+    | APPLY_KW soft_id TO_KW expr
     | action_id (DOT soft_id)* (LPAREN value_list? RPAREN)? permissive_action_token* (COLON permissive_action_token*)?
     ;
 
@@ -284,7 +289,11 @@ match_case
     ;
 
 match_pattern
-    : CONTAINS_KW? (expr | STRING_LITERAL) permissive_token*
+    : CONTAINS_KW? (expr | STRING_LITERAL) match_pattern_tail*
+    ;
+
+match_pattern_tail
+    : {self._input.LA(1) != self.OR_OP}? permissive_token
     ;
 
 match_case_block_items
@@ -456,7 +465,7 @@ review_stmt
 value
     : primary_expr
     | value DOT (soft_id | INTEGER)
-    | value LPAREN value_list? RPAREN
+    | value LPAREN call_args? RPAREN
     | value IS_KW value
     | value TO_KW value
     | value ARROW expr
@@ -466,6 +475,14 @@ value
 primary_expr
     : annotation
     | base_value
+    ;
+
+call_args
+    : call_arg (COMMA? call_arg)*
+    ;
+
+call_arg
+    : expr | named_arg
     ;
 
 value_list
@@ -503,6 +520,7 @@ map_entry
 expr
     : LPAREN expr RPAREN                                                    #ParenExpr
     | NOT_KW expr                                                           #NotExpr
+    | <assoc=right> left=expr op=CARET right=expr                            #ArithmeticExpr
     | left=expr op=(ASTERISK | SLASH) right=expr                            #ArithmeticExpr
     | left=expr op=(PLUS | MINUS) right=expr                               #ArithmeticExpr
     | left=expr (comparison_op | HAS_KW) right=expr                         #ComparisonExpr

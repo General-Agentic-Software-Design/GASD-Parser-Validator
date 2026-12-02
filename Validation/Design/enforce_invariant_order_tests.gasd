@@ -5,9 +5,9 @@ VERSION 1.2
    Verifies that the design requirements for US-PARSER-012 are correctly formalized.
 */
 
-NAMESPACE: "GASD-Validator.Validation.Design"
 CONTEXT: "Verification of Invariant Scope Ordering Design"
 TARGET: "GASD Agent", "Python3"
+NAMESPACE: "GASD-Validator.Validation.Design"
 TRACE: "US-PARSER-012"
 
 // See Design/enforce_invariant_order_design.gasd for InvariantStmtRule.

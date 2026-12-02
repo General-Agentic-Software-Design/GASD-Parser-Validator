@@ -1,7 +1,7 @@
 VERSION 1.2
-NAMESPACE: "gasd.validation.design.cli"
 CONTEXT: "Design Validation for Default CLI Output"
 TARGET: "Python3"
+NAMESPACE: "gasd.validation.design.cli"
 TRACE: "#US-PARSER-011"
 
 INVARIANT LOCAL: "Default output logic must invoke argparse correctly"

@@ -6,9 +6,9 @@ VERSION 1.2
    in Design/relative_source_map_paths_design.gasd.
 */
 
-NAMESPACE: "GASD-Validator.Validation.Design"
 CONTEXT: "Verification of Path Relativization Design"
 TARGET: "Python3"
+NAMESPACE: "GASD-Validator.Validation.Design"
 TRACE: "US-PARSER-010"
 
 IMPORT "../../Design/relative_source_map_paths_design.gasd" AS Paths

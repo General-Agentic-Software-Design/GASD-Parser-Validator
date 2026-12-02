@@ -89,14 +89,20 @@ FLOW validate_contract(contract: BehaviorContract, symbol_scope: Any) -> List<St
         POSTCONDITION: "Emit LINT-007 for a missing or empty BEHAVIORS block or a case with no POSTCONDITION or THROWS. Report duplicate case names and multiple THROWS or AFTER clauses without overwriting earlier declarations."
     4. ACHIEVE "Bind and type-check every guard and validate retry syntax":
         POSTCONDITION: "Resolve value references from declared inputs through their fields. Reject unbound references, misplaced WHEN clauses, and ordering on nonnumeric operands. Recognize retry with exactly one nonnegative integer argument."
-    5. RETURN "Diagnostics carrying the source locations of invalid declarations"
+    5. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<String>
+        POSTCONDITION: "Diagnostics carrying the source locations of invalid declarations"
+    6. RETURN result_of(step 5)
 
 FLOW select_eligible_cases(contract: BehaviorContract, arguments: Map<String, Any>) -> List<ContractCase>:
     1. ACHIEVE "Evaluate each case against the supplied arguments before validation or invocation":
         POSTCONDITION: "Evaluate guards in source order. Stop evaluating a case at the first false guard. Include each case whose guards are all true, including an unguarded case."
     2. ENSURE "Every reached guard can be evaluated"
         OTHERWISE THROW "Verification error identifying the case and guard"
-    3. RETURN "All eligible cases"
+    3. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<ContractCase>
+        POSTCONDITION: "All eligible cases"
+    4. RETURN result_of(step 3)
 
 FLOW verify_outcome(cases: List<ContractCase>, arguments: Map<String, Any>, observation: CallObservation) -> VerificationReport:
     1. ACHIEVE "Check completion mode and expose its outcome bindings":
@@ -105,12 +111,18 @@ FLOW verify_outcome(cases: List<ContractCase>, arguments: Map<String, Any>, obse
         POSTCONDITION: "A false predicate, unavailable binding, failed evidence, or failed timing requirement rules out the case regardless of other missing evidence. Missing independent quoted evidence, elapsed time, or retry count leaves an otherwise matching case unverified."
     3. ACHIEVE "Combine the results for all eligible cases":
         POSTCONDITION: "Return verified if any case matches. Otherwise return unverified if any case could match with additional evidence. Return violation when no eligible case could match. Report case names in deterministic order."
-    4. RETURN "Verification report"
+    4. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS VerificationReport
+        POSTCONDITION: "Verification report"
+    5. RETURN result_of(step 4)
 
 FLOW verify_call(contract: BehaviorContract, arguments: Map<String, Any>, observation: CallObservation) -> VerificationReport:
     1. ACHIEVE "Select cases from raw arguments before checking the observation":
         POSTCONDITION: "An unevaluable reached guard yields verification_error even if another case could verify. Otherwise pass the eligible cases to verify_outcome."
-    2. RETURN "Verification report"
+    2. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS VerificationReport
+        POSTCONDITION: "Verification report"
+    3. RETURN result_of(step 2)
 
 CONSTRAINT: "The grammar shares typed parameter parsing with the interface grammar. It preserves qualified and generic types, and distinguishes reference, string, number, boolean, and null guard operands." @trace("AT-GEP7-001", "NT-GEP7-003") AS CONTRACT_GRAMMAR
 CONSTRAINT: "Reject duplicate parameter names, duplicate case names, and a mismatch with the referenced interface signature." @trace("AC-V2-004-01", "NT-GEP7-002") AS CONTRACT_SIGNATURE

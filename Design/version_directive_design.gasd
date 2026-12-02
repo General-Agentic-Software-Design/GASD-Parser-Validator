@@ -69,11 +69,11 @@ COMPONENT VersionResolver @trace("AC-V2-001-02", "AC-V2-009-02", "AC-V2-009-03",
     PATTERN: "Strategy"
     DEPENDENCIES: []
     INTERFACE:
-        resolveVersion(ast: Any, cliVersion: String @optional) -> String
-        isVersion12(ast: Any, cliVersion: String @optional) -> Boolean
-        validateVersionConsistency(ast: Any, cliVersion: String @optional) -> List<String>
+        resolveVersion(ast: Any, cliVersion: String @optional AS OPTIONAL_RESOLVE_VERSION_OVERRIDE) -> String
+        isVersion12(ast: Any, cliVersion: String @optional AS OPTIONAL_IS_VERSION_12_OVERRIDE) -> Boolean
+        validateVersionConsistency(ast: Any, cliVersion: String @optional AS OPTIONAL_VALIDATE_VERSION_OVERRIDE) -> List<String>
 
-FLOW resolve_version(ast: Any, cliVersion: String @optional) -> String:
+FLOW resolve_version(ast: Any, cliVersion: String @optional AS OPTIONAL_FLOW_RESOLVE_VERSION_OVERRIDE) -> String:
     1. ACHIEVE "If cliVersion is provided, return it immediately":
         POSTCONDITION: result == cliVersion
         @trace("AC-V2-009-03") AS ACHIEVE_CLI_OVR
@@ -91,19 +91,25 @@ FLOW check_version_compatibility(ast: Any, version: String) -> List<String>:
         POSTCONDITION: result IS List<String>
         @trace("AC-V2-001-04") AS ACHIEVE_DET_12
     2. ACHIEVE "Record warning-level SemanticError for 1.2 constructs in 1.1 file":
-        POSTCONDITION: errors.count >= 0
+        POSTCONDITION: result IS List<String>
         @trace("AC-V2-001-04") AS ACHIEVE_REC_WARN
     3. ACHIEVE "Record error-level SemanticError for missing required 1.2 constructs":
-        POSTCONDITION: errors.count >= 0
+        POSTCONDITION: result IS List<String>
         @trace("AC-V2-001-02") AS ACHIEVE_REC_ERR
-    4. RETURN "List of SemanticErrors"
+    4. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<String>
+        POSTCONDITION: "List of SemanticErrors"
+    5. RETURN result_of(step 4)
 
 /// LINT-013: VERSION_MISMATCH check.
-FLOW validate_version_consistency(ast: Any, cliVersion: String @optional) -> List<String>:
+FLOW validate_version_consistency(ast: Any, cliVersion: String @optional AS OPTIONAL_FLOW_VALIDATE_VERSION_OVERRIDE) -> List<String>:
     1. IF "cliVersion is provided AND VERSION directive exists in AST":
         IF "cliVersion != VERSION directive value":
-            RECORD "LINT-013: VERSION_MISMATCH Error" @trace("AC-V2-009-02") AS REC_MISMATCH
-    2. RETURN "List of SemanticErrors"
+            LOG "LINT-013: VERSION_MISMATCH Error" @trace("AC-V2-009-02") AS REC_MISMATCH
+    2. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<String>
+        POSTCONDITION: "List of SemanticErrors"
+    3. RETURN result_of(step 2)
 
 // ===================================================================
 // Constraints

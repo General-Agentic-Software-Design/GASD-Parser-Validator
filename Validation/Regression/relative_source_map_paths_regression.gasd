@@ -6,9 +6,9 @@ VERSION 1.2
    deep nesting or mixed absolute/relative inputs.
 */
 
-NAMESPACE: "GASD-Validator.Validation.Regression"
 CONTEXT: "Regression Testing for Source Map Resolution"
 TARGET: "GASD Agent", "Python3"
+NAMESPACE: "GASD-Validator.Validation.Regression"
 TRACE: "US-PARSER-010"
 
 IMPORT "../../Design/relative_source_map_paths_design.gasd" AS Paths

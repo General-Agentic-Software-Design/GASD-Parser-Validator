@@ -1,11 +1,11 @@
 VERSION 1.2
-NAMESPACE: "gasd.validation.acceptance.file_version"
 /*
    Validation: Acceptance testing for US-PARSER-009
 */
 
 CONTEXT: "Compiler / Language Tooling"
 TARGET: "Python3"
+NAMESPACE: "gasd.validation.acceptance.file_version"
 TRACE: "#US-PARSER-009", "#AT-PARSER-009-01", "#AT-PARSER-009-02", "#AT-PARSER-009-04", "#AT-PARSER-009-05"
 
 INVARIANT LOCAL: "End-user Semantic AST JSON output must include the same GASD version in semantic_validate.gasd_file_version and metadata.version"

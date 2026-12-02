@@ -6,9 +6,9 @@ VERSION 1.2
    acceptance criteria for portability and forward-slash normalization.
 */
 
-NAMESPACE: "GASD-Validator.Validation.Acceptance"
 CONTEXT: "Acceptance Testing for Portable Source Maps"
 TARGET: "GASD Agent", "Python3"
+NAMESPACE: "GASD-Validator.Validation.Acceptance"
 TRACE: "US-PARSER-010"
 
 IMPORT "../../Design/relative_source_map_paths_design.gasd" AS Paths

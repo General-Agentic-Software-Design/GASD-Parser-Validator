@@ -7,14 +7,14 @@ VERSION 1.2
    Traces: BUG-2
 */
 
-NAMESPACE: "GASD-Validator.Validation.Negative"
 CONTEXT: "Negative Validation for Rationale Field Fix"
 TARGET: "GASD Agent"
+NAMESPACE: "GASD-Validator.Validation.Negative"
 TRACE: "BUG-2"
 
 FLOW validate_rationale_negative():
     1. ACHIEVE "Reject: DECISION block with CHOSEN but no RATIONALE":
-        POSTCONDITION: result IS SyntaxError
+        POSTCONDITION: "The result is a syntax error"
         @trace(#BUG-2) AS ACHIEVE_BUG2_NEG_01
 
     2. ACHIEVE "Reject: DECISION block with RATIONALE as empty string":
@@ -22,7 +22,7 @@ FLOW validate_rationale_negative():
         @trace(#BUG-2) AS ACHIEVE_BUG2_NEG_02
 
     3. ACHIEVE "Reject: DECISION block with RATIONALE placed before CHOSEN":
-        POSTCONDITION: result IS SyntaxError
+        POSTCONDITION: "The result is a syntax error"
         @trace(#BUG-2) AS ACHIEVE_BUG2_NEG_03
 
     4. ENSURE "All invalid RATIONALE scenarios produce parser errors"

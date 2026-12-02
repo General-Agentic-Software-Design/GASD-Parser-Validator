@@ -7,9 +7,9 @@ VERSION 1.2
    Traces: BUG-2
 */
 
-NAMESPACE: "GASD-Validator.Validation.Acceptance"
 CONTEXT: "Acceptance Validation for Rationale Field Fix"
 TARGET: "GASD Agent"
+NAMESPACE: "GASD-Validator.Validation.Acceptance"
 TRACE: "BUG-2"
 
 FLOW validate_rationale_acceptance():

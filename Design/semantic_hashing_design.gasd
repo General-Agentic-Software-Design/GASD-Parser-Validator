@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Design: Semantic Hashing & Determinism
    ======================================
@@ -38,25 +38,25 @@ TYPE DriftReport: _internal: Boolean
 // Components
 // ===================================================================
 
-COMPONENT SemanticHasher @trace("AC-SEMAST-010-04", "AC-X-SEMAST-011-01"):
+COMPONENT SemanticHasher @trace("AC-SEMAST-010-04", "AC-X-SEMAST-011-01") AS TRACE_AC_SEMAST_010_04:
     INTERFACE:
         /// Compute deterministic SHA-256 hash for a node.
-        computeHash(node: SemanticNodeBase) -> String @trace("AC-SEMAST-010-01", "AC-X-SEMAST-011-02")
+        computeHash(node: SemanticNodeBase) -> String @trace("AC-SEMAST-010-01", "AC-X-SEMAST-011-02") AS TRACE_AC_SEMAST_010_01
         /// Compare two system states for semantic drift.
-        compare(oldState: SemanticSystem, newState: SemanticSystem) -> List<DriftReport> @trace("AC-SEMAST-011-01")
+        compare(oldState: SemanticSystem, newState: SemanticSystem) -> List<DriftReport> @trace("AC-SEMAST-011-01") AS TRACE_AC_SEMAST_011_01
         /// Normalize identifiers based on namespace and name hashes.
-        normalizeId(namespace: String, name: String) -> String @trace("AC-X-SEMAST-011-02")
+        normalizeId(namespace: String, name: String) -> String @trace("AC-X-SEMAST-011-02") AS TRACE_AC_X_SEMAST_011_02
 
-COMPONENT DeterminismGuard @trace("AC-SEMAST-011-03"):
+COMPONENT DeterminismGuard @trace("AC-SEMAST-011-03") AS TRACE_AC_SEMAST_011_03:
     INTERFACE:
         /// Verify that the system state is identical across multiple runs.
-        verifyRuns(inputs: List<GASDFile>) -> Boolean @trace("AC-SEMAST-011-02")
+        verifyRuns(inputs: List<GASDFile>) -> Boolean @trace("AC-SEMAST-011-02") AS TRACE_AC_SEMAST_011_02
 
 // ===================================================================
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "Hashes MUST ignore comments and whitespace variations (§1.1.0)." @trace("AC-SEMAST-010-05")
-CONSTRAINT: "Hashes MUST be computed recursively for all child nodes." @trace("AC-SEMAST-010-06")
-CONSTRAINT: "Symbol collections MUST be sorted alphabetically in the output for determinism." @trace("AC-X-SEMAST-011-01")
-CONSTRAINT: "Identical inputs MUST yield identical JSON output regardless of environment." @trace("AC-X-SEMAST-011-03")
+CONSTRAINT: "Hashes MUST ignore comments and whitespace variations (§1.1.0)." @trace("AC-SEMAST-010-05") AS TRACE_AC_SEMAST_010_05
+CONSTRAINT: "Hashes MUST be computed recursively for all child nodes." @trace("AC-SEMAST-010-06") AS TRACE_AC_SEMAST_010_06
+CONSTRAINT: "Symbol collections MUST be sorted alphabetically in the output for determinism." @trace("AC-X-SEMAST-011-01") AS TRACE_AC_X_SEMAST_011_01
+CONSTRAINT: "Identical inputs MUST yield identical JSON output regardless of environment." @trace("AC-X-SEMAST-011-03") AS TRACE_AC_X_SEMAST_011_03

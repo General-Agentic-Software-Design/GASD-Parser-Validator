@@ -1,4 +1,4 @@
-# Generated from Impl/grammar/GASDParser.g4 by ANTLR 4.13.2
+# Generated from grammar/GASDParser.g4 by ANTLR 4.13.2
 from antlr4 import *
 if "." in __name__:
     from .GASDParser import GASDParser
@@ -341,6 +341,15 @@ class GASDParserListener(ParseTreeListener):
         pass
 
 
+    # Enter a parse tree produced by GASDParser#inline_postcondition.
+    def enterInline_postcondition(self, ctx:GASDParser.Inline_postconditionContext):
+        pass
+
+    # Exit a parse tree produced by GASDParser#inline_postcondition.
+    def exitInline_postcondition(self, ctx:GASDParser.Inline_postconditionContext):
+        pass
+
+
     # Enter a parse tree produced by GASDParser#timeout_stmt.
     def enterTimeout_stmt(self, ctx:GASDParser.Timeout_stmtContext):
         pass
@@ -455,6 +464,15 @@ class GASDParserListener(ParseTreeListener):
 
     # Exit a parse tree produced by GASDParser#match_pattern.
     def exitMatch_pattern(self, ctx:GASDParser.Match_patternContext):
+        pass
+
+
+    # Enter a parse tree produced by GASDParser#match_pattern_tail.
+    def enterMatch_pattern_tail(self, ctx:GASDParser.Match_pattern_tailContext):
+        pass
+
+    # Exit a parse tree produced by GASDParser#match_pattern_tail.
+    def exitMatch_pattern_tail(self, ctx:GASDParser.Match_pattern_tailContext):
         pass
 
 
@@ -725,6 +743,24 @@ class GASDParserListener(ParseTreeListener):
 
     # Exit a parse tree produced by GASDParser#primary_expr.
     def exitPrimary_expr(self, ctx:GASDParser.Primary_exprContext):
+        pass
+
+
+    # Enter a parse tree produced by GASDParser#call_args.
+    def enterCall_args(self, ctx:GASDParser.Call_argsContext):
+        pass
+
+    # Exit a parse tree produced by GASDParser#call_args.
+    def exitCall_args(self, ctx:GASDParser.Call_argsContext):
+        pass
+
+
+    # Enter a parse tree produced by GASDParser#call_arg.
+    def enterCall_arg(self, ctx:GASDParser.Call_argContext):
+        pass
+
+    # Exit a parse tree produced by GASDParser#call_arg.
+    def exitCall_arg(self, ctx:GASDParser.Call_argContext):
         pass
 
 

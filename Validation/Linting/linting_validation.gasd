@@ -6,9 +6,9 @@ VERSION 1.2
    Traces: US-V2-001 to US-V2-009
 */
 
-NAMESPACE: "GASD-Validator.Validation.Linting"
 CONTEXT: "Validation of Linting Rules and Severity Mapping"
 TARGET: "GASD Agent"
+NAMESPACE: "GASD-Validator.Validation.Linting"
 TRACE: "US-V2-001", "US-V2-009"
 
 FLOW validate_lint_rules():

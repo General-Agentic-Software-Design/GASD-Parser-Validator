@@ -1,3 +1,4 @@
+VERSION 1.2
 /*
    Design: Scoped Invariants & External Model Integration
    ========================================================
@@ -56,7 +57,10 @@ FLOW validate_invariant_scoping(ast: GASDFile, version: String) -> List<Semantic
         POSTCONDITION: "In GASD 1.2, each invariant without a scope produces a LINT-003 error."
     4. ACHIEVE "For VERSION 1.1: default missing scope to LOCAL":
         POSTCONDITION: "In GASD 1.1, each invariant without a scope is treated as LOCAL."
-    5. RETURN "List of errors"
+    5. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<SemanticError>
+        POSTCONDITION: "List of errors"
+    6. RETURN result_of(step 5)
 
 /// Validates GLOBAL invariants have proper enforcement (DB or MODEL).
 FLOW validate_global_invariant_enforcement(ast: GASDFile) -> List<SemanticError>:
@@ -67,14 +71,20 @@ FLOW validate_global_invariant_enforcement(ast: GASDFile) -> List<SemanticError>
         POSTCONDITION: "Each GLOBAL invariant is linked to a corresponding MODEL or DB constraint, or recorded as lacking either."
     3. ENSURE "Every GLOBAL INVARIANT has MODEL or DB-level enforcement"
         OTHERWISE THROW "LINT-006: GLOBAL INVARIANT lacks DB or MODEL enforcement"
-    4. RETURN "List of errors"
+    4. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<SemanticError>
+        POSTCONDITION: "List of errors"
+    5. RETURN result_of(step 4)
 
 /// Validates GLOBAL invariant comments identifying enforcement points.
 FLOW validate_global_invariant_comments(ast: GASDFile) -> List<SemanticError>:
     @trace("AC-V2-006-05") AS TRACE_AC_V2_006_05
     1. ACHIEVE "For each GLOBAL INVARIANT, check that a GASD-level comment identifies all enforcement points":
         POSTCONDITION: "Each GLOBAL invariant has a comment identifying all enforcement points or is recorded as missing that documentation."
-    2. RETURN "List of warnings"
+    2. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<SemanticError>
+        POSTCONDITION: "List of warnings"
+    3. RETURN result_of(step 2)
 
 /// Validates MODEL FILE path existence.
 FLOW validate_model_file_paths(ast: GASDFile, version: String) -> List<SemanticError>:
@@ -87,7 +97,10 @@ FLOW validate_model_file_paths(ast: GASDFile, version: String) -> List<SemanticE
         POSTCONDITION: "In GASD 1.2, each missing MODEL file produces an error."
     4. ACHIEVE "For VERSION 1.1: emit WARNING for missing model file":
         POSTCONDITION: "In GASD 1.1, each missing MODEL file produces a warning."
-    5. RETURN "List of errors or warnings"
+    5. ACHIEVE "Produce the result for this flow":
+        POSTCONDITION: result IS List<SemanticError>
+        POSTCONDITION: "List of errors or warnings"
+    6. RETURN result_of(step 5)
 
 // ===================================================================
 // Constraints

@@ -43,17 +43,16 @@ MODEL "Autoscaler Stability Model":
 
 FLOW eval_scaling_logic(deployment: String) -> Result<Void>:
     1. ACHIEVE "K8sClient.get_status"
+        POSTCONDITION: result IS ClusterState
         POSTCONDITION: result.cpu_utilization >= 0.0
-    2. MATCH result_of(step 1).cpu_utilization:
-        CASE > 0.8:
-            ACHIEVE "Calculate Scale Up"
-                POSTCONDITION: result > current_replicas
-            REACH step 3
-        CASE < 0.2:
+    2. IF result_of(step 1).cpu_utilization > 0.8:
+        ACHIEVE "Calculate Scale Up"
+            POSTCONDITION: result > result_of(step 1).current_replicas
+    ELSE:
+        IF result_of(step 1).cpu_utilization < 0.2:
             ACHIEVE "Calculate Scale Down"
-                POSTCONDITION: result < current_replicas
-            REACH step 3
-        OTHERWISE:
+                POSTCONDITION: result < result_of(step 1).current_replicas
+        ELSE:
             RETURN Void
     3. ACHIEVE "K8sClient.update_replicas"
         POSTCONDITION: "K8s API acknowledged mutation"

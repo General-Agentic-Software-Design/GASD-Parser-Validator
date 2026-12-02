@@ -1,11 +1,11 @@
 VERSION 1.2
-NAMESPACE: "gasd.validation.negative.file_version"
 /*
    Validation: Negative testing for US-PARSER-009
 */
 
 CONTEXT: "Compiler / Language Tooling"
 TARGET: "Python3"
+NAMESPACE: "gasd.validation.negative.file_version"
 TRACE: "#US-PARSER-009", "#AT-PARSER-009-03", "#AC-PARSER-009-03", "#AC-PARSER-009-06"
 
 INVARIANT LOCAL: "Malformed or inconsistent version metadata must not produce divergent Semantic AST version projections"

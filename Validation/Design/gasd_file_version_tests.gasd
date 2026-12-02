@@ -1,11 +1,11 @@
 VERSION 1.2
-NAMESPACE: "gasd.validation.design.file_version"
 /*
    Validation: Design level validation for US-PARSER-009
 */
 
 CONTEXT: "Compiler / Language Tooling"
 TARGET: "Python3"
+NAMESPACE: "gasd.validation.design.file_version"
 TRACE: "#US-PARSER-009", "#AC-PARSER-009-01", "#AC-PARSER-009-05", "#AC-PARSER-009-06"
 
 INVARIANT LOCAL: "Semantic AST version metadata must be projected into both semantic_validate.gasd_file_version and metadata.version"

@@ -29,26 +29,31 @@ COMPONENT MeteringService:
     INTERFACE:
         get_usage_count(tenant_id: UUID, metric: String) -> Result<Integer>
 
-FLOW calculate_monthly_bill(tenant_id: UUID, plan: BillingPlan) -> Result<TenantInvoice>:
+STRATEGY calculate_pretax_total:
+    ALGORITHM: "Return zero for FREE, add metered usage to the base price for PRO, and apply the agreed enterprise pricing for ENTERPRISE"
+    INPUT: plan: BillingPlan, usage: Integer
+    OUTPUT: Decimal
+
+FLOW calculate_monthly_bill(tenant_id: UUID, plan: BillingPlan, period_start: Date, period_end: Date) -> Result<TenantInvoice>:
     1. ACHIEVE "MeteringService.get_usage_count"
+        POSTCONDITION: result IS Integer
         POSTCONDITION: result >= 0
     2. MATCH plan.name:
-        CASE "FREE":
-            ACHIEVE "Calculate Free Tier"
-                POSTCONDITION: result == 0.0
-        CASE "PRO":
-            ACHIEVE "Calculate Pro Tier"
-                POSTCONDITION: result == plan.base_price + (usage * plan.metered_rate)
-        CASE "ENTERPRISE":
-            ACHIEVE "Calculate Enterprise Tier"
-                POSTCONDITION: result >= plan.base_price
-        OTHERWISE:
-             THROW BillingError("Unknown plan type") AS UNKNOWN_PLAN_EXCEPTION
+        "FREE" -> ACHIEVE "Calculate Free Tier"
+            POSTCONDITION: result == 0.0
+        "PRO" -> ACHIEVE "Calculate Pro Tier"
+            POSTCONDITION: result == plan.base_price + (result_of(step 1) * plan.metered_rate)
+        "ENTERPRISE" -> ACHIEVE "Calculate Enterprise Tier"
+            POSTCONDITION: result >= plan.base_price
+        DEFAULT -> THROW BillingError("Unknown plan type") AS UNKNOWN_PLAN_EXCEPTION
     3. ACHIEVE "Apply Regional Taxes"
-        POSTCONDITION: result.tax_amount == amount * 0.2 // Simplified 20% tax
+        POSTCONDITION: result IS Decimal
+        POSTCONDITION: result == calculate_pretax_total(plan, result_of(step 1)) * 20 / 100
     4. CREATE TenantInvoice:
         tenant_id = tenant_id
-        amount_due = subtotal + tax
-        tax_amount = tax
+        amount_due = calculate_pretax_total(plan, result_of(step 1)) + result_of(step 3)
+        tax_amount = result_of(step 3)
+        period_start = period_start
+        period_end = period_end
         @compliance("IFRS-15") AS REVENUE_RECOGNITION_AUDIT
     5. RETURN result_of(step 4)

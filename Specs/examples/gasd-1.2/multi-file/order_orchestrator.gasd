@@ -1,4 +1,6 @@
 VERSION 1.2
+CONTEXT: "Order orchestration across payment and inventory services"
+TARGET: "Python3"
 NAMESPACE: "org.gasd.examples.multifile.orchestrator"
 
 IMPORT "common_types.gasd" AS Common

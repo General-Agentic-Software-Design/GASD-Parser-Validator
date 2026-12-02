@@ -70,6 +70,7 @@ def main():
     parser.add_argument("--ast-combine", action="store_true", help="Combine multiple files into a single SemanticSystem.")
     parser.add_argument("--ast-output", help="Write AST JSON exclusively to this file.")
     parser.add_argument("--gasd-ver", help="Force specific GASD version (1.1 or 1.2).")
+    parser.add_argument("--strict", action="store_true", help="Reject compatibility extensions in GASD 1.2 semantic validation.")
     parser.add_argument("--no-validate", action="store_true", help="Parse syntax only and produce a syntactic AST if requested.")
     parser.add_argument("-v", "--version", action="version", version="gasd_parser " + __version__ + " (built: "+__build_time__+")")
     
@@ -241,11 +242,11 @@ def main():
         # Capture expected occurrences before semantic conversion mutates the model.
         if semantic_export_requested and not any(reporter.has_errors() for reporter in reporters.values()):
             try:
-                inventory = CPCInventory(asts, source_paths, source_digests, executable=True)
+                inventory = CPCInventory(asts, source_paths, source_digests, executable=True, global_version=args.gasd_ver)
             except CPCReconciliationError as exc:
                 inventory_error = exc
 
-        sem_pipeline = SemanticPipeline(validate_built_in_types=True, cpc=True)
+        sem_pipeline = SemanticPipeline(validate_built_in_types=True, cpc=True, strict_language=args.strict)
         try:
             semantic_system = sem_pipeline.run(asts, global_version=args.gasd_ver, executable=semantic_export_requested)
             sem_rep = sem_pipeline.get_reporter()

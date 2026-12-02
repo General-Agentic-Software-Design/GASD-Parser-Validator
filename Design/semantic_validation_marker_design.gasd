@@ -51,6 +51,17 @@ TYPE ValidationMarker @trace("AC-PARSER-008-02", "AC-PARSER-008-03", "AC-PARSER-
 // Logic & Constraints
 // ===================================================================
 
+COMPONENT ValidationMarkerWriter:
+    INTERFACE:
+        inject_validation_marker(system: SemanticSystem, passed: Boolean) -> SemanticSystem
+
+CONTRACT ValidationMarkerWriter.inject_validation_marker:
+    INPUT: system: SemanticSystem, passed: Boolean
+    OUTPUT: SemanticSystem
+    BEHAVIORS:
+        CASE attached:
+            POSTCONDITION: "The returned system contains the validation marker for the supplied validation outcome"
+
 FLOW inject_validation_marker(system: SemanticSystem, passed: Boolean) -> SemanticSystem:
     1. ACHIEVE "Create ValidationMarker instance":
         POSTCONDITION: "A marker with the required fields is available"

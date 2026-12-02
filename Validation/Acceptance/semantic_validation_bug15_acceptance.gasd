@@ -1,0 +1,9 @@
+VERSION 1.2
+CONTEXT: "Acceptance scenarios for BUG-15"
+TARGET: "Python3"
+NAMESPACE: "validation.acceptance.bug15"
+TRACE: "BUG-15", "AST-AC-003-01"
+
+CONSTRAINT: "Return the typed result of an unnumbered APPLY inside an IF branch. Ordinary validation succeeds. A combined export contains a StepReference linked to that semantic producer and leaves the authored source positions intact."
+CONSTRAINT: "Accept compatible literal, parameter, record member, Optional payload and null returns. Accept an exhaustive Boolean MATCH and an open-domain MATCH with DEFAULT. Accept CREATE with a required field and an omitted defaulted or optional field."
+CONSTRAINT: "Accept a correctly ordered header, a GLOBAL invariant with an attached enforcement comment, and two imports when each provider has a corresponding valid CONTRACT."

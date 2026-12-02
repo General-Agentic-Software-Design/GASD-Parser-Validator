@@ -24,7 +24,7 @@ COMPONENT RegistrationService @injectable AS REG_SVC_INJECTABLE:
     PATTERN: "Service"
     DEPENDENCIES: [UserRepository, EmailService]
     INTERFACE:
-        register(request: RequestData) -> String
+        register(request: RequestData) -> UUID
 
 COMPONENT UserRepository @injectable AS REPO_INJECTABLE @mockable AS REPO_MOCKABLE:
     PATTERN: "Repository"
@@ -37,7 +37,7 @@ COMPONENT EmailService @injectable AS EMAIL_SVC_INJECTABLE @mockable AS EMAIL_SV
     INTERFACE:
         sendWelcome(email: String, userId: String) -> Void
 
-FLOW register(request: RequestData) -> String:
+FLOW register(request: RequestData) -> UUID:
     @pattern("Service Method") AS FLOW_PATTERN
     @error_strategy("Exception-based") AS FLOW_ERROR_STRATEGY
 
@@ -45,6 +45,7 @@ FLOW register(request: RequestData) -> String:
     2. ENSURE NOT exists(request.email, UserRepository)
          OTHERWISE THROW ConflictException("Email already registered")
     3. CREATE User:
+         email         = request.email
          password_hash = TRANSFORM(request.password, @hash("bcrypt") AS PWD_HASH)
          role          = "CUSTOMER"
     4. PERSIST User via UserRepository

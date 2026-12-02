@@ -5,9 +5,9 @@ VERSION 1.2
    Verifies that the design requirements for US-PARSER-013 are correctly formalized.
 */
 
-NAMESPACE: "GASD-Validator.Validation.Design"
 CONTEXT: "Verification of Exclusive File Output Design"
 TARGET: "GASD Agent", "Python3"
+NAMESPACE: "GASD-Validator.Validation.Design"
 TRACE: "US-PARSER-013"
 
 IMPORT "../../Design/ast_output_exclusive_file_design.gasd" AS ASTOutput

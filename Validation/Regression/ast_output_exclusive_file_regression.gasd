@@ -5,9 +5,9 @@ VERSION 1.2
    Ensures that existing --ast-output and --ast-sem workflows continue to function correctly.
 */
 
-NAMESPACE: "GASD-Validator.Validation.Regression"
 CONTEXT: "Regression Verification of Exclusive File Output"
 TARGET: "GASD Agent", "Python3"
+NAMESPACE: "GASD-Validator.Validation.Regression"
 TRACE: "US-PARSER-013"
 
 FLOW test_regression_ast_combine_with_ast_output():
