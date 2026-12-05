@@ -1,6 +1,7 @@
 from enum import Enum
 from typing import List, Dict, Optional, Any, Set
 from .ContractValidator import literal_type_value
+from .SemanticErrorReporter import StructuredSemanticError, ErrorLevel
 from .SemanticNodes import ResolvedFlowNode, SemanticFlowStep, SourceRange, StepReferenceNode, TypeContract
 from .SymbolTable import SymbolTable, SemanticError
 
@@ -133,74 +134,81 @@ class FlowAnalyzer:
                 location=step.sourceMap, code="MissingStepResultType",
             )
 
-    def check_consistency(self, flow_node: ResolvedFlowNode) -> None:
-        if not flow_node.pipeline:
-            return
-            
-        def _check_steps(steps, is_conditional=False):
-            returned = False
-            for i, step in enumerate(steps):
-                if returned:
-                    raise SemanticError(f"UnreachableCode: Step '{step.id}' is after a return action.", location=step.sourceMap)
-                
-                if step.operation in {"RETURN", "THROW"}:
-                    returned = True
-                    
-                if step.operation == "ACHIEVE":
-                    if not step.targetExpression or not step.targetExpression.value:
-                        raise SemanticError("ReachabilityError: ACHIEVE step must have a target.", location=step.sourceMap)
-                        
-                if step.operation == "MATCH":
-                    # Validate exhaustiveness (AC-SEMAST-006-08)
-                    has_default = any(getattr(s, 'operation', '') == 'DEFAULT' for s in (step.subSteps or []))
-                    if (not has_default and not getattr(step, 'isExhaustive', True)):
-                        raise SemanticError("NonExhaustiveMatch: MATCH block is missing cases and has no DEFAULT.", location=step.sourceMap)
-                    
-                    # Analyze branches independently
-                    if step.subSteps:
-                        all_branches_return = True
-                        for case in step.subSteps:
-                            if case.subSteps:
-                                # Cases are like conditional blocks
-                                if not _check_steps(case.subSteps, is_conditional=True):
-                                    all_branches_return = False
-                            else:
-                                all_branches_return = False
-                        
-                        if all_branches_return:
-                            returned = True
-                        
-                if step.operation == "IF":
-                    then_steps, else_steps = step.if_branches()
-                    then_returns = _check_steps(then_steps, is_conditional=True)
-                    else_returns = _check_steps(else_steps, is_conditional=True)
-                    returned = then_returns and else_returns
+    def check_consistency(self, flow_node: ResolvedFlowNode, *, formal=False) -> None:
+        # None means every path terminates. Otherwise keep one path for the diagnostic.
+        def check_steps(steps):
+            fallthrough = "the sequence has no steps"
+            for step in steps:
+                if fallthrough is None:
+                    raise SemanticError("UnreachableCode: Step follows a terminating action.", location=step.sourceMap)
+                fallthrough = check_step(step)
+                handlers = [("ON_ERROR", step.errorPath)]
+                if step.operation != "ENSURE":
+                    handlers.append(("OTHERWISE", step.otherwisePath))
+                for name, handler in handlers:
+                    if handler is not None:
+                        recovery = check_steps([handler])
+                        if fallthrough is None and recovery is not None:
+                            fallthrough = f"{name} at line {handler.sourceMap.startLine} resumes execution"
+            return fallthrough
 
-                if step.operation == "ENSURE":
-                    if not step.otherwisePath:
-                        if self.reporter:
-                            from .SemanticErrorReporter import StructuredSemanticError, ErrorLevel
-                            # AC-V2-009-10: Report as WARNING, but CLI will treat as fatal in 1.2
-                            self.reporter.report(StructuredSemanticError(
-                                code="MissingOtherwise",
-                                message="ENSURE block must have an OTHERWISE recovery path.",
-                                level=ErrorLevel.WARNING,
-                                location=step.sourceMap or SourceRange("", 0, 0, 0, 0)
-                            ))
-                        else:
-                            raise SemanticError("MissingOtherwise: ENSURE block must have an OTHERWISE recovery path.", location=step.sourceMap)
+        def check_step(step):
+            operation = step.operation
+            line = step.sourceMap.startLine
+            if operation == "ACHIEVE" and (not step.targetExpression or not step.targetExpression.value):
+                raise SemanticError("ReachabilityError: ACHIEVE step must have a target.", location=step.sourceMap)
+            if operation == "LOOP":
+                if getattr(step, "isUnhalting", False):
+                    raise SemanticError("InfiniteLoop: Static analysis detected unhalting loop.", location=step.sourceMap)
+                return f"LOOP at line {line} can end"
+            if operation == "IF":
+                then_steps, else_steps = step.if_branches()
+                then_path = check_steps(then_steps)
+                else_path = check_steps(else_steps)
+                guard = step.literal_guard_value()
+                if guard is not True and else_path is not None:
+                    return else_path if else_steps else f"the false branch of IF at line {line} has no ELSE"
+                return then_path if guard is not False else None
+            if operation == "MATCH":
+                branches = [check_steps(arm.subSteps) for arm in step.subSteps]
+                if not getattr(step, "isExhaustive", True) and all(
+                    arm.operation != "DEFAULT" for arm in step.subSteps
+                ):
+                    if not formal:
+                        raise SemanticError("NonExhaustiveMatch: MATCH block is missing cases and has no DEFAULT.",
+                                            location=step.sourceMap)
+                    return f"MATCH at line {line} has an unmatched branch"
+                return next((branch for branch in branches if branch is not None),
+                            None if branches else f"MATCH at line {line} has no branches")
+            if operation in {"RETURN", "THROW"}:
+                return None
 
-                if step.operation == "LOOP":
-                    if getattr(step, 'isUnhalting', False):
-                        raise SemanticError("InfiniteLoop: Static analysis detected unhalting loop.", location=step.sourceMap)
+            nested = check_steps(step.subSteps) if step.subSteps else f"{operation} at line {line} can complete"
+            if operation != "ENSURE":
+                return nested if formal or not step.subSteps else f"{operation} at line {line} can complete"
 
-                # Recursively analyze sub-steps for other constructs if any
-                elif step.subSteps and step.operation not in ["MATCH", "IF"]:
-                    _check_steps(step.subSteps, is_conditional)
-            
-            return returned
+            if step.otherwisePath is None:
+                message = "ENSURE block must have an OTHERWISE recovery path."
+                if self.reporter is None:
+                    raise SemanticError(f"MissingOtherwise: {message}", location=step.sourceMap)
+                self.reporter.report(StructuredSemanticError(
+                    "MissingOtherwise", message, ErrorLevel.WARNING, step.sourceMap or SourceRange("", 0, 0, 0, 0),
+                ))
+                return nested
 
-        _check_steps(flow_node.pipeline)
+            otherwise = check_steps([step.otherwisePath])
+            guard = step.literal_guard_value()
+            if guard is not False and nested is not None:
+                return f"the success path of ENSURE at line {line} can complete"
+            return otherwise if guard is not True else None
+
+        fallthrough = check_steps(flow_node.pipeline)
+        if formal and flow_node.output and flow_node.output.qualifiedName != "Void" and fallthrough is not None:
+            raise SemanticError(
+                f"FLOW '{flow_node.name}' can reach its end without returning "
+                f"{describe_step_result_type(flow_node.output)} because {fallthrough}.",
+                location=flow_node.sourceMap, code="MissingReturn",
+            )
 
     def enforce_on_error_scope(self, flow_node: ResolvedFlowNode) -> bool:
         # AT-SEMAST-006-07

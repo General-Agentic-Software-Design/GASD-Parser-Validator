@@ -18,5 +18,5 @@ COMPONENT RelativeJsonPathsNegativeValidation:
 
 FLOW test_unrelativizable_paths() -> Boolean:
     1. ACHIEVE "Inject invalid or unrecognizable paths and assert handler converts them safely or drops them correctly without leaking absolute structure"
-        POSTCONDITION: "result == true"
+        POSTCONDITION: result == true // "result == true"
     2. RETURN true

@@ -16,21 +16,21 @@ TRACE: "US-PARSER-003", "US-PARSER-007"
 FLOW test_ast_root():
     @trace("AT-PARSER-003-01") AS TRACE_AT_PARSER_003_01
     1. ACHIEVE "Generate AST from a valid file"
-        POSTCONDITION: "Root node is GASDFile"
+        POSTCONDITION: result == true // "Root node is GASDFile"
     2. ENSURE "Root node is GASDFile"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_ast_hierarchy():
     @trace("AT-PARSER-003-02") AS TRACE_AT_PARSER_003_02
     1. ACHIEVE "Generate AST for FLOW with multiple steps"
-        POSTCONDITION: "FlowStepNode children appear under FlowDefinition"
+        POSTCONDITION: result == true // "FlowStepNode children appear under FlowDefinition"
     2. ENSURE "FlowStepNode children appear under FlowDefinition"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_ast_metadata():
     @trace("AT-PARSER-003-03", "AC-PARSER-007-10") AS TRACE_AT_PARSER_003_03
     1. ACHIEVE "Generate AST for any construct"
-        POSTCONDITION: "Node contains 'line' and 'column' properties"
+        POSTCONDITION: result == true // "Node contains 'line' and 'column' properties"
     2. ENSURE "Node contains 'line' and 'column' properties"
         OTHERWISE THROW "Validation Failed"
 
@@ -40,7 +40,7 @@ FLOW test_ast_metadata():
 FLOW test_ast_validate_binding():
     @trace("AC-PARSER-008-04") AS TRACE_AC_PARSER_008_04
     1. ACHIEVE "Generate AST for 'VALIDATE user AS TYPE.User'"
-        POSTCONDITION: "FlowStepNode contains action='VALIDATE'"
+        POSTCONDITION: result == true // "FlowStepNode contains action='VALIDATE'"
     2. ENSURE "FlowStepNode contains action='VALIDATE'"
         OTHERWISE THROW "Validation Failed"
     3. ENSURE "FlowStepNode contains asBinding='AS TYPE'"
@@ -54,7 +54,7 @@ FLOW test_ast_validate_binding():
 FLOW test_ast_json_export():
     @trace("AC-PARSER-007-03", "AC-PARSER-007-08") AS TRACE_AC_PARSER_007_03
     1. ACHIEVE "Export AST to JSON string"
-        POSTCONDITION: "String is valid JSON"
+        POSTCONDITION: result == true // "String is valid JSON"
     2. ENSURE "String is valid JSON"
         OTHERWISE THROW "Validation Failed"
     3. ENSURE "JSON structure matches Design/ast_design.gasd"
@@ -63,7 +63,7 @@ FLOW test_ast_json_export():
 FLOW test_ast_deterministic():
     @trace("AC-PARSER-003-04") AS TRACE_AC_PARSER_003_04
     1. ACHIEVE "Generate AST twice from the same source"
-        POSTCONDITION: "Both ASTs are deeply equal"
+        POSTCONDITION: result == true // "Both ASTs are deeply equal"
     2. ENSURE "Both ASTs are deeply equal"
         OTHERWISE THROW "Validation Failed"
 

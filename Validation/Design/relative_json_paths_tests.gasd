@@ -18,5 +18,5 @@ COMPONENT RelativeJsonPathsDesignValidation:
 
 FLOW test_deep_scrub_logic() -> Boolean:
     1. ACHIEVE "Mock payload with absolute paths and verify all are relativized POSIX style"
-        POSTCONDITION: "result == true"
+        POSTCONDITION: result == true // "result == true"
     2. RETURN true

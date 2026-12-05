@@ -17,14 +17,14 @@ TRACE: "US-SEMAST-009", "US-X-SEMAST-002"
 FLOW test_semast_namespace_resolution():
     @trace("AT-SEMAST-009-01", "AC-SEMAST-009-01", "AC-X-SEMAST-002-01") AS TRACE_AT_SEMAST_009_01
     1. ACHIEVE "Define NAMESPACE 'Core.Auth' with an exported TYPE"
-        POSTCONDITION: "TYPE is mapped within the ResolvedNamespace exportedSymbols"
+        POSTCONDITION: result == true // "TYPE is mapped within the ResolvedNamespace exportedSymbols"
     2. ENSURE "TYPE is mapped within the ResolvedNamespace exportedSymbols"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_import_resolution():
     @trace("AT-SEMAST-009-02", "AC-SEMAST-009-02") AS TRACE_AT_SEMAST_009_02
     1. ACHIEVE "IMPORT 'Core.Auth' into another file"
-        POSTCONDITION: "ImportResolver locates the remote namespace successfully"
+        POSTCONDITION: result == true // "ImportResolver locates the remote namespace successfully"
     2. ENSURE "ImportResolver locates the remote namespace successfully"
         OTHERWISE THROW "Validation Failed"
     3. ENSURE "Symbol references resolve to the correctly exported symbol"
@@ -33,35 +33,35 @@ FLOW test_semast_import_resolution():
 FLOW test_semast_namespace_alias():
     @trace("AT-SEMAST-009-03", "AC-SEMAST-009-05") AS TRACE_AT_SEMAST_009_03
     1. ACHIEVE "IMPORT 'Core.Auth' AS 'Auth'"
-        POSTCONDITION: "Symbols are resolvable via 'Auth.TypeName'"
+        POSTCONDITION: result == true // "Symbols are resolvable via 'Auth.TypeName'"
     2. ENSURE "Symbols are resolvable via 'Auth.TypeName'"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_import_symbol_export():
     @trace("AT-SEMAST-009-04", "AC-SEMAST-009-03") AS TRACE_AT_SEMAST_009_04
     1. ACHIEVE "Import module and reference a specific field of an remote exported component"
-        POSTCONDITION: "Dependency analyzer verifies the remote signature correctly"
+        POSTCONDITION: result == true // "Dependency analyzer verifies the remote signature correctly"
     2. ENSURE "Dependency analyzer verifies the remote signature correctly"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_cross_file_qualified_name():
     @trace("AT-X-SEMAST-002-01", "AC-X-SEMAST-002-02") AS TRACE_AT_X_SEMAST_002_01
     1. ACHIEVE "Reference 'Module.Sub.Type' where Module is in another file"
-        POSTCONDITION: "Resolution correctly traverses the cross-file namespace tree"
+        POSTCONDITION: result == true // "Resolution correctly traverses the cross-file namespace tree"
     2. ENSURE "Resolution correctly traverses the cross-file namespace tree"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_redundant_imports():
     @trace("AT-X-SEMAST-002-02", "AC-X-SEMAST-002-05") AS TRACE_AT_X_SEMAST_002_02
     1. ACHIEVE "Import the same namespace twice via different paths"
-        POSTCONDITION: "Resolver detects redundancy and issues a warning or deduplicates"
+        POSTCONDITION: result == true // "Resolver detects redundancy and issues a warning or deduplicates"
     2. ENSURE "Resolver detects redundancy and issues a warning or deduplicates"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_dependency_graph():
     @trace("AT-X-SEMAST-002-03", "AC-X-SEMAST-002-03") AS TRACE_AT_X_SEMAST_002_03
     1. ACHIEVE "Parse a multi-file project with complex imports"
-        POSTCONDITION: "The resulting DependencyGraph accurately reflects the import links"
+        POSTCONDITION: result == true // "The resulting DependencyGraph accurately reflects the import links"
     2. ENSURE "The resulting DependencyGraph accurately reflects the import links"
         OTHERWISE THROW "Validation Failed"
 
@@ -72,6 +72,6 @@ FLOW test_semast_dependency_graph():
 FLOW test_semast_namespace_regression_circular():
     @trace("RT-SEMAST-009-01") AS TRACE_RT_SEMAST_009_01
     1. ACHIEVE "File A imports File B, File B imports File A"
-        POSTCONDITION: "Resolver detects circle and raises specific semantic cycle error"
+        POSTCONDITION: result == true // "Resolver detects circle and raises specific semantic cycle error"
     2. ENSURE "Resolver detects circle and raises specific semantic cycle error"
         OTHERWISE THROW "Validation Failed"

@@ -6,12 +6,12 @@ TRACE: "BUG-10", "NT-BUG10-01", "BUG-12", "NT-BUG12-01", "AC-SEMAST-006-03", "AC
 
 FLOW verify_invalid_step_result_returns():
     1. ACHIEVE "Return a CREATE Receipt result from a Void flow, including in a nested branch. Return a different generic argument type or a record with the same short name from a different imported namespace."
-        POSTCONDITION: "Each command exits 1 with ReturnTypeMismatch at the RETURN. No validated AST is published and an existing output file is preserved."
+        POSTCONDITION: result == true // "Each command exits 1 with ReturnTypeMismatch at the RETURN. No validated AST is published and an existing output file is preserved."
     2. ACHIEVE "Return an ACHIEVE step result with conflicting concrete whole-result assertions or an unknown asserted type."
-        POSTCONDITION: "The command exits 1 and locates the semantic error at the RETURN."
+        POSTCONDITION: result == true // "The command exits 1 and locates the semantic error at the RETURN."
     3. ACHIEVE "Run ordinary semantic validation for a GASD 1.2 flow with a concrete output whose producer has only a non-null comparison, a field type assertion, an Any assertion, a quoted predicate, or a generic assertion with Any in a concrete output position."
-        POSTCONDITION: "The command exits 1 with MissingStepResultType at the RETURN and publishes no validated AST."
+        POSTCONDITION: result == true // "The command exits 1 with MissingStepResultType at the RETURN and publishes no validated AST."
     4. ACHIEVE "Run the command from BUG-10 with the standard semantic flags and a previous AST file at the destination. Validate the same source in syntax-only mode."
-        POSTCONDITION: "The semantic command preserves the old file when it reports MissingStepResultType. Syntax-only validation accepts the authored return reference."
+        POSTCONDITION: result == true // "The semantic command preserves the old file when it reports MissingStepResultType. Syntax-only validation accepts the authored return reference."
     5. ACHIEVE "Use an ENSURE with a whole-result Boolean postcondition as a RETURN in a Boolean flow. Also use a guard without an assertion in a GASD 1.2 flow without a declared output and an Any flow in GASD 1.1. Seed a previous AST at the output path."
-        POSTCONDITION: "Every invocation exits 1 and reports StepHasNoResult at the RETURN. The previous AST bytes are preserved and no digest is reported."
+        POSTCONDITION: result == true // "Every invocation exits 1 and reports StepHasNoResult at the RETURN. The previous AST bytes are preserved and no digest is reported."

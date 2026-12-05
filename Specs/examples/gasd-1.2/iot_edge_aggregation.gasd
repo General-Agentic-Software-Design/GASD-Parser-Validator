@@ -45,8 +45,8 @@ FLOW ingest_telemetry(msg: TelemetryMessage) -> Result<Void>:
         POSTCONDITION: result.is_duplicate == false
         ON_ERROR: LOG("Duplicate message ignored: {{msg.sequence_id}}")
     2. ACHIEVE "Buffer for Batching"
-        POSTCONDITION: "Buffer size < 1000 items"
+        POSTCONDITION: result.buffer_size < 1000
     3. ACHIEVE "CloudHub.ingest_batch"
         DEPENDS_ON: [step 1, step 2]
-        POSTCONDITION: "Batch written to persistent storage"
+        POSTCONDITION: result.batch_persisted == true
     4. RETURN Void

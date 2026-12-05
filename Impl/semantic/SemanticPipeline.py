@@ -243,10 +243,12 @@ class SemanticPipeline:
             "MATCH",
             target_expr,
             {},
-            sub_steps=cases
+            sub_steps=cases,
+            depends_on=getattr(node, "dependsOn", None),
+            dependency_references=getattr(node, "dependencyReferences", ()),
+            step_number=getattr(node, "stepNumber", None),
         )
         if self.cpc:
-            resolved.stepNumber = getattr(node, "stepNumber", None)
             resolved.annotations = self.annotation_resolver.resolve(node.annotations, ScopeEnum.STEP)
             resolved.cpc_fields = {"stepId": getattr(node, "stepId", None), "branch": getattr(node, "branch", None)}
         step_sources[resolved] = node
@@ -333,7 +335,8 @@ class SemanticPipeline:
             postconditions=getattr(step, "postconditions", []),
             timeout=getattr(step, "timeout", None),
             depends_on=getattr(step, "dependsOn", None) or [],
-            step_number=getattr(step, "stepNumber", None)
+            step_number=getattr(step, "stepNumber", None),
+            dependency_references=getattr(step, "dependencyReferences", ()),
         )
         if self.cpc:
             resolved.annotations = self.annotation_resolver.resolve(step.annotations, ScopeEnum.STEP)
@@ -542,12 +545,15 @@ class SemanticPipeline:
                                     if returned.cpc_fields.get("stepId") is None:
                                         returned.cpc_fields["stepId"] = str(positions[returned])
                                     step.targetExpression.stepNumber = last_number
-                        elif operation in {"IF", "ENSURE"} and syntax is not None and syntax.kind != "String":
-                            expression = resolver.resolve(syntax, state.bindings, step, purpose="guard")
-                            resolver.require_boolean(expression, syntax, "guard")
-                            step.targetExpression = expression
-                            step.cpc_fields["conditionNodes"].append(expression.to_dict())
-                            true_bindings, false_bindings = resolver.guard_bindings(syntax, state.bindings, step)
+                        elif operation in {"IF", "ENSURE"} and syntax is not None:
+                            if syntax.kind == "String":
+                                step.targetExpression.details["sourceMap"] = expression_location(syntax).to_dict()
+                            else:
+                                expression = resolver.resolve(syntax, state.bindings, step, purpose="guard")
+                                resolver.require_boolean(expression, syntax, "guard")
+                                step.targetExpression = expression
+                                step.cpc_fields["conditionNodes"].append(expression.to_dict())
+                                true_bindings, false_bindings = resolver.guard_bindings(syntax, state.bindings, step)
                         elif operation in {"APPLY", "EXECUTE"}:
                             if syntax is not None and syntax.kind == "Call":
                                 step.targetExpression = resolver.resolve(
@@ -569,32 +575,49 @@ class SemanticPipeline:
                         self._validate_step_postconditions(step, source, state.bindings, resolver),
                     )
 
+                error_state = walk([step.errorPath], state) if step.errorPath is not None else None
+                otherwise_state = None
+                if operation != "ENSURE" and step.otherwisePath is not None:
+                    otherwise_state = walk([step.otherwisePath], state)
                 if operation in {"RETURN", "THROW"}:
-                    return None
-                if operation == "IF":
+                    state = None
+                elif operation == "IF":
                     then_steps, else_steps = step.if_branches()
+                    then_state = walk(then_steps, _FlowState(true_bindings, state.visible, state.producer))
+                    else_state = walk(else_steps, _FlowState(false_bindings, state.visible, state.producer))
+                    guard = step.literal_guard_value()
                     state = _FlowState.join([
-                        walk(then_steps, _FlowState(true_bindings, state.visible, state.producer)),
-                        walk(else_steps, _FlowState(false_bindings, state.visible, state.producer)),
+                        then_state if guard is not False else None,
+                        else_state if guard is not True else None,
                     ])
                 elif operation == "MATCH":
-                    self._validate_match_coverage(step, state.bindings)
-                    state = _FlowState.join(walk(case.subSteps, state) for case in step.subSteps)
-                else:
-                    recovery_paths = []
-                    if step.errorPath is not None:
-                        recovery_paths.append(walk([step.errorPath], state))
-                    if step.otherwisePath is not None:
-                        recovery_paths.append(walk(
-                            [step.otherwisePath], _FlowState(false_bindings, state.visible, state.producer),
+                    step.isExhaustive = self._match_is_exhaustive(step, state.bindings)
+                    branches = [walk(case.subSteps, state) for case in step.subSteps]
+                    if not step.isExhaustive:
+                        self._report_flow_error(SemanticError(
+                            "MATCH must be exhaustive or declare a DEFAULT case.",
+                            location=step.sourceMap, code="NonExhaustiveMatch",
                         ))
-                        state.bindings = true_bindings
+                        branches.append(state)
+                    state = _FlowState.join(branches)
+                elif operation == "ENSURE":
+                    success = walk(step.subSteps, _FlowState(true_bindings, state.visible, state.producer))
+                    otherwise_steps = [step.otherwisePath] if step.otherwisePath is not None else []
+                    failure = walk(otherwise_steps, _FlowState(false_bindings, state.visible, state.producer))
+                    guard = step.literal_guard_value()
+                    state = _FlowState.join([
+                        success if guard is not False else None,
+                        failure if guard is not True else None,
+                    ])
+                else:
                     if source is not None:
                         self._bind_flow_value(step, source, state)
-                    walk(step.subSteps, state)
-                    if operation in _VALUE_PRODUCERS:
+                    if step.subSteps and walk(step.subSteps, state) is None and operation != "LOOP":
+                        state = None
+                    if state is not None and operation in _VALUE_PRODUCERS:
                         state.producer = step
-                    state = _FlowState.join([state, *recovery_paths]) if recovery_paths else state
+                if error_state is not None or otherwise_state is not None:
+                    state = _FlowState.join([state, error_state, otherwise_state])
                 if state is None:
                     return None
                 state.visible = state.visible.union((step,))
@@ -792,12 +815,12 @@ class SemanticPipeline:
                                     location=step.sourceMap, code="MissingCreateField")
         return name[1], created
 
-    def _validate_match_coverage(self, step, bindings):
+    def _match_is_exhaustive(self, step, bindings):
         patterns = [pattern for case in step.subSteps
                     for pattern in case.cpc_fields.get("patterns", [case.targetExpression.value.rstrip(": ")])]
         if (any(case.operation == "DEFAULT" for case in step.subSteps)
                 or any(re.fullmatch(r"DEFAULT(?:\s*[:>-]\s*)?", pattern) for pattern in patterns)):
-            return
+            return True
         name, *members = step.targetExpression.value.split(".")
         subject = bindings.get(name)
         if subject and members:
@@ -812,10 +835,8 @@ class SemanticPipeline:
             expected = subject.enumValues or (getattr(symbol.nodeLink, "enumValues", []) if symbol else [])
         covered = [literal_type_value(pattern) for pattern in patterns]
         literals = [literal_type_value(value) for value in expected]
-        if not literals or not all(any(type(value) is type(case) and value == case for case in covered)
-                                   for value in literals):
-            raise SemanticError("MATCH must be exhaustive or declare a DEFAULT case.",
-                                location=step.sourceMap, code="NonExhaustiveMatch")
+        return bool(literals) and all(any(type(value) is type(case) and value == case for case in covered)
+                                      for value in literals)
 
     def _signatures_match(self, flow: ResolvedFlowNode, method: ResolvedMethodNode) -> bool:
         if len(flow.inputs) != len(method.inputs):
@@ -1279,7 +1300,7 @@ class SemanticPipeline:
                 flow_version = self.file_versions.get(flow_file, effective_version)
                 self.flow_analyzer.set_version(flow_version)
                 try:
-                    self.flow_analyzer.check_consistency(flow)
+                    self.flow_analyzer.check_consistency(flow, formal=flow_file in self.formal_files)
                 except SemanticError as error:
                     if flow_file not in self.formal_files:
                         raise

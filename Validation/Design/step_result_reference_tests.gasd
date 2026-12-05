@@ -6,4 +6,4 @@ TRACE: "BUG-8", "DT-BUG8-01", "AC-SEMAST-001-12"
 
 FLOW verify_syntax_capture():
     1. ACHIEVE "Export syntax-only JSON for RETURN with a grouped step result and a dotted member path."
-        POSTCONDITION: "The existing target text survives. The structured reference preserves the integer and member path even if the number does not exist in the flow."
+        POSTCONDITION: result == true // "The existing target text survives. The structured reference preserves the integer and member path even if the number does not exist in the flow."

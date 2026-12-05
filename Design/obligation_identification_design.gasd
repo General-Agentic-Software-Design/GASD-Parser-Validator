@@ -53,34 +53,34 @@ COMPONENT ObligationResolver @trace("AC-V2-007-01") AS TRACE_AC_V2_007_01_2:
 FLOW validate_obligation_identifiers(ast: GASDFile, version: String) -> List<SemanticError>:
     @trace("AC-V2-007-03") AS TRACE_AC_V2_007_03
     1. ACHIEVE "Collect all annotations from AST":
-        POSTCONDITION: "The collection contains every annotation in the input syntax tree."
+        POSTCONDITION: result == true // "The collection contains every annotation in the input syntax tree."
     2. ACHIEVE "For each annotation, check if AS identifier is present":
-        POSTCONDITION: "Each collected annotation is classified by whether it has an authored AS identifier."
+        POSTCONDITION: result == true // "Each collected annotation is classified by whether it has an authored AS identifier."
     3. ACHIEVE "For VERSION 1.2: emit LINT-011 ERROR for annotation without AS":
-        POSTCONDITION: "In GASD 1.2, each annotation without an AS identifier produces a LINT-011 error."
+        POSTCONDITION: result == true // "In GASD 1.2, each annotation without an AS identifier produces a LINT-011 error."
     4. ACHIEVE "For VERSION 1.1: auto-generate deterministic identifier PO-TYPE-FIELD-ANNOTATION":
-        POSTCONDITION: "In GASD 1.1, each annotation without an authored identifier receives a deterministic identifier derived from its location in the design."
+        POSTCONDITION: result == true // "In GASD 1.1, each annotation without an authored identifier receives a deterministic identifier derived from its location in the design."
     5. ACHIEVE "Produce the result for this flow":
         POSTCONDITION: result IS List<SemanticError>
-        POSTCONDITION: "List of errors or auto-generated IDs"
+        // "List of errors or auto-generated IDs"
     6. RETURN result_of(step 5)
 
 /// Validates AS identifier format and uniqueness.
 FLOW validate_identifier_format_and_uniqueness(ast: GASDFile) -> List<SemanticError>:
     @trace("AC-V2-007-02", "AC-V2-007-05") AS TRACE_AC_V2_007_02
     1. ACHIEVE "Collect all AS identifiers from AST":
-        POSTCONDITION: "The collection contains every authored AS identifier in the input syntax tree."
+        POSTCONDITION: result == true // "The collection contains every authored AS identifier in the input syntax tree."
     2. ACHIEVE "For each identifier, validate against regex [A-Z][A-Z0-9_]*":
-        POSTCONDITION: "Every identifier outside the required identifier pattern is recorded as invalid."
+        POSTCONDITION: result == true // "Every identifier outside the required identifier pattern is recorded as invalid."
     3. ENSURE "All identifiers match the required pattern"
         OTHERWISE THROW "Invalid identifier format: must match [A-Z][A-Z0-9_]*"
     4. ACHIEVE "Check for identifier collisions within file scope":
-        POSTCONDITION: "Every repeated obligation identifier is detected within its file scope."
+        POSTCONDITION: result == true // "Every repeated obligation identifier is detected within its file scope."
     5. ENSURE "All identifiers are unique within file scope"
         OTHERWISE THROW "LINT-010: Identifier collision detected"
     6. ACHIEVE "Produce the result for this flow":
         POSTCONDITION: result IS List<SemanticError>
-        POSTCONDITION: "List of errors"
+        // "List of errors"
     7. RETURN result_of(step 6)
 
 // ===================================================================

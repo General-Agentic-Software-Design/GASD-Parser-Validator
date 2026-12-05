@@ -80,7 +80,8 @@ def test_comparisons_and_type_checks_survive_export(tmp_path, run_parser):
         '            result.length >= 1\n'
         '            result.length <= 9\n'
         '            result IS Optional<String>\n'
-        '            result IS String\n',
+        '            result IS String\n'
+        '    2. RETURN "complete"\n',
     )
     result = run_parser("check.gasd")
     assert result.returncode == 0, result.stderr
@@ -106,10 +107,17 @@ def test_legacy_bare_postcondition_survives_export(tmp_path, run_parser, version
     assert step["postconditions"] == ["output_valid"]
 
 
-def test_quoted_achieve_and_contract_outcomes_survive_export(tmp_path, run_parser):
+@pytest.mark.parametrize(("version", "step_outcome"), [
+    ("1.1", '"Output exists"'),
+    ("1.2", "result == true"),
+])
+def test_step_and_quoted_contract_outcomes_survive_export(tmp_path, run_parser, version, step_outcome):
     """RT-BUG7-01."""
     path = tmp_path / "check.gasd"
-    source = write_flow(path, '    1. ACHIEVE "Check output":\n        POSTCONDITION: "Output exists"\n')
+    source = write_flow(
+        path, f'    1. ACHIEVE "Check output":\n        POSTCONDITION: {step_outcome}\n'
+        '    2. RETURN "complete"\n', version=version,
+    )
     path.write_text(source + """
 COMPONENT Reporter:
     PATTERN: "Service"
@@ -127,7 +135,7 @@ CONTRACT Reporter.report:
     assert result.returncode == 0, result.stderr
     ast = json.loads(result.stdout)
     step = ast["namespaces"]["example.postcondition"]["flows"]["verify"]["pipeline"][0]
-    assert step["postconditions"] == ['"Output exists"']
+    assert step["postconditions"] == [step_outcome.replace(" ", "") if version == "1.2" else step_outcome]
     clause = ast["contracts"][0]["cases"][0]["clauses"][0]
     assert clause["value"] == '"Report is stored"'
     assert clause["quoted"] is True

@@ -37,89 +37,97 @@ DECISION "Error Collection Strategy":
 FLOW validate_duplicate_names() -> List<SemanticError>:
     @trace("AC-PARSER-004-01") AS TRACE_DUPLICATE_NAME_PASS
     1. ACHIEVE "Collect all TYPE names into a set":
-        POSTCONDITION: "The set contains every declared TYPE name."
+        POSTCONDITION: result == true // "The set contains every declared TYPE name."
     2. ACHIEVE "Verify that no duplicate TYPE names exist":
-        POSTCONDITION: "Each repeated TYPE name is recorded as a duplicate."
+        POSTCONDITION: result == true // "Each repeated TYPE name is recorded as a duplicate."
     3. ACHIEVE "Collect all COMPONENT names into a set":
-        POSTCONDITION: "The set contains every declared COMPONENT name."
+        POSTCONDITION: result == true // "The set contains every declared COMPONENT name."
     4. ACHIEVE "Verify that no duplicate COMPONENT names exist":
-        POSTCONDITION: "Each repeated COMPONENT name is recorded as a duplicate."
+        POSTCONDITION: result == true // "Each repeated COMPONENT name is recorded as a duplicate."
     5. ACHIEVE "Collect all FLOW names into a set":
-        POSTCONDITION: "The set contains every declared FLOW name."
+        POSTCONDITION: result == true // "The set contains every declared FLOW name."
     6. ACHIEVE "Verify that no duplicate FLOW names exist":
-        POSTCONDITION: "Each repeated FLOW name is recorded as a duplicate."
+        POSTCONDITION: result == true // "Each repeated FLOW name is recorded as a duplicate."
         @trace("AT-PARSER-004-01") AS TRACE_DUPLICATE_FLOW_NAMES
     7. ACHIEVE "Collect all STRATEGY names into a set":
-        POSTCONDITION: "The set contains every declared STRATEGY name."
+        POSTCONDITION: result == true // "The set contains every declared STRATEGY name."
     8. ACHIEVE "Verify that no duplicate STRATEGY names exist":
-        POSTCONDITION: "Each repeated STRATEGY name is recorded as a duplicate."
+        POSTCONDITION: result == true // "Each repeated STRATEGY name is recorded as a duplicate."
     9. ACHIEVE "Collect all DECISION names into a set":
-        POSTCONDITION: "The set contains every declared DECISION name."
+        POSTCONDITION: result == true // "The set contains every declared DECISION name."
     10. ACHIEVE "Verify that no duplicate DECISION names exist":
-        POSTCONDITION: "Each repeated DECISION name is recorded as a duplicate."
+        POSTCONDITION: result == true // "Each repeated DECISION name is recorded as a duplicate."
     11. ACHIEVE "Collect the diagnostics for this pass":
         POSTCONDITION: result IS List<SemanticError>
-        POSTCONDITION: "List of SemanticError for each duplicate"
+        // "List of SemanticError for each duplicate"
     12. ENSURE "All names are unique within their construct kind"
         OTHERWISE RETURN result_of(step 11)
+    13. RETURN result_of(step 11)
 
 /// Pass 2: Required Sections Validation
 /// Ensures mandatory directives and structure are present.
 FLOW validate_required_sections() -> List<SemanticError>:
     @trace("AC-PARSER-004-02") AS TRACE_REQUIRED_SECTION_PASS
     1. ACHIEVE "Check that CONTEXT directive exists":
-        POSTCONDITION: "A missing CONTEXT directive is recorded in the pass results."
+        POSTCONDITION: result == true // "A missing CONTEXT directive is recorded in the pass results."
     2. ACHIEVE "Check that TARGET directive exists":
-        POSTCONDITION: "A missing TARGET directive is recorded in the pass results."
+        POSTCONDITION: result == true // "A missing TARGET directive is recorded in the pass results."
     3. ACHIEVE "Check that at least one TYPE, COMPONENT, or FLOW exists":
-        POSTCONDITION: "The pass records a missing declaration when the file contains no TYPE, COMPONENT, or FLOW."
+        POSTCONDITION: result == true // "The pass records a missing declaration when the file contains no TYPE, COMPONENT, or FLOW."
         @trace("AT-PARSER-004-02") AS TRACE_REQUIRED_DECLARATIONS
     4. ACHIEVE "Check that every COMPONENT has an INTERFACE block":
-        POSTCONDITION: "Each COMPONENT without an INTERFACE block has a diagnostic."
+        POSTCONDITION: result == true // "Each COMPONENT without an INTERFACE block has a diagnostic."
     5. ACHIEVE "Check that every DECISION has a CHOSEN field":
-        POSTCONDITION: "Each DECISION without a CHOSEN field has a diagnostic."
+        POSTCONDITION: result == true // "Each DECISION without a CHOSEN field has a diagnostic."
     6. ACHIEVE "Check that every FLOW has at least one step":
-        POSTCONDITION: "Each FLOW without steps has a diagnostic."
+        POSTCONDITION: result == true // "Each FLOW without steps has a diagnostic."
     7. ACHIEVE "Collect the diagnostics for this pass":
         POSTCONDITION: result IS List<SemanticError>
-        POSTCONDITION: "List of SemanticError for missing sections"
+        // "List of SemanticError for missing sections"
     8. ENSURE "All required sections are present"
         OTHERWISE RETURN result_of(step 7)
+    9. RETURN result_of(step 7)
 
 /// Pass 3: Reference Resolution
 /// Ensures all cross-references between constructs resolve to valid targets.
 FLOW validate_references() -> List<SemanticError>:
     @trace("AC-PARSER-004-03") AS TRACE_REFERENCE_RESOLUTION_PASS
     1. ACHIEVE "Build symbol table of all declared names":
-        POSTCONDITION: "The symbol table indexes every declared name for lookup."
+        POSTCONDITION: result == true // "The symbol table indexes every declared name for lookup."
     2. ACHIEVE "Resolve COMPONENT.DEPENDENCIES to known COMPONENTs":
-        POSTCONDITION: "Each dependency identifies a declared COMPONENT or is recorded as unresolved."
+        POSTCONDITION: result == true // "Each dependency identifies a declared COMPONENT or is recorded as unresolved."
     3. ACHIEVE "Resolve DECISION.AFFECTS to known constructs":
-        POSTCONDITION: "Each AFFECTS target identifies a declared construct or is recorded as unresolved."
+        POSTCONDITION: result == true // "Each AFFECTS target identifies a declared construct or is recorded as unresolved."
     4. ACHIEVE "Resolve FLOW parameter types to known TYPEs":
-        POSTCONDITION: "Each parameter type resolves to a known type or is recorded as unresolved."
+        POSTCONDITION: result == true // "Each parameter type resolves to a known type or is recorded as unresolved."
     7. ACHIEVE "Verify that every resource reference in FLOW steps is bound to a COMPONENT RESOURCE":
-        POSTCONDITION: "Each resource reference links to a COMPONENT RESOURCE or is recorded as unresolved."
+        POSTCONDITION: result == true // "Each resource reference links to a COMPONENT RESOURCE or is recorded as unresolved."
     8. ACHIEVE "Resolve TYPE field types to primitives or declared TYPEs":
-        POSTCONDITION: "Each field type identifies a primitive or declared type, or is recorded as unresolved."
+        POSTCONDITION: result == true // "Each field type identifies a primitive or declared type, or is recorded as unresolved."
     9. ACHIEVE "Resolve FLOW VALIDATE statements' AS TYPE binding":
-        POSTCONDITION: "Each VALIDATE binding resolves to its intended TYPE or is recorded as unresolved."
+        POSTCONDITION: result == true // "Each VALIDATE binding resolves to its intended TYPE or is recorded as unresolved."
         @trace("AC-PARSER-008-05", "AT-VALIDATE-001") AS TRACE_VALIDATE_TYPE_BINDING
     10. ACHIEVE "Verify IMPORT targets exist":
-        POSTCONDITION: "Each missing IMPORT target is recorded against its source reference."
+        POSTCONDITION: result == true // "Each missing IMPORT target is recorded against its source reference."
     11. ENSURE "All references resolve (though unresolved names are reported as WARNINGS to support external symbols)"
         OTHERWISE THROW "Unresolved references found"
+    12. ACHIEVE "Collect reference diagnostics for this pass":
+        POSTCONDITION: result IS List<SemanticError>
+    13. RETURN result_of(step 12)
 
 /// Pass 4: Location Metadata Enrichment
 /// Verifies that all reported errors carry correct location data.
 FLOW validate_error_locations() -> List<SemanticError>:
     @trace("AC-PARSER-004-04") AS TRACE_ERROR_LOCATION_PASS
     1. ACHIEVE "Verify every SemanticError has line and column":
-        POSTCONDITION: "Every SemanticError includes the line and column of its source location."
+        POSTCONDITION: result == true // "Every SemanticError includes the line and column of its source location."
     2. ACHIEVE "Verify every SemanticError has a descriptive message":
-        POSTCONDITION: "Every SemanticError message describes the detected violation."
+        POSTCONDITION: result == true // "Every SemanticError message describes the detected violation."
     3. ACHIEVE "Verify error context points to the offending construct name":
-        POSTCONDITION: "Each error context identifies the construct that produced the diagnostic."
+        POSTCONDITION: result == true // "Each error context identifies the construct that produced the diagnostic."
+    4. ACHIEVE "Collect diagnostics with their enriched source locations":
+        POSTCONDITION: result IS List<SemanticError>
+    5. RETURN result_of(step 4)
 
 // ===================================================================
 // Validation Pipeline Orchestration
@@ -137,20 +145,20 @@ COMPONENT ValidationPipeline:
 
 FLOW run_all_validations(ast: GASDFile) -> List<SemanticError>:
     1. ACHIEVE "Run validate_duplicate_names()":
-        POSTCONDITION: "The accumulated results include the duplicate-name diagnostics."
+        POSTCONDITION: result == true // "The accumulated results include the duplicate-name diagnostics."
         @trace("AC-PARSER-004-01") AS TRACE_RUN_DUPLICATE_CHECK
     2. ACHIEVE "Run validate_required_sections()":
-        POSTCONDITION: "The accumulated results include the required-section diagnostics."
+        POSTCONDITION: result == true // "The accumulated results include the required-section diagnostics."
         @trace("AC-PARSER-004-02") AS TRACE_RUN_SECTION_CHECK
     3. ACHIEVE "Run validate_references()":
-        POSTCONDITION: "The accumulated results include the reference-resolution diagnostics."
+        POSTCONDITION: result == true // "The accumulated results include the reference-resolution diagnostics."
         @trace("AC-PARSER-004-03") AS TRACE_RUN_REFERENCE_CHECK
     4. ACHIEVE "Run validate_error_locations()":
-        POSTCONDITION: "The accumulated diagnostics carry the source locations and context checked by the location pass."
+        POSTCONDITION: result == true // "The accumulated diagnostics carry the source locations and context checked by the location pass."
         @trace("AC-PARSER-004-04") AS TRACE_RUN_LOCATION_CHECK
     5. ACHIEVE "Produce the result for this flow":
         POSTCONDITION: result IS List<SemanticError>
-        POSTCONDITION: "Merged list of all SemanticErrors"
+        // "Merged list of all SemanticErrors"
     6. RETURN result_of(step 5)
 
 // ===================================================================

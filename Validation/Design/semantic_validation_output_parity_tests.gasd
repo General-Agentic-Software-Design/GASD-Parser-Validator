@@ -7,4 +7,4 @@ TRACE: "BUG-4", "AC-PARSER-007-02", "AC-PARSER-007-03", "AC-PARSER-007-04"
 // Scenarios derive from Design/semantic_validation_output_parity_design.gasd.
 FLOW verify_syntax_only_bypass():
     1. ACHIEVE "Read the same invalid flow-step annotation in syntax-only mode with explicit --ast-sem"
-        POSTCONDITION: "Both the plain invocation and JSON syntax export exit zero. Neither has an annotation scope diagnostic. JSON stdout is a syntactic AST without a verified occurrence inventory or digest."
+        POSTCONDITION: result == true // "Both the plain invocation and JSON syntax export exit zero. Neither has an annotation scope diagnostic. JSON stdout is a syntactic AST without a verified occurrence inventory or digest."

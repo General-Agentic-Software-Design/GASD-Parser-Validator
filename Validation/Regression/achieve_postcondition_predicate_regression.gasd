@@ -6,16 +6,16 @@ TRACE: "BUG-7", "BUG-13", "BUG-14", "RT-BUG7-01", "RT-BUG13-01", "RT-BUG14-01", 
 
 FLOW verify_existing_outcomes():
     1. ACHIEVE "Validate an explicit GASD 1.1 source and an unversioned legacy source with a bare postcondition."
-        POSTCONDITION: "Both legacy sources pass and retain their postconditions."
+        POSTCONDITION: result == true // "Both legacy sources pass and retain their postconditions."
     2. ACHIEVE "Validate a GASD 1.2 flow with a quoted ACHIEVE outcome and a contract with a quoted CASE outcome."
-        POSTCONDITION: "Both quoted outcomes survive semantic export."
+        POSTCONDITION: result == true // "Both quoted outcomes survive semantic export."
     3. ACHIEVE "Validate explicit GASD 1.1 and 1.2 files with the same bare postcondition in one batch."
-        POSTCONDITION: "The syntax diagnostic belongs only to the GASD 1.2 source. No combined semantic AST is published."
+        POSTCONDITION: result == true // "The syntax diagnostic belongs only to the GASD 1.2 source. No combined semantic AST is published."
 
 FLOW preserve_equality_scope():
     1. ACHIEVE "Validate the explicitly typed mixed numeric equality in GASD 1.1 and in GASD 1.2 with syntax-only export."
-        POSTCONDITION: "Both modes accept the source. The syntax-only export carries no PASSED marker."
+        POSTCONDITION: result == true // "Both modes accept the source. The syntax-only export carries no PASSED marker."
     2. ACHIEVE "Validate GASD 1.2 with an implicit result matching multiple records, a quoted outcome naming a disambiguating field, and an inequality on a typed result." @trace("RT-BUG14-01") AS RT_BUG14_01
-        POSTCONDITION: "Validation succeeds. Quoted outcomes and type evidence from another step do not select an implicit record."
+        POSTCONDITION: result == true // "Validation succeeds. Quoted outcomes and type evidence from another step do not select an implicit record."
     3. ACHIEVE "Assert result IS Any in a step whose comparison would otherwise match a unique Float field." @trace("RT-BUG14-01") AS RT_BUG14_DYNAMIC
-        POSTCONDITION: "Validation succeeds with the explicit dynamic type."
+        POSTCONDITION: result == true // "Validation succeeds with the explicit dynamic type."

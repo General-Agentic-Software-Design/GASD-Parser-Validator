@@ -1,0 +1,10 @@
+VERSION 1.2
+CONTEXT: "BUG-19 CLI acceptance"
+TARGET: "Python3"
+NAMESPACE: "validation.acceptance.flow_validation_bug19"
+TRACE: "BUG-19", "AT-BUG19-001", "AT-BUG19-002", "AT-BUG19-003", "AT-BUG19-004"
+
+CONSTRAINT: "AT-BUG19-001: Ordinary validation and validated AST export reject a value-returning flow whose only step is ACHIEVE, including Boolean and Result<Boolean> declarations. Check MissingReturn, the source flow declaration, exit code 1, FAILED status for export, and absence of a fresh AST. Combined export with a valid input also withholds the AST."
+CONSTRAINT: "AT-BUG19-002: In both CLI entry modes, duplicate prerequisites reject an authored DEPENDS_ON STEP reference with AmbiguousStepDependency at the reference and identify each declaration. A combined export with a valid input rejects publication. A uniquely numbered flow passes and exports its numeric dependsOn string."
+CONSTRAINT: "AT-BUG19-003: Both validated CLI modes reject a malformed multiline guard at its authored range. The small reproduction starts at line 7 column 14 and ends at line 10 exclusive column 6."
+CONSTRAINT: "AT-BUG19-004: CLI help omits the strict option. Passing the removed option yields an unknown argument. Default GASD 1.2 validation rejects compatibility extensions and accepts quoted CONTRACT CASE evidence."

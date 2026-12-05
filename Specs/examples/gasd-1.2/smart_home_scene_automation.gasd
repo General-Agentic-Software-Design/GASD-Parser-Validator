@@ -32,21 +32,21 @@ ASSUMPTION "Local mDNS discovery active":
 
 FLOW run_goodnight_scene() -> Result<Void>:
     1. ACHIEVE "Lock All Security Doors"
-        POSTCONDITION: "All LOCK category devices status == LOCKED"
+        POSTCONDITION: result.unlocked_security_doors == 0
     2. ACHIEVE "Dim Master Bedroom Lights"
         DEPENDS_ON: [step 1]
-        POSTCONDITION: "Brightness set to 10%"
+        POSTCONDITION: result.brightness_percent == 10
     3. ACHIEVE "Enable Night Mode Climate"
-        POSTCONDITION: "Thermostat target set to 18C"
+        POSTCONDITION: result.target_celsius == 18
     4. ACHIEVE "Notify Occupants"
         DEPENDS_ON: [step 1, step 2, step 3]
-        POSTCONDITION: "Audio alert sent to Hub speakers"
+        POSTCONDITION: result.hub_audio_sent == true
     5. RETURN Void
 
 FLOW toggle_device(device: DeviceType, state: Boolean) -> Result<Void>:
     1. MATCH device.protocol:
         "MATTER" -> ACHIEVE "Send Matter Command"
-            POSTCONDITION: "UDP Cluster command acknowledged"
+            POSTCONDITION: result.udp_acknowledged == true
         "ZIGBEE" -> ACHIEVE "Send Zigbee Protocol Frame"
             @monitor("Zigbee Bridge Status") AS ZIGBEE_COMM_AUDIT
             POSTCONDITION: result.status == "DELIVERED"

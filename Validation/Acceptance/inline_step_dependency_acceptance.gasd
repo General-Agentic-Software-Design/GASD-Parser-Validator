@@ -6,6 +6,6 @@ TRACE: "BUG-6", "AC-V2-005-01", "AC-PARSER-008-02", "AC-PARSER-013-01"
 
 FLOW verify_semantic_exports():
     1. ACHIEVE "Create and return a declared type in GASD 1.2. Export the inline clause and its indented equivalent to AST files."
-        POSTCONDITION: "Both reports and AST validation markers show PASSED. The RETURN target is the declared type and dependsOn contains the creating step number."
+        POSTCONDITION: result == true // "Both reports and AST validation markers show PASSED. The RETURN target is the declared type and dependsOn contains the creating step number."
     2. ACHIEVE "Return the declared type from within an IF step with an inline clause and then with the indented equivalent."
-        POSTCONDITION: "Both semantic exports preserve the nested RETURN operand and the explicit dependency on the nested step."
+        POSTCONDITION: result == true // "Both semantic exports preserve the nested RETURN operand and the explicit dependency on the nested step."

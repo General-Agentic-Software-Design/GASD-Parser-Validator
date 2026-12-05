@@ -87,8 +87,13 @@ def test_achieve_whole_result_assertion_supplies_void_type(predicate):
 
 def test_apply_whole_result_assertion_supplies_type():
     """AT-BUG10-01: Read evidence from a producer with an APPLY action."""
-    source = HEADER + '''FLOW f(source: String) -> String:
-    1. APPLY "Code Generation" TO source
+    source = HEADER + '''STRATEGY generate_code:
+    ALGORITHM: "Generate code from source"
+    INPUT: source: String
+    OUTPUT: Any
+
+FLOW f(source: String) -> String:
+    1. APPLY generate_code TO source
         POSTCONDITION: result IS String
     2. RETURN result_of(step 1)
 '''
@@ -261,6 +266,7 @@ FLOW f(ready: Boolean) -> String:
         2. ENSURE ready == true OTHERWISE THROW InputError("AST_EMPTY")
             POSTCONDITION: result IS Receipt
         3. RETURN result_of(step 2).message
+    4. THROW InputError("NOT_READY")
 '''
     assert_guard_return_error(run_cli(source), source, 2)
 
@@ -364,15 +370,23 @@ def test_invalid_producer_assertion_is_reported_at_return(predicate, names):
     UNTYPED,
     UNTYPED.replace("result != null", "result.message IS String"),
     UNTYPED.replace("result != null", "result IS Any"),
-    UNTYPED.replace("result != null", '"result IS Void"'),
     UNTYPED.replace("-> Void", "-> List<String>").replace("result != null", "result IS List<Any>"),
-], ids=["non-null", "field-predicate", "any", "quoted", "unknown-generic-argument"])
+], ids=["non-null", "field-predicate", "any", "unknown-generic-argument"])
 def test_standard_validation_requires_type_evidence_for_concrete_returns(body):
     """NT-BUG10-01: Ordinary validation reports missing evidence at the RETURN."""
     source = HEADER + body
     error = return_error(run_cli(source), source)
     assert error["code"] == "MissingStepResultType"
     assert "result IS T" in error["message"]
+
+
+def test_quoted_assertion_is_rejected_as_return_type_evidence():
+    source = HEADER + UNTYPED.replace("result != null", '"result IS Void"')
+    run = run_cli(source)
+    assert run.returncode == 1 and not run.stdout, run.stderr
+    report = json.loads(run.stderr)
+    errors = report["reports"][0]["errors"]
+    assert {error["code"] for error in errors} == {"QuotedStepPostcondition", "MissingStepResultType"}
 
 
 def test_standard_combined_export_preserves_previous_ast_on_missing_type(tmp_path):

@@ -302,8 +302,8 @@ def test_content_collection_order(tmp_path):
     constraints = ['CONSTRAINT: "alpha"', 'CONSTRAINT: "beta"']
 
     def write_revision(constraints, first, second):
-        flow = (f'FLOW run():\n    1. ACHIEVE "{first}"\n        POSTCONDITION: "Done"\n'
-                f'    2. ACHIEVE "{second}"\n        POSTCONDITION: "Done"')
+        flow = (f'FLOW run():\n    1. ACHIEVE "{first}"\n        POSTCONDITION: result == true\n'
+                f'    2. ACHIEVE "{second}"\n        POSTCONDITION: result == true')
         path.write_bytes(spec("app", "\n".join([*constraints, flow]), version="1.2"))
         return export(tmp_path, path.name)[1]
 

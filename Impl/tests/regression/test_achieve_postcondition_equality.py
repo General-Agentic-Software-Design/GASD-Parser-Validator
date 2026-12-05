@@ -211,7 +211,7 @@ FLOW check_coverage""")
             result.coverage_percentage != 100
     2. ACHIEVE "Compare implicit result"
         POSTCONDITION: result.coverage_percentage == 100
-        POSTCONDITION: "result.complete == true"
+        // Do not use result.complete to disambiguate the producer type.
     3. RETURN true""")
     validation = run_cli(tmp_path, source)
     assert validation.returncode == 0, validation.stdout + validation.stderr

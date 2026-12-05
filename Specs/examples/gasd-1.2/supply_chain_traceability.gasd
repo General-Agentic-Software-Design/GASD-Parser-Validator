@@ -60,6 +60,6 @@ FLOW log_product_milestone(batch_id: UUID, details: String) -> Result<Void>:
         POSTCONDITION: result.sender == result.current_owner
     2. ACHIEVE "SupplyChainRegistry.add_transformation"
         DEPENDS_ON: [step 1]
-        POSTCONDITION: "Step added to transformation_history"
+        POSTCONDITION: result.history_entry_added == true
         @compliance("ISO-22005") AS FOOD_TRACEABILITY_AUDIT
     3. RETURN Void

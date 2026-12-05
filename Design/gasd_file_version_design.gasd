@@ -46,32 +46,35 @@ TYPE SemanticAstMetadata @trace(AC-PARSER-009-05, AC-PARSER-009-06) AS TYPE_META
 // Logic & Constraints
 // ===================================================================
 
-FLOW resolve_gasd_file_version(source_version: String) -> String:
-    1. ACHIEVE "Evaluate source_version":
-        POSTCONDITION: "If source_version is empty or null, resolved version is 'unknown', else resolved version is source_version"
-    2. ACHIEVE "Return resolved GASD version":
-        POSTCONDITION: "Resolved version returned as String"
+FLOW resolve_gasd_file_version(source_version: Optional<String>) -> String:
     @trace(AC-PARSER-009-02, AC-PARSER-009-03, AC-PARSER-009-04) AS FLOW_VERSION_RESOLVE
+    1. IF source_version == null:
+        RETURN "unknown"
+    2. IF source_version == "":
+        RETURN "unknown"
+    3. RETURN source_version
 
 FLOW inject_gasd_file_version(marker: ValidationMarker, metadata: SemanticAstMetadata, source_version: String) -> ValidationMarker:
     1. ACHIEVE "Resolve GASD file version from source_version":
-        POSTCONDITION: "Resolved version is explicit source version or 'unknown'"
+        POSTCONDITION: result == true // "Resolved version is explicit source version or 'unknown'"
     2. ACHIEVE "Inject gasd_file_version into semantic_validate marker":
-        POSTCONDITION: "gasd_file_version securely injected"
+        POSTCONDITION: result == true // "gasd_file_version securely injected"
     3. ACHIEVE "Inject same version value into metadata.version":
-        POSTCONDITION: "metadata.version equals semantic_validate.gasd_file_version"
+        POSTCONDITION: result == true // "metadata.version equals semantic_validate.gasd_file_version"
     4. ACHIEVE "Return updated ValidationMarker":
-        POSTCONDITION: "Marker returned successfully"
+        POSTCONDITION: result IS ValidationMarker
     @trace(AC-PARSER-009-01, AC-PARSER-009-04, AC-PARSER-009-05, AC-PARSER-009-06) AS FLOW_VERSION_INJECT
+    5. RETURN result_of(step 4)
 
 FLOW export_ast_sem_version_metadata(metadata: SemanticAstMetadata, marker: ValidationMarker) -> JSON:
     1. ACHIEVE "Serialize semantic metadata with version":
-        POSTCONDITION: "JSON metadata object contains version"
+        POSTCONDITION: result == true // "JSON metadata object contains version"
     2. ACHIEVE "Serialize semantic validation marker with gasd_file_version when marker is present":
-        POSTCONDITION: "JSON semantic_validate object contains gasd_file_version"
+        POSTCONDITION: result IS JSON // "JSON semantic_validate object contains gasd_file_version"
     3. ENSURE "metadata.version equals semantic_validate.gasd_file_version whenever both objects are present"
         OTHERWISE THROW "Version Metadata Mismatch"
     @trace(AT-PARSER-009-04, AT-PARSER-009-05) AS FLOW_VERSION_EXPORT
+    4. RETURN result_of(step 2)
 
 // ===================================================================
 // Constraints

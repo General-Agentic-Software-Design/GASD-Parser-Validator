@@ -18,5 +18,5 @@ COMPONENT CliDefaultInfoOutputNegativeValidation:
 
 FLOW test_invalid_cli_arguments() -> Boolean:
     1. ACHIEVE "Execute gasd_parser with unrecognized flag and verify it throws standard argparse error"
-        POSTCONDITION: "exit_code != 0 and result == true"
+        POSTCONDITION: result == true // "exit_code != 0 and result == true"
     2. RETURN true

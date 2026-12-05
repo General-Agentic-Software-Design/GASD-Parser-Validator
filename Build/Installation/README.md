@@ -1,6 +1,6 @@
 # GASD Parser-Validator Installation
 
-Version 2.2.14
+Version 2.2.16
 
 ## Prerequisites
 
@@ -10,7 +10,7 @@ Version 2.2.14
 ## Installation
 From this directory, run:
 ```bash
-python3 -m pip install dist/gasd_parser-2.2.14-py3-none-any.whl
+python3 -m pip install dist/gasd_parser-2.2.16-py3-none-any.whl
 ```
 
 ## Running the Parser
@@ -50,6 +50,8 @@ Returning the result of an `ENSURE` guard raises `StepHasNoResult` at the `RETUR
 
 GASD 1.2 validation also checks implicit results and known direct return types. It checks document header order, per-import contract coverage, comments on global invariants, `MATCH` exhaustiveness, and required fields in typed record construction.
 
-GASD 1.2 resolves flow guards and step postconditions before publishing a validated AST. The AST preserves typed guard operands, return expressions, and resolved calls. Use `gasd_parser --strict file.gasd` to reject compatibility extensions such as quoted step outcomes, `EXECUTE`, and inline parameter annotations. Declare optional parameters with `Optional<T>`.
+GASD 1.2 requires a compatible return on every reachable normal path of a value-returning flow. Each numbered `DEPENDS_ON STEP n` reference must identify exactly one step in the same flow. A validation failure preserves any existing AST and blocks publication to a new destination.
 
-Use `gasd_parser --version` to check the installed version and build timestamp. [Release notes](../ver-2.2/RELEASE_NOTES_2.2.14.md) · [AST export requirements](../../Requirements/ver-2.x/ver-2.1/GASD_Parser_AST_Requirements.md)
+Ordinary validation and validated AST export enforce GASD 1.2 conformance by default. Use formal step postconditions and declare optional parameters with `Optional<T>`. Quoted `CONTRACT CASE` outcomes remain valid. The `--strict` option has been removed.
+
+Use `gasd_parser --version` to check the installed version and build timestamp. [Release notes](../ver-2.2/RELEASE_NOTES_2.2.16.md) · [AST export requirements](../../Requirements/ver-2.x/ver-2.1/GASD_Parser_AST_Requirements.md)

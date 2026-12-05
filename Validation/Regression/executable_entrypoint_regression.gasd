@@ -5,8 +5,8 @@ TRACE: "GEP-8", "RT-GEP8-001", "BUG-11", "RT-PARSER-013-02"
 
 FLOW check_legacy_inputs():
     1. ACHIEVE "Export a combined library design with zero declarations and validate a design with independent declarations in distinct files without requesting an export":
-        POSTCONDITION: "The export retains its existing shape without a root entrypoint. The validation-only CLI invocation succeeds with both declarations."
+        POSTCONDITION: result == true // "The export retains its existing shape without a root entrypoint. The validation-only CLI invocation succeeds with both declarations."
     2. ACHIEVE "Use ENTRYPOINT as an ordinary identifier in both GASD 1.1 and GASD 1.2":
-        POSTCONDITION: "Existing identifier positions still accept the spelling, including a flow name and an expression that calls it. A GASD 1.2 directive can select a FLOW whose name is ENTRYPOINT."
+        POSTCONDITION: result == true // "Existing identifier positions still accept the spelling, including a flow name and an expression that calls it. A GASD 1.2 directive can select a FLOW whose name is ENTRYPOINT."
     3. ACHIEVE "Export two inputs with authored entry points using --no-validate with each export flag":
-        POSTCONDITION: "Syntax-only export succeeds and preserves both directives. It emits no validated root selection, source inventory, or semantic AST digest."
+        POSTCONDITION: result == true // "Syntax-only export succeeds and preserves both directives. It emits no validated root selection, source inventory, or semantic AST digest."

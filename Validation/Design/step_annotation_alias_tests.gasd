@@ -1,0 +1,9 @@
+VERSION 1.2
+CONTEXT: "Design validation for step annotation identifiers"
+TARGET: "Python3"
+NAMESPACE: "validation.step_annotation_alias.design"
+TRACE: "BUG-18", "AC-V2-007-03", "AST-AC-002-03"
+
+CONSTRAINT: "Validating a flow with an unaliased annotation on a numbered step, a nested step, an OTHERWISE action, a MATCH arm, or an ON_ERROR action reports LINT-011 at the annotation's first token."
+CONSTRAINT: "When only the second of two annotations on a step lacks an identifier, report exactly one error at the second annotation."
+CONSTRAINT: "When both annotations have distinct identifiers, the semantic AST and its source inventory preserve each alias and trace argument on its own occurrence."

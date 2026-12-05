@@ -198,7 +198,8 @@ class SemanticFlowStep(SemanticNodeBase):
                  postconditions: Optional[List[str]] = None,
                  timeout: Optional[str] = None,
                  depends_on: Optional[List[str]] = None,
-                 step_number: Optional[int] = None):
+                 step_number: Optional[int] = None,
+                 dependency_references=()):
         super().__init__("SemanticFlowStep", source_map)
         self.operation = operation
         self.targetExpression = target_expression
@@ -209,7 +210,12 @@ class SemanticFlowStep(SemanticNodeBase):
         self.postconditions = postconditions or []
         self.timeout = timeout
         self.dependsOn = depends_on or []
+        self.dependencyReferences = dependency_references
         self.stepNumber = step_number
+
+    def literal_guard_value(self):
+        expression = self.targetExpression
+        return expression.value if expression and expression.kind == "Boolean" else None
 
     def if_branches(self):
         then_steps = []

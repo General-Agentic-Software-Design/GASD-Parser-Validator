@@ -92,6 +92,16 @@ class StepResultReference:
     memberPath: List[str] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class StepDependency:
+    target: str
+    number: Optional[int]
+    line: int
+    column: int
+    endLine: int
+    endColumn: int
+
+
 @dataclass
 class FlowStepNode(ASTNodeBase):
     stepNumber: Optional[int] = None

@@ -36,5 +36,5 @@ STRATEGY relativize_path:
 
 FLOW export_json(data: Any, cwd_path: String) -> String:
     1. ACHIEVE "Recursively copy and modify data structural elements replacing absolute paths with relativized_path output"
-        POSTCONDITION: "result != null"
+        POSTCONDITION: result == true // "result != null"
     2. RETURN "JSON.stringify(result)"

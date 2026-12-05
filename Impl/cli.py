@@ -67,11 +67,11 @@ def main():
     parser = argparse.ArgumentParser(prog="gasd_parser", description="GASD-Parser: Validation for Agentic Software Design.")
     parser.add_argument("path", nargs='*', help="GASD file, directory, or quoted glob. Directories are searched recursively.")
     parser.add_argument("--json", action="store_true", help="Write AST JSON to stdout unless --ast-output is set, and report as JSON on stderr.")
-    parser.add_argument("--ast-sem", action="store_true", default=True, help="Full semantic AST validation (Default).")
+    parser.add_argument("--ast-sem", action="store_true", default=True,
+                        help="Validate semantics and enforce GASD 1.2 conformance by default.")
     parser.add_argument("--ast-combine", action="store_true", help="Combine multiple files into a single SemanticSystem.")
     parser.add_argument("--ast-output", help="Write AST JSON exclusively to this file.")
     parser.add_argument("--gasd-ver", help="Force specific GASD version (1.1 or 1.2).")
-    parser.add_argument("--strict", action="store_true", help="Reject compatibility extensions in GASD 1.2 semantic validation.")
     parser.add_argument("--no-validate", action="store_true", help="Parse syntax only and produce a syntactic AST if requested.")
     parser.add_argument("-v", "--version", action="version", version="gasd_parser " + __version__ + " (built: "+__build_time__+")")
     
@@ -260,7 +260,7 @@ def main():
             except CPCReconciliationError as exc:
                 inventory_error = exc
 
-        sem_pipeline = SemanticPipeline(validate_built_in_types=True, cpc=True, strict_language=args.strict)
+        sem_pipeline = SemanticPipeline(validate_built_in_types=True, cpc=True, strict_language=True)
         try:
             semantic_system = sem_pipeline.run(asts, global_version=args.gasd_ver, executable=semantic_export_requested)
             sem_rep = sem_pipeline.get_reporter()

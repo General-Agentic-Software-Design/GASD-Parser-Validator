@@ -1,0 +1,8 @@
+VERSION 1.2
+CONTEXT: "Failure validation for missing identifiers and unformalized step outcomes"
+TARGET: "Python3"
+NAMESPACE: "validation.step_annotation_alias.negative"
+TRACE: "BUG-18", "AC-V2-007-03", "AC-PARSER-008-06", "AST-AC-003-01"
+
+CONSTRAINT: "Ordinary validation and semantic export both reject an unaliased GASD 1.2 step with exit code 1 and an annotation-located LINT-011 error. An export failure reports FAILED and preserves an existing AST destination."
+CONSTRAINT: "Proof extraction rejects quoted step outcomes in an entry source and in a transitively imported source at the authored quote. Existing POT and Lean files remain intact."

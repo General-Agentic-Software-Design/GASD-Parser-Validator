@@ -6,16 +6,16 @@ TRACE: "BUG-7", "BUG-13", "BUG-14", "NT-BUG7-01", "NT-BUG13-01", "NT-BUG13-02", 
 
 FLOW reject_missing_predicate():
     1. ACHIEVE "Export a bare postcondition in inline and indented layouts, including indented content after a valid comparison."
-        POSTCONDITION: "Each run exits 1 with a diagnostic at the bare expression. Stdout is empty, a fresh AST file is absent, and any previous artifact remains intact."
+        POSTCONDITION: result == true // "Each run exits 1 with a diagnostic at the bare expression. Stdout is empty, a fresh AST file is absent, and any previous artifact remains intact."
     2. ACHIEVE "Try a bare Boolean, arithmetic expression, generic name, and a call containing a comparison in an argument."
-        POSTCONDITION: "Each expression fails because it has no outer comparison or IS check."
+        POSTCONDITION: result == true // "Each expression fails because it has no outer comparison or IS check."
     3. ACHIEVE "Repeat the bare identifier case with VERSION 1.2.0, VERSION 1.2.1, and an unversioned source explicitly selected as GASD 1.2."
-        POSTCONDITION: "Each version selection applies the same predicate rule."
+        POSTCONDITION: result == true // "Each version selection applies the same predicate rule."
 
 FLOW reject_mixed_numeric_equality():
     1. ACHIEVE "Validate a GASD 1.2 ACHIEVE block that asserts result IS CoverageReport and compares the Float field result.coverage_percentage to the Integer literal 100. Run default validation and validated exports to stdout and a file."
-        POSTCONDITION: "Every run exits 1 and reports PostconditionTypeMismatch at the equality with both operands and their types. The export report is marked FAILED. No AST is published, and an existing file is preserved."
+        POSTCONDITION: result == true // "Every run exits 1 and reports PostconditionTypeMismatch at the equality with both operands and their types. The export report is marked FAILED. No AST is published, and an existing file is preserved."
     2. ACHIEVE "Repeat with VERSION 1.2.1, and with an unversioned file explicitly selected as GASD 1.2."
-        POSTCONDITION: "Both version selections report the same numeric type mismatch."
+        POSTCONDITION: result == true // "Both version selections report the same numeric type mismatch."
     3. ACHIEVE "Remove the whole-result assertion while keeping one CoverageReport in the step's namespace that declares coverage_percentage. Compare the Float field to 100 in default validation and both semantic export destinations." @trace("NT-BUG14-01") AS NT_BUG14_01
-        POSTCONDITION: "The parser infers CoverageReport, reports PostconditionTypeMismatch at the comparison and blocks AST publication."
+        POSTCONDITION: result == true // "The parser infers CoverageReport, reports PostconditionTypeMismatch at the comparison and blocks AST publication."

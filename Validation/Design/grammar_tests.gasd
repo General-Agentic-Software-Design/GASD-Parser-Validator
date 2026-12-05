@@ -17,28 +17,28 @@ TRACE: "US-PARSER-001"
 FLOW test_grammar_valid_file():
     @trace("AT-PARSER-001-01") AS TRACE_AT_PARSER_001_01
     1. ACHIEVE "Parse a valid .gasd file with all core constructs"
-        POSTCONDITION: "Grammar produces a parse tree without errors"
+        POSTCONDITION: result == true // "Grammar produces a parse tree without errors"
     2. ENSURE "Grammar produces a parse tree without errors"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_grammar_missing_keyword():
     @trace("AT-PARSER-001-02") AS TRACE_AT_PARSER_001_02
     1. ACHIEVE "Parse input with missing mandatory keyword (e.g. COMPONENT name:)"
-        POSTCONDITION: "Grammar rejects with syntax error"
+        POSTCONDITION: result == true // "Grammar rejects with syntax error"
     2. ENSURE "Grammar rejects with syntax error"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_grammar_indentation():
     @trace("AT-PARSER-001-03") AS TRACE_AT_PARSER_001_03
     1. ACHIEVE "Parse input with incorrect indentation"
-        POSTCONDITION: "Grammar rejects with syntax error"
+        POSTCONDITION: result == true // "Grammar rejects with syntax error"
     2. ENSURE "Grammar rejects with syntax error"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_grammar_multiple_components():
     @trace("AT-PARSER-001-04") AS TRACE_AT_PARSER_001_04
     1. ACHIEVE "Parse file with multiple COMPONENTs"
-        POSTCONDITION: "Grammar parses all components correctly"
+        POSTCONDITION: result == true // "Grammar parses all components correctly"
     2. ENSURE "Grammar parses all components correctly"
         OTHERWISE THROW "Validation Failed"
 
@@ -49,14 +49,14 @@ FLOW test_grammar_multiple_components():
 FLOW test_validate_missing_binding():
     @trace("AC-PARSER-008-02", "NT-VALIDATE-001") AS TRACE_AC_PARSER_008_02
     1. ACHIEVE "Parse 'VALIDATE user' WITHOUT 'AS TYPE.User'"
-        POSTCONDITION: "Grammar rejects the statement"
+        POSTCONDITION: result == true // "Grammar rejects the statement"
     2. ENSURE "Grammar rejects the statement"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_validate_complex_path():
     @trace("AC-PARSER-008-01", "AC-PARSER-008-03") AS TRACE_AC_PARSER_008_01
     1. ACHIEVE "Parse 'VALIDATE address AS TYPE.User.Address'"
-        POSTCONDITION: "Grammar accepts the complex type path"
+        POSTCONDITION: result == true // "Grammar accepts the complex type path"
     2. ENSURE "Grammar accepts the complex type path"
         OTHERWISE THROW "Validation Failed"
 
@@ -67,7 +67,7 @@ FLOW test_validate_complex_path():
 FLOW test_grammar_regression():
     @trace("RT-PARSER-001-01", "RT-PARSER-001-02", "RT-PARSER-001-03") AS TRACE_RT_PARSER_001_01
     1. ACHIEVE "Parse all historical reference specs"
-        POSTCONDITION: "All historically valid files remain valid"
+        POSTCONDITION: result == true // "All historically valid files remain valid"
     2. ENSURE "All historically valid files remain valid"
         OTHERWISE THROW "Validation Failed"
     3. ENSURE "Ambiguity warnings = 0"

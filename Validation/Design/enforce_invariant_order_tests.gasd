@@ -15,7 +15,7 @@ TRACE: "US-PARSER-012"
 FLOW test_design_rule_consistency():
     @trace("AC-PARSER-012-01", "AC-PARSER-012-02") AS TRACE_TEST_DESIGN_RULE_CONSISTENCY
     1. ACHIEVE "Review InvariantStmtRule in Design"
-        POSTCONDITION: "Rule definition for InvariantStmtRule is extracted"
+        POSTCONDITION: result == true // "Rule definition for InvariantStmtRule is extracted"
     2. ENSURE "valid_syntax matches 'INVARIANT_KW (GLOBAL_KW | LOCAL_KW)? ...'"
         OTHERWISE THROW "Design Mismatch: Incorrect valid syntax pattern"
     3. ENSURE "invalid_syntax includes '(GLOBAL_KW | LOCAL_KW) INVARIANT_KW'"
@@ -24,7 +24,7 @@ FLOW test_design_rule_consistency():
 FLOW test_design_constraint_coverage():
     @trace("AC-PARSER-012-04", "AC-PARSER-012-03") AS TRACE_TEST_DESIGN_CONSTRAINT_COVERAGE
     1. ACHIEVE "Examine constraints in Design/enforce_invariant_order_design.gasd"
-        POSTCONDITION: "Constraint set for US-PARSER-012 is extracted"
+        POSTCONDITION: result == true // "Constraint set for US-PARSER-012 is extracted"
     2. ENSURE "Global enforcement across versions is specified"
         OTHERWISE THROW "Design Mismatch: Incomplete version coverage"
     3. ENSURE "Helpful SyntaxError guidance is mandated"

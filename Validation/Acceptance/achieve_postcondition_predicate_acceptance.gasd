@@ -6,10 +6,10 @@ TRACE: "BUG-7", "BUG-13", "BUG-14", "AT-BUG7-01", "AT-BUG13-01", "AT-BUG14-01", 
 
 FLOW verify_predicates():
     1. ACHIEVE "Export an inline comparison and an indented block with comparisons and IS type checks, including a generic type and a parenthesized comparison."
-        POSTCONDITION: "The AST is marked PASSED. The step preserves each expression in source order."
+        POSTCONDITION: result == true // "The AST is marked PASSED. The step preserves each expression in source order."
 
 FLOW accept_matching_numeric_types():
     1. ACHIEVE "Declare result IS CoverageReport with a Float coverage_percentage field and compare that field to 100.0. Also compare an Integer field to 100."
-        POSTCONDITION: "Default validation and validated exports to stdout and a file exit 0. Both ASTs are marked PASSED and retain the predicates."
+        POSTCONDITION: result == true // "Default validation and validated exports to stdout and a file exit 0. Both ASTs are marked PASSED and retain the predicates."
     2. ACHIEVE "Remove the whole-result assertion and keep CoverageReport as the unique record with the referenced fields." @trace("AT-BUG14-01") AS AT_BUG14_01
-        POSTCONDITION: "The matching numeric types still pass default validation and both export destinations."
+        POSTCONDITION: result == true // "The matching numeric types still pass default validation and both export destinations."

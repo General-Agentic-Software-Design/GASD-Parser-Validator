@@ -27,6 +27,10 @@ COMPONENT AuditService:
     INTERFACE:
         log_access(user_id: String, record_id: UUID, status: String) -> Result<Void>
 
+COMPONENT RecordChecks:
+    INTERFACE:
+        phi_decrypted_in_memory(record: PatientRecord) -> Boolean
+
 /// localized check: medical history must be masked for non-authorized roles
 INVARIANT LOCAL: "AccessRole('RESEARCHER') -> Mask(medical_history)"
 
@@ -35,14 +39,14 @@ FLOW request_access(user_id: String, record_id: UUID) -> Result<PatientRecord>:
         POSTCONDITION: result.is_active == true
         ON_ERROR: THROW SecurityError("Invalid session") AS AUTH_FAILURE_AUDIT
     2. ACHIEVE "Check IAM Permissions"
-        POSTCONDITION: "User has READ permission on record_id"
+        POSTCONDITION: result.can_read == true
     3. ACHIEVE "Retrieve Record from Vault"
         DEPENDS_ON: [step 2]
         POSTCONDITION: result IS PatientRecord
         POSTCONDITION: result.id == record_id
-        POSTCONDITION: "PHI fields are decrypted in-memory"
+        POSTCONDITION: RecordChecks.phi_decrypted_in_memory(result) == true
     4. ACHIEVE "AuditService.log_access"
         DEPENDS_ON: [step 3]
-        POSTCONDITION: "Log entry created in immutable storage"
+        POSTCONDITION: result.immutable_log_written == true
         @compliance("HIPAA-ACT-164.312") AS HIPAA_ACCESS_AUDIT
     5. RETURN result_of(step 3)

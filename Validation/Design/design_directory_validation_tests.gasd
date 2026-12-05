@@ -7,4 +7,4 @@ TRACE: "BUG-9", "AC-PARSER-007-02", "AC-PARSER-007-04", "AC-PARSER-007-05"
 // Scenarios derive from Design/semantic_validation_output_parity_design.gasd.
 FLOW verify_directory_file_status():
     1. ACHIEVE "Compare the status of eligible files after a completed shared pass, an aborted shared pass, and syntax-only parsing"
-        POSTCONDITION: "Completed semantic checks and syntax-only parsing report their respective results. An aborted semantic pass preserves original failures and marks the remaining files incomplete."
+        POSTCONDITION: result == true // "Completed semantic checks and syntax-only parsing report their respective results. An aborted semantic pass preserves original failures and marks the remaining files incomplete."

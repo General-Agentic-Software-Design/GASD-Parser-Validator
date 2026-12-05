@@ -38,12 +38,12 @@ MODEL "Rollback Safety Model":
 
 FLOW process_network_tick() -> Result<Void>:
     1. ACHIEVE "Receive Remote Inputs"
-        POSTCONDITION: "Inputs added to local buffer"
+        POSTCONDITION: result.inputs_buffered == true
     2. IF "Input mismatch detected for past frame F":
         ACHIEVE "StateMachine.rollback_to(F)"
-            POSTCONDITION: "State restored to frame F-1"
+            POSTCONDITION: result.previous_frame_restored == true
         ACHIEVE "Resimulate from F to Current"
-            POSTCONDITION: "Local state checksum matches remote at frame F"
+            POSTCONDITION: result.local_checksum == result.remote_checksum
     3. ACHIEVE "StateMachine.apply_inputs(Current)"
-        POSTCONDITION: "Frame checksum generated"
+        POSTCONDITION: result.checksum != ""
     4. RETURN Void

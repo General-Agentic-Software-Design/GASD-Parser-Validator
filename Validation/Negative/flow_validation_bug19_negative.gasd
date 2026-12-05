@@ -1,0 +1,10 @@
+VERSION 1.2
+CONTEXT: "BUG-19 rejected flow and extension cases"
+TARGET: "Python3"
+NAMESPACE: "validation.negative.flow_validation_bug19"
+TRACE: "BUG-19", "NT-BUG19-001", "NT-BUG19-002", "NT-BUG19-003", "NT-BUG19-004"
+
+CONSTRAINT: "NT-BUG19-001: Diagnose the false branch of an IF without ELSE, the success branch of an ENSURE whose OTHERWISE returns, and the unmatched branch of a nonexhaustive MATCH if they reach the end. Diagnose a normal recovery path that reaches the end after a THROW with ON_ERROR. Identify the flow declaration."
+CONSTRAINT: "NT-BUG19-002: Preserve LINT-008 on a nonexistent prerequisite and LINT-009 for cycles between unique steps."
+CONSTRAINT: "NT-BUG19-003: Reject an undeclared guard operand, a Boolean comparison with a String operand, a String guard, and a RETURN with an incompatible payload. Verify error code and location and withhold validated AST publication."
+CONSTRAINT: "NT-BUG19-004: Reject quoted step postconditions, EXECUTE, free-form actions, nonstandard MATCH syntax, and inline parameter annotations by default on GASD 1.2 inputs. Apply the same conformance when an affected source is reached through an import."

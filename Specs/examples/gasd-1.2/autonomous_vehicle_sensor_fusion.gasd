@@ -28,6 +28,10 @@ COMPONENT CameraProcessor:
     INTERFACE:
         detect_entities() -> Result<List<DetectedObject>>
 
+COMPONENT FusionChecks:
+    INTERFACE:
+        improves_confidence(fused: List<DetectedObject>, lidar: List<Any>, camera: List<DetectedObject>) -> Boolean
+
 ASSUMPTION "LIDAR signal-to-noise ratio > 10dB":
     AFFECTS: [FusionEngine.merge_sensors]
     CONSEQUENCE: "Object localization precision drops below 5cm safety limit"
@@ -50,5 +54,5 @@ FLOW merge_sensors() -> Result<List<DetectedObject>>:
     3. ACHIEVE "Perform Kalman Filter Fusion"
         DEPENDS_ON: [step 1, step 2]
         POSTCONDITION: result IS List<DetectedObject>
-        POSTCONDITION: "Fused object confidence > individual sensor confidence"
+        POSTCONDITION: FusionChecks.improves_confidence(result, result_of(step 1), result_of(step 2)) == true
     4. RETURN result_of(step 3)

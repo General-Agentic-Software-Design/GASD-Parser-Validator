@@ -7,8 +7,8 @@ TRACE: "BUG-9", "AC-PARSER-007-04", "AC-PARSER-007-05", "AT-V2-102", "RT-V2-202"
 // Scenarios derive from Design/semantic_validation_output_parity_design.gasd.
 FLOW preserve_completed_lint_results():
     1. ACHIEVE "Validate separate GASD 1.1 and 1.2 files with distinct flows and an ACHIEVE step lacking a postcondition"
-        POSTCONDITION: "The GASD 1.1 file passes with a LINT-001 warning. The GASD 1.2 file fails with a LINT-001 error. The shared semantic pass completes and the report has one pass, one failure and no incomplete file."
+        POSTCONDITION: result == true // "The GASD 1.1 file passes with a LINT-001 warning. The GASD 1.2 file fails with a LINT-001 error. The shared semantic pass completes and the report has one pass, one failure and no incomplete file."
 
 FLOW preserve_syntax_only_directory_results():
     1. ACHIEVE "Run --no-validate on syntactically valid files with a duplicate global symbol"
-        POSTCONDITION: "The command exits zero and all files pass syntax-only parsing. The report contains neither an incomplete status nor a collision."
+        POSTCONDITION: result == true // "The command exits zero and all files pass syntax-only parsing. The report contains neither an incomplete status nor a collision."

@@ -7,6 +7,6 @@ FLOW secure_action() -> Result<Void>:
         POSTCONDITION: result == true
         ON_ERROR:
             ACHIEVE "Log Failure"
-                POSTCONDITION: "Failure logged"
+                POSTCONDITION: result.logged == true
             THROW SecurityError("failed")
     2. RETURN Void

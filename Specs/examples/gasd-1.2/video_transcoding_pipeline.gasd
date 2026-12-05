@@ -34,14 +34,15 @@ ASSUMPTION "NVIDIA NVENC drivers version > 525":
 FLOW process_video_job(job: TranscodeJob) -> Result<Void>:
     1. ACHIEVE "Download Source File"
         POSTCONDITION: result.local_path IS String
+        POSTCONDITION: result.source_size > 0
     2. ACHIEVE "GPUWorker.transcode_hw"
-        POSTCONDITION: "All target_formats generated using NVENC"
-        ON_ERROR: 
+        POSTCONDITION: result.format_count == job.target_formats.length
+        POSTCONDITION: result.encoder == "NVENC"
+        ON_ERROR:
             LOG("GPU Transcode failed for job {{job.job_id}}, falling back to CPU")
-            REACH step 3
-    3. ACHIEVE "CPUWorker.transcode_sw"
-        POSTCONDITION: "All target_formats generated using x264/x265"
+            3. ACHIEVE "CPUWorker.transcode_sw with x264 or x265"
+                POSTCONDITION: result.format_count == job.target_formats.length
     4. ACHIEVE "Verify File Integrity"
-        POSTCONDITION: "FFprobe reports valid stream data"
-        POSTCONDITION: "Total size < source_file.size * 5"
+        POSTCONDITION: result.ffprobe_streams_valid == true
+        POSTCONDITION: result.total_size < result_of(step 1).source_size * 5
     5. RETURN Void

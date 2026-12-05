@@ -38,14 +38,14 @@ FLOW monitor_exam_start(session: StudentSession, frame: Blob) -> Result<Void>:
         POSTCONDITION: result > 0.95 // High confidence match
         ON_ERROR: 
             ACHIEVE "Flag Identity Mismatch" AS IDENTITY_VIOLATION_AUDIT
-                POSTCONDITION: "Mismatch flagged for review"
+                POSTCONDITION: result.review_requested == true
             THROW AuthError("Biometric mismatch")
     2. ACHIEVE "Environment Scan"
-        POSTCONDITION: "Result report contains zero unauthorized objects"
+        POSTCONDITION: result.unauthorized_objects == 0
     3. ACHIEVE "Initialize Secure Browser"
         DEPENDS_ON: [step 1, step 2]
-        POSTCONDITION: "System locked to exam endpoint"
+        POSTCONDITION: result.exam_endpoint_locked == true
     4. ACHIEVE "ProctorHub.log_event"
-        POSTCONDITION: "Session start logged with signature"
+        POSTCONDITION: result.log_signature != ""
         @compliance("SOC2-CONTROL-AC-5") AS SESSION_START_AUDIT
     5. RETURN Void

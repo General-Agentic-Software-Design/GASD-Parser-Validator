@@ -158,28 +158,34 @@ FLOW capture_source(input_path: String) -> SourceCapture:
 FLOW capture_source_queue(state: CapturedInputs, strict: Boolean) -> CapturedInputs:
     1. IF state.pending.length == 0:
         RETURN state
-    2. EXECUTE SourceQueue.dequeue(state)
+    2. ACHIEVE "Call SourceQueue.dequeue(state)"
+        POSTCONDITION: result IS SourceVisit
         POSTCONDITION:
             result.path == state.pending.first
             result.state.pending.length == state.pending.length - 1
     3. IF result_of(step 2).state.seen.contains(result_of(step 2).path):
         RETURN capture_source_queue(result_of(step 2).state, strict)
-    4. EXECUTE SourceQueue.mark_seen(result_of(step 2).state, result_of(step 2).path)
+    4. ACHIEVE "Call SourceQueue.mark_seen(result_of(step 2).state, result_of(step 2).path)"
+        POSTCONDITION: result IS CapturedInputs
         POSTCONDITION: result.seen.contains(result_of(step 2).path) == true
-    5. EXECUTE capture_source(result_of(step 2).path)
+    5. ACHIEVE "Call capture_source(result_of(step 2).path)"
+        POSTCONDITION: result IS SourceCapture
         ON_ERROR: RETURN capture_source_queue(SourceQueue.record_failure(result_of(step 4), result_of(step 2).path), strict)
     6. APPLY STRATEGY normalize_source_path(result_of(step 2).path)
         ON_ERROR: RETURN capture_source_queue(SourceQueue.record_failure(result_of(step 4), result_of(step 2).path), strict)
-    7. EXECUTE ParseSource.parse_capture(result_of(step 5), result_of(step 2).path)
+    7. ACHIEVE "Call ParseSource.parse_capture(result_of(step 5), result_of(step 2).path)"
+        POSTCONDITION: result IS Any
         ON_ERROR: RETURN capture_source_queue(SourceQueue.record_failure(result_of(step 4), result_of(step 2).path), strict)
     8. IF result_of(step 7).valid == false:
         RETURN capture_source_queue(SourceQueue.record_failure(result_of(step 4), result_of(step 2).path), strict)
     9. CREATE SourceEntry:
         path = result_of(step 6)
         sha512 = result_of(step 5).sha512
-    10. EXECUTE SourceQueue.append_tree(result_of(step 4), result_of(step 7), result_of(step 9))
+    10. ACHIEVE "Call SourceQueue.append_tree(result_of(step 4), result_of(step 7), result_of(step 9))"
+        POSTCONDITION: result IS CapturedInputs
         ON_ERROR: RETURN capture_source_queue(SourceQueue.record_failure(result_of(step 4), result_of(step 2).path), strict)
-    11. EXECUTE SourceQueue.schedule_imports(result_of(step 10), result_of(step 7), result_of(step 2).path, strict)
+    11. ACHIEVE "Call SourceQueue.schedule_imports(result_of(step 10), result_of(step 7), result_of(step 2).path, strict)"
+        POSTCONDITION: result IS CapturedInputs
         POSTCONDITION: result.pending.contains_all(resolve_file_imports(result_of(step 7), result_of(step 2).path, strict)) == true
     12. RETURN capture_source_queue(result_of(step 11), strict)
 
@@ -194,7 +200,8 @@ FLOW deliver_artifact(request: ExportRequest, payload: Bytes) -> DeliveryOutcome
     2. RETURN ArtifactDelivery.write_file(request.file_path, payload)
 
 FLOW prepare_report_content(serialized: String) -> Optional<ContentFingerprints>:
-    1. EXECUTE ASTProvenance.parse_json(serialized)
+    1. ACHIEVE "Call ASTProvenance.parse_json(serialized)"
+        POSTCONDITION: result IS Any
     2. IF result_of(step 1).semantic_validate != null:
         CREATE ContentFingerprints:
             semantic_ast_content_sha512 = result_of(step 1).semantic_validate.semantic_ast_content_sha512
@@ -206,14 +213,18 @@ FLOW export_semantic_artifact(request: ExportRequest, inputs: CapturedInputs, mo
     1. ENSURE request.validated == true AND inputs.failures == 0
         @trace("AC-AST-PROVENANCE-014-04") AS AST_CHECK_EXPORT_GATE
         OTHERWISE THROW SemanticExportRejected
-    2. EXECUTE SemanticArtifact.source_inventory(inputs.digests)
+    2. ACHIEVE "Call SemanticArtifact.source_inventory(inputs.digests)"
+        POSTCONDITION: result IS SourceInventory
         POSTCONDITION: result.sources.length > 0
-    3. EXECUTE SemanticArtifact.to_json(model, marker, inputs.digests) @trace("AC-AST-PROVENANCE-015-05", "AC-AST-PROVENANCE-015-06") AS AST_SERIALIZE_PROVENANCE
+    3. ACHIEVE "Call SemanticArtifact.to_json(model, marker, inputs.digests)" @trace("AC-AST-PROVENANCE-015-05", "AC-AST-PROVENANCE-015-06") AS AST_SERIALIZE_PROVENANCE
+        POSTCONDITION: result IS String
         POSTCONDITION: result != ""
-        POSTCONDITION: "The serialized AST has the full marker and verified occurrence inventory from cpc_semantic_ast_design.gasd"
+        // "The serialized AST has the full marker and verified occurrence inventory from cpc_semantic_ast_design.gasd"
     4. APPLY STRATEGY encode_artifact_bytes(result_of(step 3))
-    5. EXECUTE prepare_report_content(result_of(step 3))
-    6. EXECUTE deliver_artifact(request, result_of(step 4))
+    5. ACHIEVE "Call prepare_report_content(result_of(step 3))"
+        POSTCONDITION: result IS Optional<ContentFingerprints>
+    6. ACHIEVE "Call deliver_artifact(request, result_of(step 4))"
+        POSTCONDITION: result IS DeliveryOutcome
     7. ENSURE result_of(step 6).delivered == true
         OTHERWISE THROW SemanticDeliveryFailed
     8. CREATE SemanticArtifactResult:

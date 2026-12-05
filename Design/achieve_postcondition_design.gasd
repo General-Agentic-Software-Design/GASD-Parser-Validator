@@ -49,15 +49,16 @@ TYPE DurationLiteralRule @trace("AC-V2-003-03") AS TRACE_03:
 FLOW validate_achieve_postconditions(ast: GASDFile, version: String) -> List<SemanticError>:
     @trace("AC-V2-003-04") AS TRACE_04
     1. ACHIEVE "Collect all ACHIEVE nodes from AST"
-        POSTCONDITION: "AST parsed"
+        POSTCONDITION: result == true // "AST parsed"
     2. ACHIEVE "For each ACHIEVE, check if POSTCONDITION block exists"
-        POSTCONDITION: "Block presence checked"
+        POSTCONDITION: result == true // "Block presence checked"
     3. ACHIEVE "For VERSION 1.2: emit LINT-001 ERROR for each ACHIEVE missing POSTCONDITION"
-        POSTCONDITION: "Error emitted"
+        POSTCONDITION: result == true // "Error emitted"
     4. ACHIEVE "For VERSION 1.1: emit WARNING for each ACHIEVE missing POSTCONDITION"
-        POSTCONDITION: "Warning emitted"
+        POSTCONDITION: result == true // "Warning emitted"
     5. ACHIEVE "List of errors or warnings"
-        POSTCONDITION: "Report generated"
+        POSTCONDITION: result IS List<SemanticError> // "Report generated"
+    6. RETURN result_of(step 5)
 
 // ===================================================================
 // Constraints

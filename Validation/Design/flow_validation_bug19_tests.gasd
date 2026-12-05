@@ -1,0 +1,9 @@
+VERSION 1.2
+CONTEXT: "BUG-19 design validation"
+TARGET: "Python3"
+NAMESPACE: "validation.design.flow_validation_bug19"
+TRACE: "BUG-19", "DT-BUG19-001", "DT-BUG19-002", "DT-BUG19-003"
+
+CONSTRAINT: "DT-BUG19-001: Verify sequence joins for exhaustive IF and MATCH, IF without ELSE, unmatched MATCH, and ENSURE with a returning fallback and a continuing success path. Check literal guards and an exception handler whose recovery resumes at the next step."
+CONSTRAINT: "DT-BUG19-002: Resolve numbered dependencies across nested declarations in the same flow. Distinguish STEP numbers from named identifiers. A consumer with multiple references reports the ambiguous entry at its own token range."
+CONSTRAINT: "DT-BUG19-003: A recovered malformed multiline guard spans the authored first token through the exclusive end of the last token on its actual final line. A valid escaped quoted guard retains its authored span."

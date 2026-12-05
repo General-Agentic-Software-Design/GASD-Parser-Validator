@@ -45,5 +45,5 @@ FLOW balance_substation(node_id: String) -> Result<Void>:
             POSTCONDITION: result.available_capacity > 0
         ACHIEVE "GridController.redistribute_load"
             DEPENDS_ON: [step 2.1]
-            POSTCONDITION: "Load on node_id decreased to 80%"
+            POSTCONDITION: result.load_fraction <= 0.8
     3. RETURN Void

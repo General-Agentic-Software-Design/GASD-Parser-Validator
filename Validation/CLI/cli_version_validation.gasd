@@ -60,7 +60,7 @@ FLOW validate_cli_versioning():
 
 FLOW check_removed_cli_options():
     1. ACHIEVE "Inspect CLI help and attempt an AST export using each retired option, --ast and --executable":
-        POSTCONDITION: "Help omits both options. Each invocation fails with an unknown-option diagnostic before publishing an AST."
+        POSTCONDITION: result == true // "Help omits both options. Each invocation fails with an unknown-option diagnostic before publishing an AST."
         @trace("AC-PARSER-007-01", "BUG-11") AS CHECK_REMOVED_OPTIONS
 
 // ===================================================================

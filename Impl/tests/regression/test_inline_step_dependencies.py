@@ -56,7 +56,7 @@ def test_semantic_return_operand_and_dependency(tmp_path, layout, nested):
         f"{return_step}. RETURN BookingDecision{_dependency(layout, create_step)}"
     )
     if nested:
-        steps = "1. IF flag:\n" + indent(steps, "    ")
+        steps = "1. IF flag:\n" + indent(steps, "    ") + '\n4. THROW "No booking requested"'
 
     output = tmp_path / "ast.json"
     result = _run_cli(tmp_path, steps, "--ast-output", str(output))
@@ -68,7 +68,7 @@ def test_semantic_return_operand_and_dependency(tmp_path, layout, nested):
     assert ast["semantic_validate"]["status"] == "PASSED"
     pipeline = ast["namespaces"]["example.booking"]["flows"]["plan_booking"]["pipeline"]
     if nested:
-        [conditional] = pipeline
+        conditional, _ = pipeline
         assert conditional["operation"] == "IF"
         pipeline = conditional["subSteps"]
     _, returned = pipeline
@@ -124,4 +124,4 @@ def test_invalid_dependencies_prevent_semantic_export(tmp_path, layout, code):
     assert diagnostic["severity"] == "ERROR"
     if code == "LINT-008":
         assert "'99'" in diagnostic["message"]
-        assert diagnostic["location"]["line"] == 12
+        assert diagnostic["location"]["line"] == (12 if layout == "inline" else 13)

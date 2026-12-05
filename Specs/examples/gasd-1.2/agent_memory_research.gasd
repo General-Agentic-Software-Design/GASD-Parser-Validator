@@ -37,13 +37,13 @@ MODEL "Memory Consistency Model":
 
 FLOW expand_knowledge(topic: String, new_facts: List<String>) -> Result<Void>:
     1. ACHIEVE "Retrieve Existing Context"
-        POSTCONDITION: "Recent findings loaded into context window"
+        POSTCONDITION: result.context_loaded == true
     2. ACHIEVE "Synthesize New KnowledgeItem"
         DEPENDS_ON: [step 1]
         POSTCONDITION: result.topic == topic
         POSTCONDITION: result.sources.length >= 1
     3. ACHIEVE "MemoryStore.upsert_item"
         DEPENDS_ON: [step 2]
-        POSTCONDITION: "Item persistent in vector database"
+        POSTCONDITION: result.persisted == true
         @provenance("Research session: {{session_id}}") AS MEMORY_UPDATE_AUDIT
     4. RETURN Void
