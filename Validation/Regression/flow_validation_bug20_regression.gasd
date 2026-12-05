@@ -1,0 +1,9 @@
+VERSION 1.2
+CONTEXT: "BUG-20 regression validation"
+TARGET: "Python3"
+NAMESPACE: "validation.regression.flow_validation_bug20"
+TRACE: "BUG-20", "RT-BUG20-001", "RT-BUG20-002", "RT-BUG20-003"
+
+CONSTRAINT: "RT-BUG20-001: Combined export reports two unresolved field types, two invalid guards, an unbound MATCH selector, two invalid CREATE fields, and a later quoted ENSURE advisory. Reverse the input order and compare the diagnostic sets. Verify both human and JSON failure reports, no publication digest, empty AST stdout, absent fresh output, and preserved existing bytes."
+CONSTRAINT: "RT-BUG20-002: Compare inferred and explicit Boolean producer evidence. Repeat incompatible Optional and record assertions in both orders, and report conflicting evidence in both runs. Retain step identity and typed failure action in the valid controls."
+CONSTRAINT: "RT-BUG20-003: Replay the bundled GASD 1.1 and 1.2 examples and combined Design and Validation inputs. Validate each delivered file against its report digest and check deterministic semantic content across repeated exports."
