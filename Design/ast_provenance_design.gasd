@@ -249,7 +249,7 @@ STRATEGY index_reference_paths:
     OUTPUT: Map<String, List<Any>>
 
 STRATEGY normalize_semantic_nodes:
-    ALGORITHM: "Erase node IDs and source maps, derived contract hashes and embedded syntactic coordinates. Keep annotation arguments verbatim. Replace indexed symbolId values with node path objects and sort the unordered arrays."
+    ALGORITHM: "Erase node IDs and source maps, derived contract hashes and embedded syntactic coordinates. Keep annotation arguments verbatim and recursively normalize call operands. Replace indexed symbolId values with node path objects and sort the unordered arrays."
     INPUT: model: Map<String, Any>, target_paths: Map<String, List<Any>>
     OUTPUT: Map<String, Any>
 

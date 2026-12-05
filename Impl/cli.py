@@ -1,5 +1,6 @@
 import argparse
 import errno
+import glob
 import json
 import os
 import stat
@@ -64,7 +65,7 @@ def _report_entrypoint_errors(reporters, failure):
 def main():
     # === Phase 1: Setup and Versioning ===
     parser = argparse.ArgumentParser(prog="gasd_parser", description="GASD-Parser: Validation for Agentic Software Design.")
-    parser.add_argument("path", nargs='*', help="Path to .gasd file and/or directory for recursive traversal.")
+    parser.add_argument("path", nargs='*', help="GASD file, directory, or quoted glob. Directories are searched recursively.")
     parser.add_argument("--json", action="store_true", help="Write AST JSON to stdout unless --ast-output is set, and report as JSON on stderr.")
     parser.add_argument("--ast-sem", action="store_true", default=True, help="Full semantic AST validation (Default).")
     parser.add_argument("--ast-combine", action="store_true", help="Combine multiple files into a single SemanticSystem.")
@@ -96,14 +97,27 @@ def main():
     for p in args.path:
         if p == "-":
             use_stdin = True
-        elif os.path.isfile(p):
+            continue
+        if os.path.isfile(p):
             target_files.append(os.path.abspath(p))
-        elif os.path.isdir(p):
-            for root, _, files in os.walk(p):
-                for f in files:
-                    if f.endswith(".gasd"):
-                        target_files.append(os.path.abspath(os.path.join(root, f)))
-        elif semantic_export_requested:
+            continue
+
+        if os.path.isdir(p):
+            matches = [p]
+        else:
+            matches = glob.glob(p) if glob.has_magic(p) else []
+        for match in matches:
+            if os.path.isdir(match):
+                for root, _, files in os.walk(match):
+                    for name in files:
+                        if name.endswith(".gasd"):
+                            target_files.append(os.path.abspath(os.path.join(root, name)))
+            elif match.endswith(".gasd") and os.path.isfile(match):
+                target_files.append(os.path.abspath(match))
+        if matches:
+            continue
+
+        if semantic_export_requested:
             target_files.append(os.path.abspath(p))
         else:
             print(f"Error: Path not found {p}", file=sys.stderr)

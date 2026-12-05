@@ -1,0 +1,8 @@
+VERSION 1.2
+CONTEXT: "BUG-17 flow validation acceptance"
+TARGET: "Python3"
+TRACE: "BUG-17", "AT-BUG17-001", "AT-BUG17-002", "AT-BUG17-003"
+
+CONSTRAINT: "AT-BUG17-001: In default and strict mode, validate a declared call, an earlier in-branch step result, a typed IF comparison, and an ENSURE with a failure return. Export their complete typed operand structures and source locations."
+CONSTRAINT: "AT-BUG17-002: Export Integer, reference, null and quoted null returns. Preserve their values, declared types, and parameter identity. A method and a flow with an Optional type expression pass strict validation without annotation occurrences."
+CONSTRAINT: "AT-BUG17-003: Keep source inventories intact in compatibility exports with parameter annotations and identify the extension. Strict mode rejects those parameters but accepts a quoted CONTRACT CASE outcome under its separate evidence rules."

@@ -1,0 +1,19 @@
+VERSION 1.2
+CONTEXT: "Validate GASD 1.2 flow expressions before semantic AST publication"
+TARGET: "Python3"
+NAMESPACE: "design.flow_validation_bug17"
+TRACE: "BUG-17", "US-V2-001", "AST-REQ-002", "AST-AC-003-01", "AC-AST-PROVENANCE-017-02"
+
+CONSTRAINT: "For an effective GASD 1.2 source, ordinary validation and validated semantic export share one resolution pass for executable flow expressions in default and strict modes. Resolve calls in RETURN and flow guards and resolve APPLY targets against the declared strategies and operations appropriate to the action. Check positional arity and argument types recursively. Report unresolved or ambiguous operations and argument mismatches at their source locations. Retain the GASD 1.1 path and syntax-only inspection."
+
+CONSTRAINT: "Resolve direct and nested result_of expressions against earlier producers available on the current control-flow path. Reject forward, self, ambiguous, and conditionally unavailable references at the operand. Each branch inherits incoming producers. At a join, keep the producers common to paths that can continue. Recovery actions see the state before their protected step succeeds. Preserve step number, producer identity, member path, and resolved type on exported references."
+
+CONSTRAINT: "Resolve machine-readable IF and ENSURE guards using the same typed expression model as step predicates. Check the Boolean guard and recursively check operands of comparisons, IS, and logical expressions. Retain the operator, ordered operands, resolved types, and authored locations. Attach the structured guard to its owning semantic step and keep ELSE and OTHERWISE attached as separate paths. Retain quoted prose conditions for compatibility."
+
+CONSTRAINT: "A comparison of a bound Optional value or member path to null refines only that binding and path. For equality the true path has Null and the false path has the payload type. For inequality the outcomes reverse. Propagate a continuing path's facts when its peer necessarily returns or throws. Keep only facts shared by surviving paths at other joins and invalidate facts when their binding or a containing value changes. Resolve calls and returns using the refined type on their own paths."
+
+CONSTRAINT: "Export the same expression used to check a RETURN, including typed literals, bound references and their field paths, null, arithmetic, calls, and step references. Preserve the distinction between null and the string spelled null. Preserve return-type mismatch diagnostics. Keep source occurrence reconciliation and withhold validated output on any semantic failure while retaining any existing artifact."
+
+CONSTRAINT: "Canonical content projection applies stable reference resolution and diagnostic-location removal recursively to call arguments as semantic expressions. Only annotation literal payloads remain opaque. Identical models with independently generated node IDs have identical content digests. Changing a call argument to refer to a different producer changes the content digest. The delivery report hashes the exact delivered bytes independently."
+
+CONSTRAINT: "Strict GASD 1.2 rejects every inline parameter annotation at its source occurrence. Compatibility mode preserves the annotation and identifies it as a parameter-annotation extension in the semantic AST. Optional type expressions remain valid in both modes. Preserve the existing strict checks for quoted step postconditions and EXECUTE and the independent rules for quoted CONTRACT CASE evidence."

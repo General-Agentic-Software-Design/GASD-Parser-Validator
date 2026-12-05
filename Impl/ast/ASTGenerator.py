@@ -893,44 +893,34 @@ class ASTGenerator(GASDParserVisitor):
     def visitControl_flow(self, ctx: GASDParser.Control_flowContext):
         loc = self._get_loc(ctx)
         if ctx.ENSURE_KW():
-            parts = []
-            for i in range(1, ctx.getChildCount()):
-                child = ctx.getChild(i)
-                if not isinstance(child, GASDParser.AnnotationsContext):
-                    parts.append(child.getText())
-            target = " ".join(parts).strip()
-            result = {"action": "ENSURE", "target": target}
-            if self.cpc:
-                result["annotations"] = self._cpc_annotations(ctx.annotations(0))
-                annotations = ctx.annotations()
-                otherwise = next((child for child in ctx.children if child.getText() == "OTHERWISE"), None)
-                if otherwise is not None:
-                    token = otherwise.start if hasattr(otherwise, "start") else otherwise.getSymbol()
-                    otherwise_index = token.tokenIndex
-                    result["annotations"] = self._cpc_annotations(
-                        next((a for a in annotations if a.start.tokenIndex < otherwise_index), None)
-                    )
-                    branch_annotations = next((a for a in annotations if a.start.tokenIndex > otherwise_index), None)
-                    separator = parts.index("OTHERWISE")
-                    reference = None
-                    operand = None
-                    branch_action = ctx.getChild(ctx.children.index(otherwise) + 1)
-                    if branch_action is not None and branch_action.getText() == "RETURN":
-                        action_token = branch_action.start if hasattr(branch_action, "start") else branch_action.getSymbol()
-                        start = action_token.tokenIndex + 1
-                        stop = branch_annotations.start.tokenIndex if branch_annotations else ctx.stop.tokenIndex + 1
-                        reference = self._step_result_reference(ctx.parser, start, stop)
-                        operand = parse_fragment(ctx.parser.getTokenStream().tokens[start:stop], "expr")
-                    branch = FlowStepNode(
-                        action="OTHERWISE", target=" ".join(parts[separator + 1:]),
-                        annotations=self._cpc_annotations(branch_annotations),
-                        stepReference=reference,
-                        line=token.line, column=token.column, sourceFile=self.source_file,
-                    )
+            children = ctx.children[1:]
+            if not self.cpc:
+                parts = [child.getText() for child in children
+                         if not isinstance(child, GASDParser.AnnotationsContext)]
+                return {"action": "ENSURE", "target": " ".join(parts).strip()}
+
+            separator = next((i for i, child in enumerate(children) if child.getText() == "OTHERWISE"), None)
+            guard, annotations = self._cpc_ensure_content(children[:separator])
+            result = {"action": "ENSURE", "target": " ".join(child.getText() for child in guard),
+                      "annotations": annotations}
+            if separator is not None:
+                otherwise, *recovery = children[separator:]
+                token = otherwise.start if hasattr(otherwise, "start") else otherwise.getSymbol()
+                verb = recovery[0].getText() if recovery else ""
+                content, annotations = self._cpc_ensure_content(recovery[1:])
+                target = " ".join([verb, *(child.getText() for child in content)])
+                branch = FlowStepNode(
+                    action="OTHERWISE", target=target, annotations=annotations,
+                    line=token.line, column=token.column, sourceFile=self.source_file,
+                )
+                if verb == "RETURN" and content:
+                    first, last = content[0], content[-1]
+                    start, stop = first.start.tokenIndex, last.stop.tokenIndex + 1
+                    branch.stepReference = self._step_result_reference(ctx.parser, start, stop)
+                    operand = parse_fragment(ctx.parser.getTokenStream().tokens[start:stop], "expr")
                     if operand is not None:
                         branch.targetSyntax = read_expression(operand, self._get_loc, self._step_result_reference)
-                    result["target"] = " ".join(parts[:separator])
-                    result["subSteps"] = [branch]
+                result["subSteps"] = [branch]
             return result
             
         if ctx.IF_KW() or ctx.ON_ERROR_KW() or (self.cpc and ctx.ELSE_KW()):
@@ -965,6 +955,25 @@ class ASTGenerator(GASDParserVisitor):
         action_name = ctx.getChild(0).getText()
         target = self._get_text(ctx.expr())
         return {"action": action_name, "target": target}
+
+    def _cpc_ensure_content(self, children):
+        content = []
+        annotations = []
+        for child in children:
+            attached = self._cpc_annotations(child)
+            if isinstance(child, GASDParser.AnnotationsContext):
+                annotations.extend(attached)
+                continue
+            if content and isinstance(child, GASDParser.ValueExprContext):
+                primary = child.value().primary_expr()
+                if primary is not None and primary.annotation() is not None:
+                    # The legacy ENSURE grammar can parse a trailing step annotation as an expression.
+                    del attached[0].attachment
+                    annotations.extend(attached)
+                    continue
+            content.append(child)
+            annotations.extend(attached)
+        return content, annotations
 
     def visitOtherwise_stmt(self, ctx: GASDParser.Otherwise_stmtContext):
         loc = self._get_loc(ctx)
