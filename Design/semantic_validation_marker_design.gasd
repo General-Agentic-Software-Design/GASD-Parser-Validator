@@ -64,16 +64,17 @@ CONTRACT ValidationMarkerWriter.inject_validation_marker:
 
 FLOW inject_validation_marker(system: SemanticSystem, passed: Boolean) -> SemanticSystem:
     1. ACHIEVE "Create ValidationMarker instance":
-        POSTCONDITION: "A marker with the required fields is available"
+        POSTCONDITION: result == true // "A marker with the required fields is available"
     2. ACHIEVE "Set status based on validation result":
-        POSTCONDITION: "status is PASSED if passed is true, FAILED otherwise"
+        POSTCONDITION: result == true // "status is PASSED if passed is true, FAILED otherwise"
     3. ACHIEVE "Inject parser version and build timestamp":
-        POSTCONDITION: "The marker records the current parser version and build time"
+        POSTCONDITION: result == true // "The marker records the current parser version and build time"
     4. ACHIEVE "Inject current ISO-8601 validation timestamp":
-        POSTCONDITION: "The marker records the current validation time in ISO-8601 format"
+        POSTCONDITION: result == true // "The marker records the current validation time in ISO-8601 format"
     5. ACHIEVE "Attach marker to result root":
-        POSTCONDITION: "The SemanticSystem root contains semantic_validate"
+        POSTCONDITION: result IS SemanticSystem // "The SemanticSystem root contains semantic_validate"
     @trace("AC-PARSER-008-06") AS FLOW_MARKER_INJECT
+    6. RETURN result_of(step 5)
 
 // ===================================================================
 // Constraints

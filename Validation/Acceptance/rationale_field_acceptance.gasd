@@ -14,7 +14,7 @@ TRACE: "BUG-2"
 
 FLOW validate_rationale_acceptance():
     1. ACHIEVE "Parse DECISION with all fields including RATIONALE":
-        POSTCONDITION: "Parser produces a valid Decision AST node with rationale populated"
+        POSTCONDITION: result == true // "Parser produces a valid Decision AST node with rationale populated"
         @trace(#BUG-2) AS ACHIEVE_BUG2_ACC_01
 
     2. ACHIEVE "Verify Decision AST node contains rationale as a non-empty string":

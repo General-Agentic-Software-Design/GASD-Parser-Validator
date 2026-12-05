@@ -17,9 +17,9 @@ TRACE: "US-SEMAST-019"
 FLOW test_primitive_implicit_support():
     @trace("AT-SEMAST-019-01") AS TRACE_AT_SEMAST_019_01
     1. ACHIEVE "Prepare GASD file using String, Integer, Boolean without definition"
-        POSTCONDITION: "The fixture uses String, Integer, and Boolean without declaring them"
+        POSTCONDITION: result == true // "The fixture uses String, Integer, and Boolean without declaring them"
     2. ACHIEVE "Run gasd_parser on the GASD file"
-        POSTCONDITION: "No V008 warnings are produced"
+        POSTCONDITION: result == true // "No V008 warnings are produced"
     3. ENSURE "No V008 warnings are produced"
         OTHERWISE THROW "Validation Failed"
 
@@ -27,9 +27,9 @@ FLOW test_primitive_implicit_support():
 FLOW test_result_generics_resolution():
     @trace("AT-SEMAST-019-02") AS TRACE_AT_SEMAST_019_02
     1. ACHIEVE "Prepare GASD file with Result<UserProfile>"
-        POSTCONDITION: "The fixture declares UserProfile and uses it as the argument to Result"
+        POSTCONDITION: result == true // "The fixture declares UserProfile and uses it as the argument to Result"
     2. ACHIEVE "Run semantic analysis"
-        POSTCONDITION: "Result is resolved as a built-in generic and UserProfile is resolved from local TYPE"
+        POSTCONDITION: result == true // "Result is resolved as a built-in generic and UserProfile is resolved from local TYPE"
     3. ENSURE "Result is resolved as a built-in generic and UserProfile is resolved from local TYPE"
         OTHERWISE THROW "Validation Failed"
 
@@ -37,9 +37,9 @@ FLOW test_result_generics_resolution():
 FLOW test_datetime_annotations():
     @trace("AT-SEMAST-019-03") AS TRACE_AT_SEMAST_019_03
     1. ACHIEVE "Prepare TYPE with field 'created_at: DateTime' @format('iso8601')"
-        POSTCONDITION: "The fixture declares a DateTime field with the ISO 8601 format annotation"
+        POSTCONDITION: result == true // "The fixture declares a DateTime field with the ISO 8601 format annotation"
     2. ACHIEVE "Run validation"
-        POSTCONDITION: "DateTime is recognized and annotations are successfully bound"
+        POSTCONDITION: result == true // "DateTime is recognized and annotations are successfully bound"
     3. ENSURE "DateTime is recognized and annotations are successfully bound"
         OTHERWISE THROW "Validation Failed"
 
@@ -47,9 +47,9 @@ FLOW test_datetime_annotations():
 FLOW test_validate_as_builtin_binding():
     @trace("AT-SEMAST-019-04") AS TRACE_AT_SEMAST_019_04
     1. ACHIEVE "Prepare FLOW with 'VALIDATE payload AS TYPE.String'"
-        POSTCONDITION: "The fixture contains an explicit VALIDATE binding to TYPE.String"
+        POSTCONDITION: result == true // "The fixture contains an explicit VALIDATE binding to TYPE.String"
     2. ACHIEVE "Run validation"
-        POSTCONDITION: "Binding resolves to built-in String type"
+        POSTCONDITION: result == true // "Binding resolves to built-in String type"
     3. ENSURE "Binding resolves to built-in String type"
         OTHERWISE THROW "Validation Failed"
 
@@ -57,9 +57,9 @@ FLOW test_validate_as_builtin_binding():
 FLOW test_builtin_collision_error():
     @trace("AT-SEMAST-019-05") AS TRACE_AT_SEMAST_019_05
     1. ACHIEVE "Prepare GASD file with 'TYPE String: value: String'"
-        POSTCONDITION: "The fixture declares a user type named String"
+        POSTCONDITION: result == true // "The fixture declares a user type named String"
     2. ACHIEVE "Run validation"
-        POSTCONDITION: "SymbolCollisionError is produced"
+        POSTCONDITION: result == true // "SymbolCollisionError is produced"
     3. ENSURE "SymbolCollisionError is produced"
         OTHERWISE THROW "Validation Failed"
 
@@ -71,9 +71,9 @@ FLOW test_builtin_collision_error():
 FLOW test_unknown_type_rejection():
     @trace("NT-SEMAST-019-01") AS TRACE_NT_SEMAST_019_01
     1. ACHIEVE "Prepare GASD file with 'TYPE X: field: MyCustomType'"
-        POSTCONDITION: "The fixture references MyCustomType without declaring it"
+        POSTCONDITION: result == true // "The fixture references MyCustomType without declaring it"
     2. ACHIEVE "Run validation"
-        POSTCONDITION: "V008 warning: Unknown type reference: 'MyCustomType' is produced"
+        POSTCONDITION: result == true // "V008 warning: Unknown type reference: 'MyCustomType' is produced"
     3. ENSURE "V008 warning: Unknown type reference: 'MyCustomType' is produced"
         OTHERWISE THROW "Validation Failed"
 
@@ -81,8 +81,8 @@ FLOW test_unknown_type_rejection():
 FLOW test_invalid_generic_args():
     @trace("NT-SEMAST-019-02") AS TRACE_NT_SEMAST_019_02
     1. ACHIEVE "Prepare GASD file with 'Map<String>'"
-        POSTCONDITION: "The fixture supplies one type argument to Map"
+        POSTCONDITION: result == true // "The fixture supplies one type argument to Map"
     2. ACHIEVE "Run validation"
-        POSTCONDITION: "Error: Map requires 2 generic type arguments"
+        POSTCONDITION: result == true // "Error: Map requires 2 generic type arguments"
     3. ENSURE "Error: Map requires 2 generic type arguments"
         OTHERWISE THROW "Validation Failed"

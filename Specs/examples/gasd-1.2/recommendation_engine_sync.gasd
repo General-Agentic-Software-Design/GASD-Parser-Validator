@@ -30,6 +30,8 @@ COMPONENT FeatureService:
 COMPONENT RecommendationLoop:
     INTERFACE:
         top_items(items: List<RecItem>, limit: Integer) -> List<RecItem>
+        distinct_category_count(items: List<RecItem>) -> Integer
+        top_item_already_purchased(user_id: UUID, items: List<RecItem>) -> Boolean
 
 /// Formal contract for data enrichment
 CONTRACT FeatureService.get_user_vector:
@@ -55,6 +57,6 @@ FLOW generate_top_n(user_id: UUID, n: Integer) -> Result<List<RecItem>>:
         POSTCONDITION: result.length >= n
     3. ACHIEVE "Diversity Filter"
         POSTCONDITION: result IS List<RecItem>
-        POSTCONDITION: "Result contains at least 3 distinct categories"
-        POSTCONDITION: "Top item is not in purchase_history"
+        POSTCONDITION: RecommendationLoop.distinct_category_count(result) >= 3
+        POSTCONDITION: RecommendationLoop.top_item_already_purchased(user_id, result) == false
     4. RETURN RecommendationLoop.top_items(result_of(step 3), n)

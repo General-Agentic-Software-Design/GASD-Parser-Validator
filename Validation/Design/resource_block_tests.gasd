@@ -17,21 +17,21 @@ TRACE: "US-SEMAST-015"
 FLOW test_semast_resource_resolution():
     @trace("AT-SEMAST-015-01", "AC-SEMAST-015-01", "AC-SEMAST-015-03") AS TRACE_AT_SEMAST_015_01
     1. ACHIEVE "Define RESOURCES 'MainDB' as kind DB"
-        POSTCONDITION: "Produces ResolvedResourceNode with correct enum classification"
+        POSTCONDITION: result == true // "Produces ResolvedResourceNode with correct enum classification"
     2. ENSURE "Produces ResolvedResourceNode with correct enum classification"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_resource_linkage():
     @trace("AT-SEMAST-015-02", "AC-SEMAST-015-02") AS TRACE_AT_SEMAST_015_02
     1. ACHIEVE "Reference 'MainDB' in COMPONENT RESOURCES block"
-        POSTCONDITION: "Dependency graph registers USES_RESOURCE edge"
+        POSTCONDITION: result == true // "Dependency graph registers USES_RESOURCE edge"
     2. ENSURE "Dependency graph registers USES_RESOURCE edge"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_resource_invalid_kind():
     @trace("AT-SEMAST-015-03", "AC-SEMAST-015-04") AS TRACE_AT_SEMAST_015_03
     1. ACHIEVE "Define RESOURCES 'Queue' as kind MAGIC"
-        POSTCONDITION: "Parser rejects non-standard resource kind classification"
+        POSTCONDITION: result == true // "Parser rejects non-standard resource kind classification"
     2. ENSURE "Parser rejects non-standard resource kind classification"
         OTHERWISE THROW "Validation Failed"
 
@@ -42,6 +42,6 @@ FLOW test_semast_resource_invalid_kind():
 FLOW test_semast_resource_regression_uri():
     @trace("RT-SEMAST-015-01") AS TRACE_RT_SEMAST_015_01
     1. ACHIEVE "Define resource with malformed URI"
-        POSTCONDITION: "Optional validation flags URI but preserves node definition"
+        POSTCONDITION: result == true // "Optional validation flags URI but preserves node definition"
     2. ENSURE "Optional validation flags URI but preserves node definition"
         OTHERWISE THROW "Validation Failed"

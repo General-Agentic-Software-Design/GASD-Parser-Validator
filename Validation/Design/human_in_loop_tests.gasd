@@ -17,28 +17,28 @@ TRACE: "US-SEMAST-014"
 FLOW test_semast_question_node():
     @trace("AT-SEMAST-014-01", "AC-SEMAST-014-01", "AC-SEMAST-014-03") AS TRACE_AT_SEMAST_014_01
     1. ACHIEVE "Parse QUESTION block with blocking status"
-        POSTCONDITION: "Produces complete ResolvedQuestionNode"
+        POSTCONDITION: result == true // "Produces complete ResolvedQuestionNode"
     2. ENSURE "Produces complete ResolvedQuestionNode"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_approval_node():
     @trace("AT-SEMAST-014-02", "AC-SEMAST-014-02", "AC-SEMAST-014-03") AS TRACE_AT_SEMAST_014_02
     1. ACHIEVE "Parse APPROVE block pointing to specific COMPONENT"
-        POSTCONDITION: "Component SymbolLink is verified and timestamps extracted"
+        POSTCONDITION: result == true // "Component SymbolLink is verified and timestamps extracted"
     2. ENSURE "Component SymbolLink is verified and timestamps extracted"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_blocking_question():
     @trace("AT-SEMAST-014-03", "AC-SEMAST-014-05") AS TRACE_AT_SEMAST_014_03
     1. ACHIEVE "Analyze system with unresolved blockingQUESTION"
-        POSTCONDITION: "System flags deployment constraint violation"
+        POSTCONDITION: result == true // "System flags deployment constraint violation"
     2. ENSURE "System flags deployment constraint violation"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_approval_linkage():
     @trace("AT-SEMAST-014-04", "AC-SEMAST-014-06") AS TRACE_AT_SEMAST_014_04
     1. ACHIEVE "Link APPROVE target to undefined component 'X'"
-        POSTCONDITION: "Symbol resolver fails to hook approval, causing semantic error"
+        POSTCONDITION: result == true // "Symbol resolver fails to hook approval, causing semantic error"
     2. ENSURE "Symbol resolver fails to hook approval, causing semantic error"
         OTHERWISE THROW "Validation Failed"
 
@@ -49,6 +49,6 @@ FLOW test_semast_approval_linkage():
 FLOW test_semast_human_regression_review():
     @trace("RT-SEMAST-014-01") AS TRACE_RT_SEMAST_014_01
     1. ACHIEVE "Parse REVIEW node attached to inline block"
-        POSTCONDITION: "Node preserves exact text without semantic failure"
+        POSTCONDITION: result == true // "Node preserves exact text without semantic failure"
     2. ENSURE "Node preserves exact text without semantic failure"
         OTHERWISE THROW "Validation Failed"

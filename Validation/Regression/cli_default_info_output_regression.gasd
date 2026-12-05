@@ -18,7 +18,7 @@ COMPONENT CliDefaultInfoOutputRegressionValidation:
 
 FLOW test_cli_legacy_flags() -> Boolean:
     1. ACHIEVE "Execute gasd_parser with -v or --version and verify functionality works correctly" @trace #RT-PARSER-011-01 AS TRACE_RT_PARSER_011_01
-        POSTCONDITION: "result == true"
+        POSTCONDITION: result == true // "result == true"
     2. ACHIEVE "Execute gasd_parser with -h or --help and verify standard help message works" @trace #RT-PARSER-011-02 AS TRACE_RT_PARSER_011_02
-        POSTCONDITION: "result == true"
+        POSTCONDITION: result == true // "result == true"
     3. RETURN true

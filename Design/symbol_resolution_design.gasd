@@ -56,7 +56,7 @@ TYPE SymbolScope @trace("AC-SEMAST-002-02", "AC-X-SEMAST-003-02") AS TRACE_AC_SE
 COMPONENT SymbolTable @trace("AC-SEMAST-002-05", "AC-X-SEMAST-003-01") AS TRACE_AC_SEMAST_002_05:
     INTERFACE:
         /// Enter a new child scope.
-        enterScope(name: String, namespace: String @optional AS OPTIONAL_NAMESPACE_2) -> SymbolScope
+        enterScope(name: String, namespace: Optional<String>) -> SymbolScope
         /// Exit current scope and return to parent.
         exitScope() -> SymbolScope
         /// Define a new symbol in current scope.

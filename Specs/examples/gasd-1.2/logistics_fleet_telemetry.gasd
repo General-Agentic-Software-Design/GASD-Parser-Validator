@@ -32,8 +32,8 @@ FLOW ingest_vehicle_ping(state: VehicleState) -> Result<Void>:
         ON_ERROR: LOG("Invalid telemetry data from {{state.vin}}")
     2. ACHIEVE "Check Speed and Zone"
         POSTCONDITION: state.speed_kmh <= 120.0
-        POSTCONDITION: "Geofence check passed"
+        POSTCONDITION: result.in_geofence == true
     3. ACHIEVE "Persist Telemetry to TimescaleDB"
-        POSTCONDITION: "Row inserted into hypertable"
+        POSTCONDITION: result.rows_inserted == 1
         @retention("90 days") AS DATA_RETENTION_POLICY
     4. RETURN Void

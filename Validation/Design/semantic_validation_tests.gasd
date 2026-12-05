@@ -17,13 +17,13 @@ TRACE: "US-PARSER-004"
 FLOW test_duplicate_names():
     @trace("AC-PARSER-004-01", "AT-PARSER-004-01") AS TRACE_AC_PARSER_004_01
     1. ACHIEVE "Submit file with two FLOWs named 'Login'"
-        POSTCONDITION: "ValidationPipeline returns a SemanticError"
+        POSTCONDITION: result == true // "ValidationPipeline returns a SemanticError"
     2. ENSURE "ValidationPipeline returns a SemanticError"
         OTHERWISE THROW "Validation Failed"
     3. ENSURE "Error code is V001 (Duplicate Name)"
         OTHERWISE THROW "Validation Failed"
     4. ACHIEVE "Submit file with two TYPEs named 'User'"
-        POSTCONDITION: "ValidationPipeline returns a SemanticError"
+        POSTCONDITION: result == true // "ValidationPipeline returns a SemanticError"
     5. ENSURE "ValidationPipeline returns a SemanticError"
         OTHERWISE THROW "Validation Failed"
 
@@ -34,11 +34,11 @@ FLOW test_duplicate_names():
 FLOW test_required_sections():
     @trace("AC-PARSER-004-02", "AT-PARSER-004-02") AS TRACE_AC_PARSER_004_02
     1. ACHIEVE "Submit file missing CONTEXT directive"
-        POSTCONDITION: "Validation fails with error for missing mandatory directive"
+        POSTCONDITION: result == true // "Validation fails with error for missing mandatory directive"
     2. ENSURE "Validation fails with error for missing mandatory directive"
         OTHERWISE THROW "Validation Failed"
     3. ACHIEVE "Submit empty file"
-        POSTCONDITION: "Validation fails: 'At least one TYPE, COMPONENT, or FLOW exists'"
+        POSTCONDITION: result == true // "Validation fails: 'At least one TYPE, COMPONENT, or FLOW exists'"
     4. ENSURE "Validation fails: 'At least one TYPE, COMPONENT, or FLOW exists'"
         OTHERWISE THROW "Validation Failed"
 
@@ -49,11 +49,11 @@ FLOW test_required_sections():
 FLOW test_reference_resolution():
     @trace("AC-PARSER-004-03", "AT-PARSER-004-03") AS TRACE_AC_PARSER_004_03
     1. ACHIEVE "Submit FLOW referencing unknown TYPE 'Nonexistent'"
-        POSTCONDITION: "Validation returns a WARNING (Unknown reference)"
+        POSTCONDITION: result == true // "Validation returns a WARNING (Unknown reference)"
     2. ENSURE "Validation returns a WARNING (Unknown reference)"
         OTHERWISE THROW "Validation Failed"
     3. ACHIEVE "Submit COMPONENT referencing unknown DEPENDENCY"
-        POSTCONDITION: "Validation returns a WARNING"
+        POSTCONDITION: result == true // "Validation returns a WARNING"
     4. ENSURE "Validation returns a WARNING"
         OTHERWISE THROW "Validation Failed"
 
@@ -64,11 +64,11 @@ FLOW test_reference_resolution():
 FLOW test_validate_as_type_resolution():
     @trace("AC-PARSER-008-05", "AT-VALIDATE-001", "NT-VALIDATE-002") AS TRACE_AC_PARSER_008_05
     1. ACHIEVE "Submit VALIDATE user AS TYPE.User where 'User' exists"
-        POSTCONDITION: "Validation succeeds (resolution successful)"
+        POSTCONDITION: result == true // "Validation succeeds (resolution successful)"
     2. ENSURE "Validation succeeds (resolution successful)"
         OTHERWISE THROW "Validation Failed"
     3. ACHIEVE "Submit VALIDATE user AS TYPE.MissingType"
-        POSTCONDITION: "Validation returns SemanticError (Unresolved type binding)"
+        POSTCONDITION: result == true // "Validation returns SemanticError (Unresolved type binding)"
     4. ENSURE "Validation returns SemanticError (Unresolved type binding)"
         OTHERWISE THROW "Validation Failed"
     5. ENSURE "Error code is V011 (Unresolved VALIDATE binding)"

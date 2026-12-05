@@ -40,7 +40,6 @@ def pipeline(ast, name="run"):
 
 
 # NT-BUG17-001, NT-BUG17-002
-@pytest.mark.parametrize("mode", [(), ("--strict",)], ids=["default", "strict"])
 @pytest.mark.parametrize(
     ("body", "code", "token"),
     [
@@ -64,12 +63,12 @@ def pipeline(ast, name="run"):
         ('    1. RETURN "null"\n', "ReturnTypeMismatch", '"null"'),
     ],
 )
-def test_invalid_flow_preserves_previous_export(tmp_path, mode, body, code, token):
+def test_invalid_flow_preserves_previous_export(tmp_path, body, code, token):
     source = source_file(tmp_path, PRODUCE + "FLOW run(input: Integer) -> Integer:\n" + body)
-    assert parser(source, *mode).returncode == 1
+    assert parser(source).returncode == 1
     destination = tmp_path / "ast.json"
     destination.write_bytes(b"previous artifact")
-    run = parser(source, *mode, "--ast-sem", "--json", "--ast-output", str(destination))
+    run = parser(source, "--ast-sem", "--json", "--ast-output", str(destination))
     assert run.returncode == 1
     assert run.stdout == b""
     assert destination.read_bytes() == b"previous artifact"
@@ -86,8 +85,7 @@ def test_invalid_flow_preserves_previous_export(tmp_path, mode, body, code, toke
 
 
 # AT-BUG17-001, DT-BUG17-001
-@pytest.mark.parametrize("mode", [(), ("--strict",)], ids=["default", "strict"])
-def test_typed_guards_calls_and_branch_exports(tmp_path, mode):
+def test_typed_guards_calls_and_branch_exports(tmp_path):
     source = source_file(tmp_path, PRODUCE + """FLOW run(input: Integer) -> Integer:
     1. IF input > 1:
         2. ACHIEVE "count"
@@ -96,8 +94,8 @@ def test_typed_guards_calls_and_branch_exports(tmp_path, mode):
     4. ENSURE input != 0 OTHERWISE RETURN 2
     5. RETURN produce(input)
 """)
-    assert parser(source, *mode).returncode == 0
-    ast = export(source, *mode)
+    assert parser(source).returncode == 0
+    ast = export(source)
     guard_step, ensure_step, call_step = pipeline(ast)
     for step, operator, literal in [(guard_step, ">", 1), (ensure_step, "!=", 0)]:
         (guard,) = step["conditionNodes"]
@@ -124,7 +122,6 @@ def test_typed_guards_calls_and_branch_exports(tmp_path, mode):
 
 
 # DT-BUG17-002, NT-BUG17-002
-@pytest.mark.parametrize("mode", [(), ("--strict",)], ids=["default", "strict"])
 @pytest.mark.parametrize(("body", "valid"), [
     ("    1. IF path == null:\n        RETURN 0\n    2. RETURN write_file(path)\n", True),
     ("    1. IF null != path:\n        RETURN write_file(path)\n    2. RETURN 0\n", True),
@@ -135,10 +132,10 @@ def test_typed_guards_calls_and_branch_exports(tmp_path, mode):
     ("    1. IF path == null:\n        RETURN write_file(path)\n    2. RETURN 0\n", False),
     ("    1. IF path == null:\n        LOG \"missing\"\n    2. RETURN write_file(path)\n", False),
 ])
-def test_optional_refinement_respects_continuing_paths(tmp_path, mode, body, valid):
+def test_optional_refinement_respects_continuing_paths(tmp_path, body, valid):
     source = source_file(tmp_path, WRITE + "FLOW run(path: Optional<String>) -> Integer:\n" + body)
     if valid:
-        ast = export(source, *mode)
+        ast = export(source)
         def calls(steps):
             for step in steps:
                 expression = step.get("targetExpression") or {}
@@ -149,7 +146,7 @@ def test_optional_refinement_respects_continuing_paths(tmp_path, mode, body, val
         assert call["callee"] == "audit.write_file"
         assert call["arguments"][0]["type"]["baseType"] == "String"
     else:
-        run = parser(source, *mode, "--ast-sem", "--json")
+        run = parser(source, "--ast-sem", "--json")
         assert run.returncode == 1
         assert run.stdout == b""
         assert b"OperationArgumentMismatch" in run.stderr
@@ -165,13 +162,12 @@ FLOW run(request: Request) -> Integer:
         RETURN 0
     2. RETURN write_file(request.path)
 """)
-    call = pipeline(export(source, "--strict"))[1]["targetExpression"]
+    call = pipeline(export(source))[1]["targetExpression"]
     assert call["arguments"][0]["type"]["baseType"] == "String"
 
 
 # AT-BUG17-002
-@pytest.mark.parametrize("mode", [(), ("--strict",)], ids=["default", "strict"])
-def test_return_values_keep_validated_types(tmp_path, mode):
+def test_return_values_keep_validated_types(tmp_path):
     source = source_file(tmp_path, PRODUCE + """FLOW literal() -> Integer:
     1. RETURN 42
 
@@ -181,7 +177,7 @@ FLOW absent() -> Optional<Integer>:
 FLOW text() -> String:
     1. RETURN "null"
 """)
-    ast = export(source, *mode)
+    ast = export(source)
     for flow, kind, base, value in [
         ("literal", "Integer", "Integer", 42),
         ("produce", "Reference", "Integer", "count"),
@@ -205,9 +201,9 @@ def test_call_argument_fingerprint_uses_stable_producer_identity(tmp_path):
     3. RETURN produce(result_of(step {producer}))
 """
     source = source_file(tmp_path, body.format(producer=1))
-    first = export(source, "--strict")
-    second = export(source, "--strict")
-    changed = export(source_file(tmp_path, body.format(producer=2)), "--strict")
+    first = export(source)
+    second = export(source)
+    changed = export(source_file(tmp_path, body.format(producer=2)))
     first_ref = pipeline(first)[2]["targetExpression"]["arguments"][0]
     second_ref = pipeline(second)[2]["targetExpression"]["arguments"][0]
     assert first_ref["symbolId"] != second_ref["symbolId"]
@@ -226,14 +222,7 @@ FLOW run(path: String @optional AS OPT_FLOW) -> Integer:
     1. RETURN 0
 """
     source = source_file(tmp_path, body)
-    ast = export(source)
-    aliases = {
-        item["alias"] for item in ast["source_inventory"]
-        if item["kind"] == "annotation" and "/inputs/" in item["pointer"]
-    }
-    assert aliases == {"OPT_METHOD", "OPT_FLOW"}
-    assert "parameter-annotation" in json.dumps(ast)
-    run = parser(source, "--strict", "--ast-sem", "--json")
+    run = parser(source, "--ast-sem", "--json")
     assert run.returncode == 1
     errors = [
         error for item in json.loads(run.stderr)["reports"] for error in item["errors"]
@@ -248,5 +237,5 @@ FLOW run(path: String @optional AS OPT_FLOW) -> Integer:
 
     control = body.replace("String @optional AS OPT_METHOD", "Optional<String>")
     control = control.replace("String @optional AS OPT_FLOW", "Optional<String>")
-    ast = export(source_file(tmp_path, control), "--strict")
+    ast = export(source_file(tmp_path, control))
     assert not any(item["kind"] == "annotation" for item in ast["source_inventory"])

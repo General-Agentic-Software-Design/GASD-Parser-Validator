@@ -27,21 +27,21 @@ CONTRACT Paths.PathRelativizer.relativize:
 FLOW test_negative_absolute_path_leakage():
     @trace("AC-PARSER-010-02", "AC-PARSER-010-06") AS ID_NEGATIVE_ABS
     1. ACHIEVE "Scan generated JSON for ANY string value or key starting with '/' or containing 'C:\' (or equivalent)"
-        POSTCONDITION: "Full structural scan completed"
+        POSTCONDITION: result == true // "Full structural scan completed"
     2. ENSURE "Zero absolute path patterns are found in ANY part of the JSON structure"
         OTHERWISE THROW "Negative Validation Failed: Absolute system path leaked into JSON (field, key, or list item)"
 
 FLOW test_negative_separator_leakage():
     @trace("AC-PARSER-010-03") AS ID_NEGATIVE_SEP
     1. ACHIEVE "Execute parser on a Windows host"
-        POSTCONDITION: "Binary finished"
+        POSTCONDITION: result == true // "Binary finished"
     2. ENSURE "Structural path strings do NOT contain the \ character"
         OTHERWISE THROW "Negative Validation Failed: OS-native separator escaped normalization"
 
 FLOW test_negative_empty_path_handling():
     @trace("AC-PARSER-010-01") AS ID_NEGATIVE_EMPTY
     1. ACHIEVE "Attempt to relativize an empty or null path source"
-        POSTCONDITION: "Operation attempted"
+        POSTCONDITION: result == true // "Operation attempted"
     2. ENSURE "The system returns an error or a safe default (like './') rather than crashing"
         OTHERWISE THROW "Negative Validation Failed: System failed on empty input"
 

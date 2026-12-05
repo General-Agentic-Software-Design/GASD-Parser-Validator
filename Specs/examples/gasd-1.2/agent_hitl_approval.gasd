@@ -24,13 +24,13 @@ COMPONENT HumanSupervisor:
 
 FLOW deploy_to_production() -> Result<Void>:
     1. ACHIEVE "DeploymentAgent.generate_plan('PROD')"
-        POSTCONDITION: "Plan ID generated"
+        POSTCONDITION: result != ""
     2. ACHIEVE "HumanSupervisor.review_and_approve"
         DEPENDS_ON: [step 1]
         @interaction("Slack post to #ops-approvals") AS HUMAN_CHECKPOINT
         POSTCONDITION: result == true // Hard gate
     3. ACHIEVE "DeploymentAgent.execute_apply"
         DEPENDS_ON: [step 2]
-        POSTCONDITION: "Infrastructure updated successfully"
+        POSTCONDITION: result == void
         @accountability("Approved by: {{human_user_id}}") AS AUDIT_TRAIL
     4. RETURN Void

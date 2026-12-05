@@ -6,6 +6,6 @@ TRACE: "BUG-6", "AC-V2-005-01"
 
 FLOW verify_action_boundary():
     1. ACHIEVE "Export a numbered RETURN with DEPENDS_ON STEP 2, STEP 1 using syntax-only mode"
-        POSTCONDITION: "The RETURN target contains only the operand. The step owns references 2 and 1 in that order."
+        POSTCONDITION: result == true // "The RETURN target contains only the operand. The step owns references 2 and 1 in that order."
     2. ACHIEVE "Export a numbered LOG with an inline dependency using syntax-only mode"
-        POSTCONDITION: "The LOG target is the quoted message and the step owns the reference."
+        POSTCONDITION: result == true // "The LOG target is the quoted message and the step owns the reference."

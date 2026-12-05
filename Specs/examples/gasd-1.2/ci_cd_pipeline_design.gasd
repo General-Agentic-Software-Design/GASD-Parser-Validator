@@ -50,7 +50,7 @@ ASSUMPTION "GitHub Runner has Docker pre-installed":
 
 FLOW execute_build() -> Result<Void>:
     1. ACHIEVE "Checkout Source Code"
-        POSTCONDITION: "Files present in working directory"
+        POSTCONDITION: result.checked_out_files > 0
     2. ACHIEVE "BuildRunner.compile"
         DEPENDS_ON: [step 1]
         POSTCONDITION: result.binary_size > 0
@@ -62,5 +62,5 @@ FLOW execute_build() -> Result<Void>:
         POSTCONDITION: result.critical_count == 0
     5. ACHIEVE "Publish Artifacts"
         DEPENDS_ON: [step 3, step 4]
-        POSTCONDITION: "Artifacts stored in S3/Artifactory"
+        POSTCONDITION: result.artifacts_stored == true
     6. RETURN Void

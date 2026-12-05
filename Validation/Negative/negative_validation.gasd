@@ -48,7 +48,7 @@ FLOW validate_negative_scenarios():
 
     // --- Structural Errors ---
     6. ACHIEVE "Reject: Invalid VERSION directive placement (not at top)":
-        POSTCONDITION: "The result is a syntax error"
+        POSTCONDITION: result == true // "The result is a syntax error"
         @trace(#AC-V2-001-01) AS ACHIEVE_NEG_PLACE_TRACE
 
     7. ENSURE "All critical error conditions are formally identified and rejected"

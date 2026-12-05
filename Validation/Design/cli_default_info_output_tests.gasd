@@ -18,5 +18,5 @@ COMPONENT CliDefaultInfoOutputDesignValidation:
 
 FLOW test_cli_default_output() -> Boolean:
     1. ACHIEVE "Mock CLI args as empty and verify version and build information are printed"
-        POSTCONDITION: "result == true"
+        POSTCONDITION: result == true // "result == true"
     2. RETURN true

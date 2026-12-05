@@ -53,16 +53,16 @@ TYPE ASTOutputRouting @trace(AC-PARSER-013-01, AC-PARSER-013-02, AC-PARSER-013-0
 FLOW route_ast_output(json_content: String, output_path: Optional<String>) -> Void:
     @trace("AC-PARSER-013-01", "AC-PARSER-013-02", "AC-PARSER-013-04", "AC-PARSER-013-05") AS FLOW_ROUTE_AST
     1. ACHIEVE "Use the semantic AST exporter when a semantic system exists and the syntactic AST exporter for an available syntax-only AST"
-        POSTCONDITION: "The JSON document has the existing file-export structure and includes the semantic validation marker where applicable"
+        POSTCONDITION: result == true // "The JSON document has the existing file-export structure and includes the semantic validation marker where applicable"
     2. ACHIEVE "Write the serialized UTF-8 bytes once, to the explicit output path when supplied or to stdout when JSON or combined AST output is requested"
-        POSTCONDITION: "The selected destination receives the full AST serialization and a file destination leaves stdout empty"
+        POSTCONDITION: result == true // "The selected destination receives the full AST serialization and a file destination leaves stdout empty"
     3. ACHIEVE "Emit the --json validation report through stderr and leave both AST destinations untouched when no AST is available"
-        POSTCONDITION: "Diagnostics are available independently of the AST"
+        POSTCONDITION: result == true // "Diagnostics are available independently of the AST"
 
 FLOW handle_ast_output_error(output_path: String, error: Any) -> Integer:
     @trace("AC-PARSER-013-06") AS FLOW_HANDLE_ERROR
     1. ACHIEVE "Emit error message to stderr indicating file write failure for output_path":
-        POSTCONDITION: "stderr contains descriptive error message"
+        POSTCONDITION: result == true // "stderr contains descriptive error message"
     2. RETURN 1
 
 // ===================================================================

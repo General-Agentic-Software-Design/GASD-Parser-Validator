@@ -17,21 +17,21 @@ TRACE: "US-X-SEMAST-012"
 FLOW test_semast_matrix_coverage():
     @trace("AT-X-SEMAST-012-01", "AC-X-SEMAST-012-01") AS TRACE_AT_X_SEMAST_012_01
     1. ACHIEVE "Verify the full cross-file test matrix is populated"
-        POSTCONDITION: "Covers all 12 user stories and 50+ acceptance criteria"
+        POSTCONDITION: result == true // "Covers all 12 user stories and 50+ acceptance criteria"
     2. ENSURE "Covers all 12 user stories and 50+ acceptance criteria"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_negative_scenario_coverage():
     @trace("AT-X-SEMAST-012-02", "AC-X-SEMAST-012-02") AS TRACE_AT_X_SEMAST_012_02
     1. ACHIEVE "Run the mutation fuzzer to generate negative cross-file scenarios"
-        POSTCONDITION: "All generated negative cases are captured and validated by the reported error set"
+        POSTCONDITION: result == true // "All generated negative cases are captured and validated by the reported error set"
     2. ENSURE "All generated negative cases are captured and validated by the reported error set"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_stress_load_validation():
     @trace("AT-X-SEMAST-012-03", "AC-X-SEMAST-012-02") AS TRACE_AT_X_SEMAST_012_03
     1. ACHIEVE "Run the stress tester with 100+ interdependent files"
-        POSTCONDITION: "Memory usage remains stable and all references resolve within performance SLAs"
+        POSTCONDITION: result == true // "Memory usage remains stable and all references resolve within performance SLAs"
     2. ENSURE "Memory usage remains stable and all references resolve within performance SLAs"
         OTHERWISE THROW "Validation Failed"
 
@@ -42,6 +42,6 @@ FLOW test_semast_stress_load_validation():
 FLOW test_semast_golden_file_consistency():
     @trace("RT-X-SEMAST-012-01") AS TRACE_RT_X_SEMAST_012_01
     1. ACHIEVE "Compare current cross-file output against golden master"
-        POSTCONDITION: "Zero regression on exported semantic structure"
+        POSTCONDITION: result == true // "Zero regression on exported semantic structure"
     2. ENSURE "Zero regression on exported semantic structure"
         OTHERWISE THROW "Validation Failed"

@@ -55,5 +55,5 @@ FLOW eval_scaling_logic(deployment: String) -> Result<Void>:
         ELSE:
             RETURN Void
     3. ACHIEVE "K8sClient.update_replicas"
-        POSTCONDITION: "K8s API acknowledged mutation"
+        POSTCONDITION: result.acknowledged == true
     4. RETURN Void

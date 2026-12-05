@@ -20,16 +20,16 @@ COMPONENT OrderOrchestrator:
 
 FLOW process_order(order: Common.Order) -> Result<Void>:
     1. ACHIEVE "Inv.InventoryService.reserve_stock"
-        POSTCONDITION: "Inventory reserved"
+        POSTCONDITION: result.reserved == true
         @idempotency("provider-managed") AS INV_SYNC_AUDIT
 
     2. ACHIEVE "Pay.PaymentProvider.authorize"
-        POSTCONDITION: "Payment authorized"
+        POSTCONDITION: result.authorized == true
         ON_ERROR:
             ACHIEVE "Inv.InventoryService.release_stock"
-                POSTCONDITION: "Inventory released after payment failure"
+                POSTCONDITION: result.released == true
 
     3. ACHIEVE "Pay.PaymentProvider.capture"
-        POSTCONDITION: "Order successfully paid"
+        POSTCONDITION: result.captured == true
 
     4. RETURN Void

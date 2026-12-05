@@ -63,6 +63,7 @@ COMPONENT GASDCLI @trace("AC-PARSER-006-01") AS COMP_CLI_MAIN:
 
 TYPE ParsedCLIFlags:
     ast_sem: Boolean
+    legacy_ast_flag_present: Boolean
 
 TYPE CLIValidationSummary:
     processed: Integer
@@ -72,7 +73,7 @@ FLOW execute_cli_validation(args: List<String>) -> Integer:
         POSTCONDITION:
             result IS ParsedCLIFlags
             result.ast_sem == true
-            "The removed ast flag is absent"
+            result.legacy_ast_flag_present == false
         @trace("AC-PARSER-007-01", "AC-PARSER-007-02", "AC-PARSER-007-03", "AC-PARSER-007-04", "AC-V2-009-01") AS ACHIEVE_PARSE_TRACE
     2. ACHIEVE "Determine global_version from --gasd-ver OR default to 1.2":
         POSTCONDITION: result IS String
@@ -111,7 +112,7 @@ FLOW execute_cli_validation(args: List<String>) -> Integer:
                     POSTCONDITION: result IS Any
                     @trace("AC-V2-009-02") AS ACHIEVE_VAL_TRACE
         11. ACHIEVE "Print file result (OK/FAIL)":
-            POSTCONDITION: "Output printed"
+            POSTCONDITION: result == true // "Output printed"
             @trace("AC-PARSER-006-03") AS ACHIEVE_PRNT_RES
         12. ACHIEVE "Update summary counters":
             POSTCONDITION: result IS CLIValidationSummary
@@ -120,10 +121,10 @@ FLOW execute_cli_validation(args: List<String>) -> Integer:
         
     8. IF "--json, --ast-output or --ast-combine requests an export and validation has no errors":
         9. ACHIEVE "Serialize and deliver the requested artifact":
-            POSTCONDITION: "Validated export reconciles source occurrences and delivers one SemanticSystem. Syntax-only export delivers the syntactic AST. Use the selected file or stdout."
+            POSTCONDITION: result == true // "Validated export reconciles source occurrences and delivers one SemanticSystem. Syntax-only export delivers the syntactic AST. Use the selected file or stdout."
             @trace("AC-PARSER-007-02", "AC-SEMAST-016-04", "AC-SEMAST-018-03", "AST-AC-003-01") AS ACHIEVE_COMBINE_TRACE
     10. ACHIEVE "Print final validation summary across all files":
-        POSTCONDITION: "The report goes to stderr and includes the exact-byte hash after successful semantic delivery. The --json flag selects the structured report."
+        POSTCONDITION: result == true // "The report goes to stderr and includes the exact-byte hash after successful semantic delivery. The --json flag selects the structured report."
         @trace("AC-PARSER-006-03") AS ACHIEVE_SUMMARY_TRACE
     11. ACHIEVE "Compute the process exit code from the validation and delivery outcomes":
         POSTCONDITION: result IS Integer

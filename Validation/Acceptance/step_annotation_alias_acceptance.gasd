@@ -1,0 +1,8 @@
+VERSION 1.2
+CONTEXT: "Acceptance validation for step annotation identifiers and proof extraction"
+TARGET: "Python3"
+NAMESPACE: "validation.step_annotation_alias.acceptance"
+TRACE: "BUG-18", "AT-V2-111", "AST-AC-003-01"
+
+CONSTRAINT: "A GASD 1.2 LOG step with an aliased trace passes semantic validation and publishes an AST with verified source occurrences. Proof extraction from that AST writes a POT and Lean file."
+CONSTRAINT: "A GASD 1.2 ACHIEVE with a typed numeric comparison exports in strict mode and produces both proof artifacts."

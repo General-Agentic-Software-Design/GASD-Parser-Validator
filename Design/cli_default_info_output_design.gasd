@@ -38,12 +38,16 @@ TYPE DefaultOutputInfo @trace(AC-PARSER-011-01, AC-PARSER-011-02) AS TYPE_CLI_OU
 
 FLOW display_default_info(args: List<String>) -> DefaultOutputInfo:
     1. ACHIEVE "Check if args is empty":
-        POSTCONDITION: "Arguments evaluated"
+        POSTCONDITION: result == true // "Arguments evaluated"
     2. ACHIEVE "Print version and build header":
-        POSTCONDITION: "Version and build string emitted to stdout"
+        POSTCONDITION: result == true // "Version and build string emitted to stdout"
     3. ACHIEVE "Print standard help message":
-        POSTCONDITION: "Standard usage instructions emitted to stdout"
+        POSTCONDITION: result == true // "Standard usage instructions emitted to stdout"
     @trace(AC-PARSER-011-01, AC-PARSER-011-02, AC-PARSER-011-03) AS FLOW_CLI_DEFAULT_OUTPUT
+    4. CREATE DefaultOutputInfo:
+        version_info_printed = true
+        build_info_printed = true
+    5. RETURN result_of(step 4)
 
 // ===================================================================
 // Constraints

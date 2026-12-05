@@ -1,0 +1,10 @@
+VERSION 1.2
+CONTEXT: "BUG-19 flow and source-map regression"
+TARGET: "Python3"
+NAMESPACE: "validation.regression.flow_validation_bug19"
+TRACE: "BUG-19", "RT-BUG19-001", "RT-BUG19-002", "RT-BUG19-003", "RT-BUG19-004"
+
+CONSTRAINT: "RT-BUG19-001: A final compatible RETURN closes an ACHIEVE, partial IF, or ENSURE fallthrough. Exhaustive returning branches, a THROW-only value flow, and a Void flow pass. A valid typed guard exports its Boolean comparison and OTHERWISE THROW."
+CONSTRAINT: "RT-BUG19-002: Check that a Result<Boolean> flow preserves its wrapper and exports RETURN true as a Boolean with JSON true. Recover each full postcondition and its right operand from the source using the exported spans with varying whitespace."
+CONSTRAINT: "RT-BUG19-003: GASD 1.1 retains legacy validation. Syntax-only GASD 1.2 inspection accepts syntax that fails conformance. A failed validated export leaves an existing AST intact."
+CONSTRAINT: "RT-BUG19-004: Run the original Scaff-Gen-Smithy corpus and the copy with only its malformed guard repaired against the checkout and the installed wheel. Verify the original guard location and withheld combined AST. Verify file counts, typed Boolean returns, complete postcondition slices, and the ENSURE recovery operation in the repaired export."

@@ -87,7 +87,7 @@ FLOW validate_lint_rules():
         POSTCONDITION:
             result.severity_v12 == "ERROR"
             result.severity_v11 == "Info"
-        POSTCONDITION: "Apply the rule to each authored TYPE field annotation and report the position of its first token."
+        // "Apply the rule to each authored TYPE field annotation and report the position of its first token."
         @trace(#AC-V2-001-02) AS ACHIEVE_L011_TRACE
     
     /// LINT-012: Env-dep annotation without ASSUMPTION

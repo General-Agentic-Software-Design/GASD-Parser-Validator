@@ -37,7 +37,9 @@ class StepExpression:
 
 def expression_span(ctx, locate, *, stop=None):
     token = stop or ctx.stop
-    return {**locate(ctx), "end_line": token.line, "end_column": token.column + len(token.text)}
+    lines = token.text.split("\n")
+    end_column = len(lines[-1]) if len(lines) > 1 else token.column + len(lines[0])
+    return {**locate(ctx), "end_line": token.line + len(lines) - 1, "end_column": end_column}
 
 
 def read_postcondition(condition, locate, read_type, read_reference):

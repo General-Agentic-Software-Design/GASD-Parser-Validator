@@ -44,7 +44,8 @@ FLOW autonomous_develop(task: String) -> Result<CodeDraft>:
         ACHIEVE "CoderAgent.apply_fix"
             @reasoning("Reflecting on error: {{result_of(step 2).error_message}}") AS REFLECTION_STEP
             POSTCONDITION: result.version > result_of(step 1).version
-        REACH step 2 // RECURSIVE LOOP
+        ACHIEVE "Rerun TestRunner.execute after each fix until the current draft passes"
+            POSTCONDITION: result.passed == true
     4. ACHIEVE "Get the current draft that passed the tests"
         POSTCONDITION: result IS CodeDraft
     5. RETURN result_of(step 4)

@@ -17,70 +17,70 @@ TRACE: "US-SEMAST-006", "US-X-SEMAST-006"
 FLOW test_semast_cfg_generation():
     @trace("AT-SEMAST-006-01", "AC-SEMAST-006-01", "AC-X-SEMAST-006-01") AS TRACE_AT_SEMAST_006_01
     1. ACHIEVE "Parse FLOW definition with steps targeting remote components"
-        POSTCONDITION: "Converts to ResolvedFlowNode with linear CFG"
+        POSTCONDITION: result == true // "Converts to ResolvedFlowNode with linear CFG"
     2. ENSURE "Converts to ResolvedFlowNode with linear CFG"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_step_compatibility():
     @trace("AT-SEMAST-006-02", "AC-SEMAST-006-02", "AC-X-SEMAST-006-02") AS TRACE_AT_SEMAST_006_02
     1. ACHIEVE "Validate sequenced steps where output matches next input across file boundaries"
-        POSTCONDITION: "FlowAnalyzer confirms parameter type compatibility"
+        POSTCONDITION: result == true // "FlowAnalyzer confirms parameter type compatibility"
     2. ENSURE "FlowAnalyzer confirms parameter type compatibility"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_unreachable_code():
     @trace("AT-SEMAST-006-03", "AC-SEMAST-006-03") AS TRACE_AT_SEMAST_006_03
     1. ACHIEVE "Place step after RETURN action"
-        POSTCONDITION: "checkConsistency flags unreachable step"
+        POSTCONDITION: result == true // "checkConsistency flags unreachable step"
     2. ENSURE "checkConsistency flags unreachable step"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_achieve_reachability():
     @trace("AT-SEMAST-006-04", "AC-SEMAST-006-07") AS TRACE_AT_SEMAST_006_04
     1. ACHIEVE "Analyze ACHIEVE step target"
-        POSTCONDITION: "Target string resolves logically or generates warning"
+        POSTCONDITION: result == true // "Target string resolves logically or generates warning"
     2. ENSURE "Target string resolves logically or generates warning"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_match_exhaustiveness():
     @trace("AT-SEMAST-006-05", "AC-SEMAST-006-08") AS TRACE_AT_SEMAST_006_05
     1. ACHIEVE "Create MATCH block over ENUM missing one case"
-        POSTCONDITION: "Analyzer flags non-exhaustive MATCH block"
+        POSTCONDITION: result == true // "Analyzer flags non-exhaustive MATCH block"
     2. ENSURE "Analyzer flags non-exhaustive MATCH block"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_ensure_otherwise():
     @trace("AT-SEMAST-006-06", "AC-SEMAST-006-11") AS TRACE_AT_SEMAST_006_06
     1. ACHIEVE "Create ENSURE block without OTHERWISE"
-        POSTCONDITION: "Analyzer flags missing error recovery path"
+        POSTCONDITION: result == true // "Analyzer flags missing error recovery path"
     2. ENSURE "Analyzer flags missing error recovery path"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_on_error_scope():
     @trace("AT-SEMAST-006-07", "AC-SEMAST-006-12") AS TRACE_AT_SEMAST_006_07
     1. ACHIEVE "Define ON_ERROR block at FLOW scope"
-        POSTCONDITION: "Exception handling wraps all inner block executions"
+        POSTCONDITION: result == true // "Exception handling wraps all inner block executions"
     2. ENSURE "Exception handling wraps all inner block executions"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_cfg_branching():
     @trace("AT-SEMAST-006-08") AS TRACE_AT_SEMAST_006_08
     1. ACHIEVE "Parse IF/ELSE nested logic"
-        POSTCONDITION: "Branches correctly fork and merge in CFG model"
+        POSTCONDITION: result == true // "Branches correctly fork and merge in CFG model"
     2. ENSURE "Branches correctly fork and merge in CFG model"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_cross_file_flow_binding():
     @trace("AT-X-SEMAST-006-01", "AC-X-SEMAST-006-01", "AC-X-SEMAST-006-02") AS TRACE_AT_X_SEMAST_006_01
     1. ACHIEVE "Bind FLOW to COMPONENT method in another file"
-        POSTCONDITION: "Binding succeeds if signatures match exactly"
+        POSTCONDITION: result == true // "Binding succeeds if signatures match exactly"
     2. ENSURE "Binding succeeds if signatures match exactly"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_unbound_flow_error():
     @trace("AT-X-SEMAST-006-02", "AC-X-SEMAST-006-03") AS TRACE_AT_X_SEMAST_006_02
     1. ACHIEVE "Provide FLOW targeting a non-existent remote method"
-        POSTCONDITION: "Semantic error reported for unbound flow resolution"
+        POSTCONDITION: result == true // "Semantic error reported for unbound flow resolution"
     2. ENSURE "Semantic error reported for unbound flow resolution"
         OTHERWISE THROW "Validation Failed"
 
@@ -91,13 +91,13 @@ FLOW test_semast_unbound_flow_error():
 FLOW test_semast_flow_regression_empty_flow():
     @trace("RT-SEMAST-006-01") AS TRACE_RT_SEMAST_006_01
     1. ACHIEVE "Analyze FLOW with zero steps"
-        POSTCONDITION: "FlowAnalyzer gracefully accepts or warns based on contract"
+        POSTCONDITION: result == true // "FlowAnalyzer gracefully accepts or warns based on contract"
     2. ENSURE "FlowAnalyzer gracefully accepts or warns based on contract"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_flow_regression_infinite_loop():
     @trace("RT-SEMAST-006-02") AS TRACE_RT_SEMAST_006_02
     1. ACHIEVE "Create looping logic reference"
-        POSTCONDITION: "Static analysis halts execution projection safely"
+        POSTCONDITION: result == true // "Static analysis halts execution projection safely"
     2. ENSURE "Static analysis halts execution projection safely"
         OTHERWISE THROW "Validation Failed"

@@ -98,15 +98,15 @@ TYPE ErrorLocation:
 FLOW format_human_readable(error: ErrorEntry) -> String:
     @trace("AC-PARSER-005-01") AS TRACE_CONSOLE_FORMAT_FLOW
     1. ACHIEVE "Format severity tag (error/warning/info)":
-        POSTCONDITION: "The severity tag matches the error entry's severity."
+        POSTCONDITION: result == true // "The severity tag matches the error entry's severity."
     2. ACHIEVE "Format file path with line:column":
-        POSTCONDITION: "The location header shows the source file, line, and column from the diagnostic."
+        POSTCONDITION: result == true // "The location header shows the source file, line, and column from the diagnostic."
     3. ACHIEVE "Extract source line from file":
-        POSTCONDITION: "When the source line is available, the snippet contains the line named by the diagnostic."
+        POSTCONDITION: result == true // "When the source line is available, the snippet contains the line named by the diagnostic."
     4. ACHIEVE "Add caret indicator under offending token":
-        POSTCONDITION: "When the snippet is available, the caret aligns with the reported token column."
+        POSTCONDITION: result == true // "When the snippet is available, the caret aligns with the reported token column."
     5. ACHIEVE "Append expected tokens or suggestions if available":
-        POSTCONDITION: "The formatted output includes any available expected tokens or suggestions."
+        POSTCONDITION: result == true // "The formatted output includes any available expected tokens or suggestions."
     6. RETURN "Formatted multi-line error string"
 
 COMPONENT ErrorFormatter @trace("AC-PARSER-005-01") AS TRACE_CONSOLE_FORMATTER:

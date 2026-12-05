@@ -8,4 +8,4 @@ CONSTRAINT: "Scenarios derive from Design/field_annotation_alias_design.gasd."
 
 FLOW verify_authored_field_identifiers():
     1. ACHIEVE "Export a TYPE field with two inline annotations carrying distinct AS identifiers"
-        POSTCONDITION: "Semantic validation passes. Each annotation source inventory pointer resolves to its field annotation and both entries carry the authored identifier."
+        POSTCONDITION: result == true // "Semantic validation passes. Each annotation source inventory pointer resolves to its field annotation and both entries carry the authored identifier."

@@ -203,7 +203,8 @@ FLOW validate(value: Integer) -> Integer:
         2. ENSURE value > 1
             OTHERWISE THROW "outside range"
     3. ACHIEVE "done" @trace("REQ-3") AS TRACE_FIRST @trace("REQ-3") AS TRACE_SECOND
-        POSTCONDITION: "Value checked"
+        POSTCONDITION: result == true
+    4. RETURN value
 ENSURE: "Always checked"
 MODEL "review":
     TYPE: Alloy

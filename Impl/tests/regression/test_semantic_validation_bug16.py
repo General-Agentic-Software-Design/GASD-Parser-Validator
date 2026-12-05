@@ -166,7 +166,7 @@ FLOW verify(item: Record, content: String) -> Integer:
     assert destination.read_text(encoding="utf-8") == "previous artifact"
 
 
-def test_compatibility_extensions_are_identified(tmp_path):
+def test_syntax_only_inspection_retains_compatibility_extensions(tmp_path):
     source = write_source(tmp_path, SIGNATURES + """\
 FLOW verify():
     1. EXECUTE produce(7)
@@ -174,31 +174,31 @@ FLOW verify():
     2. ACHIEVE "Record the outcome":
         POSTCONDITION: "The outcome was recorded"
 """)
-    artifact = export(source, tmp_path)
-    steps = {node["operation"]: node for node in objects(artifact) if "operation" in node}
-    assert "EXECUTE" in steps["EXECUTE"]["extensions"]
-    assert "quoted-step-postcondition" in steps["ACHIEVE"]["extensions"]
+    result = run_cli(source, "--no-validate", "--json")
+    assert result.returncode == 0, result.stderr
+    steps = json.loads(result.stdout)["flows"][-1]["steps"]
+    assert steps[0]["action"] == "EXECUTE"
+    assert steps[1]["postconditions"] == ['"The outcome was recorded"']
 
 
 @pytest.mark.parametrize(
-    "step, diagnostic, strict_only",
+    "step, diagnostic",
     [
-        ('ACHIEVE "Check":\n        POSTCONDITION: "Observed"', "quoted", True),
-        ("EXECUTE produce(7)", "EXECUTE", True),
-        ('RECORD "Observed"', "RECORD", True),
-        ("EXECUTE missing()", "missing", False),
-        ('MATCH content:\n        IS String -> LOG "matched"\n        DEFAULT -> LOG "fallback"', "MATCH", False),
+        ('ACHIEVE "Check":\n        POSTCONDITION: "Observed"', "quoted"),
+        ("EXECUTE produce(7)", "EXECUTE"),
+        ('RECORD "Observed"', "RECORD"),
+        ('MATCH content:\n        IS String -> LOG "matched"\n        DEFAULT -> LOG "fallback"', "MATCH"),
     ],
 )
-def test_unsupported_actions_and_patterns(tmp_path, step, diagnostic, strict_only):
+def test_unsupported_actions_and_patterns(tmp_path, step, diagnostic):
     source = write_source(tmp_path, SIGNATURES + f"FLOW verify(content: String):\n    1. {step}\n")
-    result = run_cli(source, *(("--strict",) if strict_only else ()))
+    result = run_cli(source)
     assert result.returncode == 1, result.stderr
     assert diagnostic.lower() in result.stderr.lower()
     assert f"{source.name}:" in result.stderr
 
 
-def test_strict_accepts_standard_match_and_quoted_contract_case(tmp_path):
+def test_standard_match_and_quoted_contract_case(tmp_path):
     source = write_source(tmp_path, SIGNATURES + """\
 CONTRACT Metrics.compare:
     INPUT: value: Integer, offset: Integer
@@ -217,7 +217,7 @@ FLOW check(item: Record):
     1. APPLY measure TO item POSTCONDITION: result.count == produce(2 ^ 3)
         POSTCONDITION: result.count / 2 >= 1.0
 """)
-    export(source, tmp_path, "--strict")
+    export(source, tmp_path)
 
 
 @pytest.mark.parametrize("changed", ["operator", "operand", "callee"])

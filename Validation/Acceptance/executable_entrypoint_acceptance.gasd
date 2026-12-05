@@ -5,16 +5,16 @@ TRACE: "GEP-8", "AT-GEP8-001", "AT-GEP8-002", "AT-GEP8-003", "AT-GEP8-004", "AT-
 
 FLOW check_local_resolved_flow():
     1. ACHIEVE "Validate the Hello World flow and a second flow with ENTRYPOINT selecting greet":
-        POSTCONDITION: "The AST identifies greet in its declaring file. Reordering the flows or moving the directive after them preserves the selection."
+        POSTCONDITION: result == true // "The AST identifies greet in its declaring file. Reordering the flows or moving the directive after them preserves the selection."
     2. ACHIEVE "Validate and export greet(name: String) returning String with a non-executable TARGET":
-        POSTCONDITION: "The selected FLOW keeps its parameter and return type. Parser validation is independent of target capabilities."
+        POSTCONDITION: result == true // "The selected FLOW keeps its parameter and return type. Parser validation is independent of target capabilities."
 
 FLOW check_combined_executable():
     1. ACHIEVE "Make two explicit inputs import a shared document transitively and select a flow only in that document":
-        POSTCONDITION: "Export through --ast-combine, --json, or --ast-output. Starting from a single root or supplying additional files directly, including the declaring file and a symlink alias, finds the same selection exactly once. Reverse explicit input order and check that the declaring document remains the same."
+        POSTCONDITION: result == true // "Export through --ast-combine, --json, or --ast-output. Starting from a single root or supplying additional files directly, including the declaring file and a symlink alias, finds the same selection exactly once. Reverse explicit input order and check that the declaring document remains the same."
     2. ACHIEVE "Combine several documents without a startup declaration using each semantic export flag":
-        POSTCONDITION: "Each export produces one semantic system and omits the root entrypoint."
+        POSTCONDITION: result == true // "Each export produces one semantic system and omits the root entrypoint."
 
 FLOW check_generator_handoff():
     1. ACHIEVE "Pass resolved startup identities through the downstream generation boundary":
-        POSTCONDITION: "The consumer has the chosen document, authored name, target, ordinary signature, body, and launch constraints. Generator conformance covers direct emission, launcher calls and renaming at ordinary call sites, launch-only Python behavior, and the Go and Node.js argument and exit-status examples."
+        POSTCONDITION: result == true // "The consumer has the chosen document, authored name, target, ordinary signature, body, and launch constraints. Generator conformance covers direct emission, launcher calls and renaming at ordinary call sites, launch-only Python behavior, and the Go and Node.js argument and exit-status examples."

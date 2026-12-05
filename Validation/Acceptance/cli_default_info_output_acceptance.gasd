@@ -18,9 +18,9 @@ COMPONENT CliDefaultInfoOutputAcceptanceValidation:
 
 FLOW test_cli_default_output_end_to_end() -> Boolean:
     1. ACHIEVE "Execute gasd_parser without arguments and verify output contains version string" @trace #AT-PARSER-011-01 AS TRACE_AT_PARSER_011_01
-        POSTCONDITION: "result == true"
+        POSTCONDITION: result == true // "result == true"
     2. ACHIEVE "Execute gasd_parser without arguments and verify output contains build info" @trace #AT-PARSER-011-02 AS TRACE_AT_PARSER_011_02
-        POSTCONDITION: "result == true"
+        POSTCONDITION: result == true // "result == true"
     3. ACHIEVE "Execute gasd_parser without arguments and verify standard usage/help text is also present" @trace #AT-PARSER-011-03 AS TRACE_AT_PARSER_011_03
-        POSTCONDITION: "result == true"
+        POSTCONDITION: result == true // "result == true"
     4. RETURN true

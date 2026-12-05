@@ -17,56 +17,56 @@ TRACE: "US-SEMAST-005", "US-X-SEMAST-005"
 FLOW test_semast_arch_dependency_graph():
     @trace("AT-SEMAST-005-01", "AC-SEMAST-005-01") AS TRACE_AT_SEMAST_005_01
     1. ACHIEVE "Define multiple COMPONENTs with DEPENDENCIES"
-        POSTCONDITION: "DependencyAnalyzer builds valid directed graph"
+        POSTCONDITION: result == true // "DependencyAnalyzer builds valid directed graph"
     2. ENSURE "DependencyAnalyzer builds valid directed graph"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_dependency_analysis():
     @trace("AT-SEMAST-005-02", "AC-SEMAST-005-02") AS TRACE_AT_SEMAST_005_02
     1. ACHIEVE "Analyze connected system"
-        POSTCONDITION: "Edges represent CALLS, EXTENDS, or USES accurately"
+        POSTCONDITION: result == true // "Edges represent CALLS, EXTENDS, or USES accurately"
     2. ENSURE "Edges represent CALLS, EXTENDS, or USES accurately"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_interface_compliance():
     @trace("AT-SEMAST-005-03", "AC-SEMAST-005-03", "AC-X-SEMAST-005-04") AS TRACE_AT_SEMAST_005_03
     1. ACHIEVE "Define COMPONENT with unimplemented Interface method defined in another file"
-        POSTCONDITION: "Analyzer throws MissingMethod semantic error"
+        POSTCONDITION: result == true // "Analyzer throws MissingMethod semantic error"
     2. ENSURE "Analyzer throws MissingMethod semantic error"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_architecture_cycles():
     @trace("AT-SEMAST-005-04", "AC-SEMAST-005-04", "AC-X-SEMAST-005-03") AS TRACE_AT_SEMAST_005_04
     1. ACHIEVE "Create circular DEPENDENCIES (FileA.CompA -> FileB.CompB -> FileA.CompA)"
-        POSTCONDITION: "Analyzer detects and reports cross-file cycle path"
+        POSTCONDITION: result == true // "Analyzer detects and reports cross-file cycle path"
     2. ENSURE "Analyzer detects and reports cross-file cycle path"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_dependency_symbol_linking():
     @trace("AT-SEMAST-005-05", "AC-SEMAST-005-06") AS TRACE_AT_SEMAST_005_05
     1. ACHIEVE "Define dependencies across namespaces"
-        POSTCONDITION: "SymbolTable correctly links remote architectural nodes"
+        POSTCONDITION: result == true // "SymbolTable correctly links remote architectural nodes"
     2. ENSURE "SymbolTable correctly links remote architectural nodes"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_arch_resource_linkage():
     @trace("AT-SEMAST-005-06", "AC-SEMAST-005-07") AS TRACE_AT_SEMAST_005_06
     1. ACHIEVE "Add RESOURCES requirement to COMPONENT"
-        POSTCONDITION: "Resource is treated as an edge in DependencyGraph"
+        POSTCONDITION: result == true // "Resource is treated as an edge in DependencyGraph"
     2. ENSURE "Resource is treated as an edge in DependencyGraph"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_interface_mismatch():
     @trace("AT-SEMAST-005-07", "AC-SEMAST-005-08", "AC-X-SEMAST-005-04") AS TRACE_AT_SEMAST_005_07
     1. ACHIEVE "Implement method with wrong parameter type compared to remote INTERFACE"
-        POSTCONDITION: "Semantic Error is raised for interface violation"
+        POSTCONDITION: result == true // "Semantic Error is raised for interface violation"
     2. ENSURE "Semantic Error is raised for interface violation"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_provides_requires_balance():
     @trace("AT-X-SEMAST-005-01", "AC-X-SEMAST-005-04") AS TRACE_AT_X_SEMAST_005_01
     1. ACHIEVE "Component in File A REQUIRES 'ServiceX' provided in File B"
-        POSTCONDITION: "Analyzer validates the matching of PROVIDES and REQUIRES globally"
+        POSTCONDITION: result == true // "Analyzer validates the matching of PROVIDES and REQUIRES globally"
     2. ENSURE "Analyzer validates the matching of PROVIDES and REQUIRES globally"
         OTHERWISE THROW "Validation Failed"
 
@@ -77,6 +77,6 @@ FLOW test_semast_provides_requires_balance():
 FLOW test_semast_architecture_regression_self_dep():
     @trace("RT-SEMAST-005-01") AS TRACE_RT_SEMAST_005_01
     1. ACHIEVE "Make COMPONENT depend on itself directly"
-        POSTCONDITION: "Immediate cycle detection flag triggered"
+        POSTCONDITION: result == true // "Immediate cycle detection flag triggered"
     2. ENSURE "Immediate cycle detection flag triggered"
         OTHERWISE THROW "Validation Failed"

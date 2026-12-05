@@ -16,14 +16,14 @@ TRACE: "US-PARSER-002"
 FLOW test_parse_tree_root():
     @trace("AT-PARSER-002-01") AS TRACE_AT_PARSER_002_01
     1. ACHIEVE "Parse any valid GASD file"
-        POSTCONDITION: "The root node is of type GasdFileContext"
+        POSTCONDITION: result == true // "The root node is of type GasdFileContext"
     2. ENSURE "The root node is of type GasdFileContext"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_parse_tree_hierarchy():
     @trace("AT-PARSER-002-02") AS TRACE_AT_PARSER_002_02
     1. ACHIEVE "Parse file with COMPONENT and FLOW"
-        POSTCONDITION: "Component nodes exist as children of the file root"
+        POSTCONDITION: result == true // "Component nodes exist as children of the file root"
     2. ENSURE "Component nodes exist as children of the file root"
         OTHERWISE THROW "Validation Failed"
     3. ENSURE "Flow nodes exist as children of the file root"
@@ -32,7 +32,7 @@ FLOW test_parse_tree_hierarchy():
 FLOW test_parse_tree_constraints():
     @trace("AT-PARSER-002-03") AS TRACE_AT_PARSER_002_03
     1. ACHIEVE "Parse file with CONSTRAINT attached to a TYPE"
-        POSTCONDITION: "Constraint node is a child of the respective TypeDef node"
+        POSTCONDITION: result == true // "Constraint node is a child of the respective TypeDef node"
     2. ENSURE "Constraint node is a child of the respective TypeDef node"
         OTHERWISE THROW "Validation Failed"
 
@@ -42,7 +42,7 @@ FLOW test_parse_tree_constraints():
 FLOW test_parse_tree_order():
     @trace("AC-PARSER-002-03") AS TRACE_AC_PARSER_002_03
     1. ACHIEVE "Parse file with specific declaration order: A, B, C"
-        POSTCONDITION: "Parse tree children appear in order: A, B, C"
+        POSTCONDITION: result == true // "Parse tree children appear in order: A, B, C"
     2. ENSURE "Parse tree children appear in order: A, B, C"
         OTHERWISE THROW "Validation Failed"
 
@@ -52,11 +52,11 @@ FLOW test_parse_tree_order():
 FLOW test_parse_tree_api():
     @trace("AC-PARSER-002-04") AS TRACE_AC_PARSER_002_04
     1. ACHIEVE "Invoke ParseTreeAPI.parseFile()"
-        POSTCONDITION: "Returns valid ParserRuleContext"
+        POSTCONDITION: result == true // "Returns valid ParserRuleContext"
     2. ENSURE "Returns valid ParserRuleContext"
         OTHERWISE THROW "Validation Failed"
     3. ACHIEVE "Invoke ParseTreeAPI.isValid() on correct input"
-        POSTCONDITION: "Returns true"
+        POSTCONDITION: result == true // "Returns true"
     4. ENSURE "Returns true"
         OTHERWISE THROW "Validation Failed"
 

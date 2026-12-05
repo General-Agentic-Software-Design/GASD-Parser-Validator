@@ -1,0 +1,11 @@
+VERSION 1.2
+CONTEXT: "Validate flow step annotation identifiers and preserve proof extraction inputs"
+TARGET: "Python3"
+NAMESPACE: "design.step_annotation_alias"
+TRACE: "BUG-18", "AC-V2-007-03", "AT-V2-111", "RT-V2-204", "AC-PARSER-008-06", "AST-AC-002-03", "AST-AC-003-01"
+
+CONSTRAINT: "During semantic validation, check every authored flow step annotation for an AS identifier, including annotations on nested steps and recovery actions. Use the effective GASD version of the source that owns the annotation."
+CONSTRAINT: "Emit one LINT-011 per missing identifier at the first token of its annotation. In GASD 1.2, including supported 1.2 patch declarations, report ERROR in ordinary and strict validation. In GASD 1.1 the missing identifier is nonfatal."
+CONSTRAINT: "A LINT-011 error rejects validation with exit code 1. A failed AST export reports FAILED and preserves any existing destination. Syntax-only export retains the optional AS clause."
+CONSTRAINT: "A successful semantic export preserves each authored identifier on the step annotation and on its verified source inventory entry, with the correct owner, trace arguments and independent occurrence coordinates."
+CONSTRAINT: "Compatibility mode preserves quoted step postconditions and marks them with the quoted-step-postcondition extension. Strict validation rejects them at the quoted token. A proof consumer requires formal step outcomes, including for sources loaded through imports. A typed comparison can be extracted with its original operands."

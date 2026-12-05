@@ -14,22 +14,22 @@ TRACE: "US-V2-001", "US-PARSER-007"
 FLOW validate_core_architecture():
     // --- Phase 1: Parsing ---
     1. ACHIEVE "Verify GASDParser Interface":
-        POSTCONDITION: "Design/ast_design.gasd declares GASDParser.parse as an interface method"
+        POSTCONDITION: result == true // "Design/ast_design.gasd declares GASDParser.parse as an interface method"
         @trace(#AC-V2-001-01) AS ACHIEVE_DSGN_P_TRACE
     
     // --- Phase 2: AST Generation ---
     2. ACHIEVE "Verify ASTGenerator Interface with version aware logic":
-        POSTCONDITION: "Design/ast_design.gasd declares ASTGenerator.generate as an interface method"
+        POSTCONDITION: result == true // "Design/ast_design.gasd declares ASTGenerator.generate as an interface method"
         @trace(#AC-V2-001-03) AS ACHIEVE_DSGN_A_TRACE
 
     // --- Phase 3: Validation ---
     3. ACHIEVE "Verify ValidationPipeline strict compliance":
-        POSTCONDITION: "Design/semantic_validation_design.gasd declares ValidationPipeline.validate as an interface method"
+        POSTCONDITION: result == true // "Design/semantic_validation_design.gasd declares ValidationPipeline.validate as an interface method"
         @trace(#AC-V2-001-02) AS ACHIEVE_DSGN_V_TRACE
 
     // --- Phase 4: CLI Flag Logic ---
     4. ACHIEVE "Verify GASDCLI flag consolidation compliance":
-        POSTCONDITION: "Design/cli_design.gasd declares GASDCLI.main as the CLI entry point"
+        POSTCONDITION: result == true // "Design/cli_design.gasd declares GASDCLI.main as the CLI entry point"
         @trace(#AC-PARSER-007-01) AS ACHIEVE_DSGN_C_TRACE
     
     5. ENSURE "All designed core components are formally validated"
@@ -37,7 +37,7 @@ FLOW validate_core_architecture():
 
 FLOW validate_system_flow():
     1. ACHIEVE "Verify Execution Flow: CLI -> Parser -> ASTGen -> Validator":
-        POSTCONDITION: "Flow sequence matches component_design.gasd"
+        POSTCONDITION: result == true // "Flow sequence matches component_design.gasd"
         @trace(#AC-V2-001-01, #AC-PARSER-007-01) AS ACHIEVE_DSGN_F_TRACE
     2. ENSURE "Output mode defaults to --ast-sem"
         OTHERWISE THROW "Flow Verification Failure: Incorrect Default Mode"

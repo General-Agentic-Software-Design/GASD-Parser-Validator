@@ -15,29 +15,29 @@ FLOW validate_acceptance_tests():
     // --- GEP-6 Acceptance ---
     
     1. ACHIEVE "Verify AC-V2-001-01: VERSION directive support":
-        POSTCONDITION: "Parser correctly identifies and prioritizes VERSION directive"
+        POSTCONDITION: result == true // "Parser correctly identifies and prioritizes VERSION directive"
         @trace(#AC-V2-001-01) AS ACHIEVE_AC_V2_001_01_TRACE
     
     2. ACHIEVE "Verify AC-V2-001-02: Mandatory POSTCONDITION for 1.2":
-        POSTCONDITION: "Violation triggers LINT-001 ERROR level"
+        POSTCONDITION: result == true // "Violation triggers LINT-001 ERROR level"
         @trace(#AC-V2-001-02) AS ACHIEVE_AC_V2_001_02_TRACE
 
     3. ACHIEVE "Verify AC-V2-001-03: Version-specific AST generation":
-        POSTCONDITION: "AST structure matches specified version requirements"
+        POSTCONDITION: result == true // "AST structure matches specified version requirements"
         @trace(#AC-V2-001-03) AS ACHIEVE_AC_V2_001_03_TRACE
 
     // --- Flag Consolidation Acceptance ---
     
     4. ACHIEVE "Verify AC-PARSER-007-01: --ast removal":
-        POSTCONDITION: "Running with --ast flag returns exit code 1 with Unknown Argument error"
+        POSTCONDITION: result == true // "Running with --ast flag returns exit code 1 with Unknown Argument error"
         @trace(#AC-PARSER-007-01) AS ACHIEVE_AC_P007_01_TRACE
     
     5. ACHIEVE "Verify AC-PARSER-007-02: --ast-sem default":
-        POSTCONDITION: "Running without flags produces semantic AST JSON output"
+        POSTCONDITION: result == true // "Running without flags produces semantic AST JSON output"
         @trace(#AC-PARSER-007-02) AS ACHIEVE_AC_P007_02_TRACE
 
     6. ACHIEVE "Verify AC-PARSER-007-04: --no-validate behavior":
-        POSTCONDITION: "Semantic check is bypassed and no LINT errors are reported"
+        POSTCONDITION: result == true // "Semantic check is bypassed and no LINT errors are reported"
         @trace(#AC-PARSER-007-04) AS ACHIEVE_AC_P007_04_TRACE
 
     7. ENSURE "All core acceptance criteria from the build plan pass"

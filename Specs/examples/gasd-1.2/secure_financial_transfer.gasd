@@ -37,11 +37,11 @@ FLOW perform_transfer(user_id: String, tx: FinancialTransaction, mfa_code: Strin
         ON_ERROR: THROW AuthError("Invalid MFA") AS MFA_VIOLATION_AUDIT
     2. ACHIEVE "Encrypt Transaction Details"
         POSTCONDITION: result.algorithm == "AES-256-GCM"
-        POSTCONDITION: "Secret key retrieved from HSM"
+        POSTCONDITION: result.hsm_key_retrieved == true
     3. ACHIEVE "Execute Ledger Transaction"
         DEPENDS_ON: [step 1, step 2]
-        POSTCONDITION: "Journal entry created with ID: {{tx.id}}"
+        POSTCONDITION: result.journal_id == tx.id
     4. ACHIEVE "Log Audit Trail"
-        POSTCONDITION: "Audit stored in secure immutable log"
+        POSTCONDITION: result.immutable_log_written == true
         @compliance("SOC2-CONTROL-7.1") AS AUDIT_COMPLIANCE
     5. RETURN Void

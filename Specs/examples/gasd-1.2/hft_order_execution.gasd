@@ -39,7 +39,7 @@ FLOW execute_trade(req: OrderRequest) -> Result<ExecutionReport>:
         POSTCONDITION: result == true
         ON_ERROR: THROW RiskLimitViolation("Quantity too high") AS RISK_VIOLATION_AUDIT
     2. ACHIEVE "Serialize FIX Message"
-        POSTCONDITION: "Buffer is ready for DMA transfer"
+        POSTCONDITION: result.dma_ready == true
     3. ACHIEVE "ExchangeGateway.submit_order"
         DEPENDS_ON: [step 1, step 2]
         POSTCONDITION: result IS ExecutionReport

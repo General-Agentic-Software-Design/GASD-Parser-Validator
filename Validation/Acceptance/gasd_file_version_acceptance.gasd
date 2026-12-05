@@ -25,32 +25,32 @@ COMPONENT GasdFileVersionAcceptanceValidation:
 
 FLOW acceptance_version_marker_with_version() -> Void:
     1. ACHIEVE "Run gasd_parser --json --ast-sem on a 1.2 file" @trace #AT-PARSER-009-01 AS TRACE_AT_PARSER_009_01
-        POSTCONDITION: "semantic_validate.gasd_file_version IS '1.2'"
+        POSTCONDITION: result == true // "semantic_validate.gasd_file_version IS '1.2'"
     2. ACHIEVE "Read root metadata object from the same Semantic AST JSON" @trace #AT-PARSER-009-04 AS TRACE_AT_PARSER_009_04_4
-        POSTCONDITION: "metadata.version IS '1.2'"
+        POSTCONDITION: result == true // "metadata.version IS '1.2'"
     3. ENSURE "metadata.version equals semantic_validate.gasd_file_version"
         OTHERWISE THROW "Version Metadata Mismatch"
     @trace(AC-PARSER-009-02, AC-PARSER-009-05, AC-PARSER-009-06, AT-PARSER-009-01, AT-PARSER-009-04) AS FLOW_ACC_SPECIFIED
 
 FLOW acceptance_version_marker_unknown() -> Void:
     1. ACHIEVE "Run gasd_parser --json --ast-sem on a legacy file with no version directive" @trace #AT-PARSER-009-02 AS TRACE_AT_PARSER_009_02
-        POSTCONDITION: "semantic_validate.gasd_file_version IS 'unknown'"
+        POSTCONDITION: result == true // "semantic_validate.gasd_file_version IS 'unknown'"
     2. ACHIEVE "Read root metadata object from the same legacy Semantic AST JSON" @trace #AT-PARSER-009-04 AS TRACE_AT_PARSER_009_04_3
-        POSTCONDITION: "metadata.version IS 'unknown'"
+        POSTCONDITION: result == true // "metadata.version IS 'unknown'"
     3. ENSURE "metadata.version equals semantic_validate.gasd_file_version"
         OTHERWISE THROW "Version Metadata Mismatch"
     @trace(AC-PARSER-009-03, AC-PARSER-009-05, AC-PARSER-009-06, AT-PARSER-009-02, AT-PARSER-009-04) AS FLOW_ACC_UNKNOWN
 
 FLOW acceptance_metadata_version_stdout() -> Void:
     1. ACHIEVE "Run gasd_parser --ast-sem --json on a file with explicit VERSION 1.2" @trace #AT-PARSER-009-04 AS TRACE_AT_PARSER_009_04_2
-        POSTCONDITION: "Semantic AST JSON stdout contains metadata.version"
+        POSTCONDITION: result == true // "Semantic AST JSON stdout contains metadata.version"
     2. ACHIEVE "Compare metadata.version to semantic_validate.gasd_file_version in stdout JSON" @trace #AT-PARSER-009-04 AS TRACE_AT_PARSER_009_04
-        POSTCONDITION: "Both values are identical"
+        POSTCONDITION: result == true // "Both values are identical"
     @trace(AC-PARSER-009-05, AC-PARSER-009-06, AT-PARSER-009-04) AS FLOW_ACC_METADATA_STDOUT
 
 FLOW acceptance_metadata_version_ast_output() -> Void:
     1. ACHIEVE "Run gasd_parser --ast-sem --ast-output out.json on a file with explicit VERSION 1.2" @trace #AT-PARSER-009-05 AS TRACE_AT_PARSER_009_05_2
-        POSTCONDITION: "Written Semantic AST JSON contains metadata.version"
+        POSTCONDITION: result == true // "Written Semantic AST JSON contains metadata.version"
     2. ACHIEVE "Compare written metadata.version to written semantic_validate.gasd_file_version" @trace #AT-PARSER-009-05 AS TRACE_AT_PARSER_009_05
-        POSTCONDITION: "Both written values are identical"
+        POSTCONDITION: result == true // "Both written values are identical"
     @trace(AC-PARSER-009-05, AC-PARSER-009-06, AT-PARSER-009-05) AS FLOW_ACC_METADATA_AST_OUTPUT

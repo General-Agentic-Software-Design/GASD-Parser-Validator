@@ -2,7 +2,7 @@
 
 The official, canonical parser and validator for the **General Agentic Software Design (GASD)** specification language (Version **1.2**).
 
-Version **2.2.14** validates GASD 1.2 flow guards, call signatures, and step-result availability. The semantic AST preserves the checked types and supplies a stable content fingerprint across independent exports. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.14.md)
+Version **2.2.16** enforces GASD 1.2 conformance by default and rejects value-returning flows with fallthrough paths or ambiguous numbered step dependencies. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.16.md)
 
 ## Project Structure
 
@@ -41,7 +41,7 @@ By enforcing strict, language-level compliance through standard compiler design,
 The easiest way to use the parser is to install it as a standalone tool:
 
 ```bash
-python3 -m pip install Build/Installation/dist/gasd_parser-2.2.14-py3-none-any.whl
+python3 -m pip install Build/Installation/dist/gasd_parser-2.2.16-py3-none-any.whl
 ```
 
 To uninstall the standalone CLI:
@@ -101,9 +101,11 @@ gasd_parser --ast-combine spec1.gasd spec2.gasd > combined.json
 
 GASD 1.2 semantic validation resolves names, fields, and call signatures in step postconditions and in machine-readable `IF` and `ENSURE` guards. Validated ASTs include the operator and typed operands in `conditionNodes`. Calls in `RETURN` and `APPLY` are checked against their declarations. A resolved call includes its qualified callee, ordered arguments, and return type in `targetExpression`. A null guard refines an `Optional<T>` to `T` on paths where the value is present.
 
-Use `--strict` to reject quoted step postconditions, `EXECUTE`, free-form actions, nonstandard `MATCH` syntax, and inline parameter annotations in GASD 1.2. Declare optional parameters with `Optional<T>`. Quoted `CONTRACT CASE` outcomes are valid in strict mode. Default exports preserve compatibility extensions on the affected steps and mark annotated parameters with `extensions: ["parameter-annotation"]` on each affected `ResolvedParameter`.
+Ordinary validation and validated AST export enforce GASD 1.2 conformance by default. Both reject quoted step postconditions, `EXECUTE`, free-form actions, nonstandard `MATCH` syntax, and inline parameter annotations. Use a comparison or an `IS` type check in a step postcondition and declare optional parameters with `Optional<T>`. Quoted `CONTRACT CASE` outcomes are valid. The `--strict` option has been removed. Use `--no-validate` for syntax-only inspection.
 
 ### Validate step-result return types
+
+Every reachable normal path through a GASD 1.2 flow with a value-bearing output must return a compatible value. `THROW` ends an exceptional path, and a `Void` flow can reach its end. A numbered `DEPENDS_ON STEP n` reference must identify exactly one authored step in the same flow. Validation errors block publication of the combined AST.
 
 Ordinary semantic validation checks that `RETURN result_of(step N)` refers to an earlier producer available on that execution path and that its type agrees with the flow's declared output. GASD 1.2 requires type evidence for concrete parts of that output. A declared call, `CREATE` declaration, or `POSTCONDITION: result IS T` can supply the type. A missing or incompatible type blocks a validated AST export.
 

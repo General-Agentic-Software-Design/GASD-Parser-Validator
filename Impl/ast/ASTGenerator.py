@@ -498,9 +498,10 @@ class ASTGenerator(GASDParserVisitor):
         elif ctx.match_expr():
             main_op = self.visit(ctx.match_expr())
             
-        deps = []
-        if ctx.depends_clause():
-            deps = [r.getText().replace("STEP", "").strip() for r in ctx.depends_clause().step_ref()]
+        references = self._step_dependencies(ctx.depends_clause())
+        if ctx.internal_block():
+            for statement in ctx.internal_block().depends_stmt():
+                references.extend(self._step_dependencies(statement.depends_clause(), block=True))
 
         res = None
         if isinstance(main_op, (MatchNode, EnsureNode)):
@@ -511,7 +512,6 @@ class ASTGenerator(GASDParserVisitor):
                 main_op,
                 loc,
                 stepNumber=step_num,
-                dependsOn=deps,
                 postconditions=main_op.get("postconditions", []),
                 timeout=main_op.get("timeout"),
                 asBinding=main_op.get("asBinding"),
@@ -524,10 +524,11 @@ class ASTGenerator(GASDParserVisitor):
                 stepNumber=step_num,
                 action="",
                 target="",
-                dependsOn=deps,
                 **loc
             )
 
+        res.dependsOn = [reference.target for reference in references]
+        res.dependencyReferences = references
         if self.cpc:
             res.stepNumber = step_num
             res.annotations = sorted(
@@ -560,13 +561,11 @@ class ASTGenerator(GASDParserVisitor):
                     self._cpc_condition(condition, syntax)
                     for condition, syntax in zip(conditions, res.postconditionSyntax)
                 ]
-        # Handle internal_block content for properties/dependencies
+        # Handle internal_block content for properties and nested steps
         if ctx.internal_block():
             block_items = self.visit(ctx.internal_block())
             for item in block_items:
-                if isinstance(item, list) and len(item) > 0 and isinstance(item[0], str) and item[0] == "DEPENDS":
-                    res.dependsOn.extend(item[1:])
-                elif isinstance(item, list) and len(item) > 0 and isinstance(item[0], str) and item[0] == "TIMEOUT":
+                if isinstance(item, list) and len(item) > 0 and isinstance(item[0], str) and item[0] == "TIMEOUT":
                     res.timeout = item[1]
                 elif self.cpc and getattr(item, "action", None) == "ANNOTATION":
                     res.annotations.extend(item.annotations)
@@ -591,15 +590,31 @@ class ASTGenerator(GASDParserVisitor):
                 items.append(self._cpc_action_step(child.action(), "ON_ERROR"))
             elif (self.cpc and isinstance(child, GASDParser.Match_exprContext)) or isinstance(
                     child, (GASDParser.Flow_stepContext, GASDParser.Step_propertyContext,
-                                 GASDParser.Otherwise_stmtContext, GASDParser.Depends_stmtContext,
+                                 GASDParser.Otherwise_stmtContext,
                                  GASDParser.Timeout_stmtContext)):
                 res = self.visit(child)
-                if res: items.append(res)
+                if res:
+                    if self.cpc and (getattr(res, "action", None) == "ON_ERROR" or (
+                        getattr(res, "stepId", None) == "ON_ERROR:" and not res.action
+                    )):
+                        res.action = "ON_ERROR"
+                        res.branch = "ON_ERROR"
+                        res.stepId = None
+                    items.append(res)
         return items
 
-    def visitDepends_stmt(self, ctx: GASDParser.Depends_stmtContext):
-        deps = [r.getText().replace("STEP", "").strip().strip("'") for r in ctx.depends_clause().step_ref()]
-        return ["DEPENDS"] + deps
+    def _step_dependencies(self, clause, *, block=False):
+        references = []
+        if clause is not None:
+            for reference in clause.step_ref():
+                token = reference.stop
+                target = token.text.strip("'") if block else token.text
+                number = int(token.text.rstrip(".")) if token.type in (GASDParser.INTEGER, GASDParser.STEP_NUM) else None
+                span = expression_span(reference, self._get_loc)
+                references.append(StepDependency(
+                    target, number, span["line"], span["column"], span["end_line"], span["end_column"],
+                ))
+        return references
 
     def visitPostcondition_stmt(self, ctx: GASDParser.Postcondition_stmtContext):
         pcs = [pe.getText() for pe in ctx.postcondition_expr()]
@@ -913,7 +928,7 @@ class ASTGenerator(GASDParserVisitor):
                 result["targetSyntax"] = (
                     read_predicate(expression, self._get_loc, self.visit, self._step_result_reference)
                     if expression is not None else StepExpression(
-                        "Unsupported", result["target"], **self._get_loc(guard[0]),
+                        "Unsupported", result["target"], **expression_span(guard[0], self._get_loc, stop=guard[-1].stop),
                     )
                 )
             if separator is not None:

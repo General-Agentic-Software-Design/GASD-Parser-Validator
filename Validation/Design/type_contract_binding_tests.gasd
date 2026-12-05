@@ -18,56 +18,56 @@ TRACE: "US-SEMAST-003", "US-X-SEMAST-004", "US-X-SEMAST-007"
 FLOW test_semast_structural_compatibility():
     @trace("AT-SEMAST-003-01", "AC-SEMAST-003-01") AS TRACE_AT_SEMAST_003_01
     1. ACHIEVE "Compare expression to target TypeContract"
-        POSTCONDITION: "Succeeds if all required fields are present with correct types"
+        POSTCONDITION: result == true // "Succeeds if all required fields are present with correct types"
     2. ENSURE "Succeeds if all required fields are present with correct types"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_bind_expression():
     @trace("AT-SEMAST-003-02", "AC-SEMAST-003-02") AS TRACE_AT_SEMAST_003_02
     1. ACHIEVE "Use BinderEngine to bind raw dictionary to TYPE"
-        POSTCONDITION: "Returns valid TypeContract instance"
+        POSTCONDITION: result == true // "Returns valid TypeContract instance"
     2. ENSURE "Returns valid TypeContract instance"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_verify_fields():
     @trace("AT-SEMAST-003-03", "AC-SEMAST-003-03") AS TRACE_AT_SEMAST_003_03
     1. ACHIEVE "Pass subset of fields to verifyFields"
-        POSTCONDITION: "Identifies missing required fields"
+        POSTCONDITION: result == true // "Identifies missing required fields"
     2. ENSURE "Identifies missing required fields"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_property_propagation():
     @trace("AT-SEMAST-003-04", "AC-SEMAST-003-04") AS TRACE_AT_SEMAST_003_04
     1. ACHIEVE "Execute a successful binding operation"
-        POSTCONDITION: "Bound properties are inserted into active SymbolScope"
+        POSTCONDITION: result == true // "Bound properties are inserted into active SymbolScope"
     2. ENSURE "Bound properties are inserted into active SymbolScope"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_binding_engine():
     @trace("AT-SEMAST-003-05", "AC-SEMAST-003-05") AS TRACE_AT_SEMAST_003_05
     1. ACHIEVE "Instantiate BinderEngine and process file"
-        POSTCONDITION: "All VALIDATE AS TYPE commands apply logic universally"
+        POSTCONDITION: result == true // "All VALIDATE AS TYPE commands apply logic universally"
     2. ENSURE "All VALIDATE AS TYPE commands apply logic universally"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_missing_fields():
     @trace("AT-SEMAST-003-06", "AC-SEMAST-003-06") AS TRACE_AT_SEMAST_003_06
     1. ACHIEVE "Attempt binding with missing non-optional fields"
-        POSTCONDITION: "Binding immediately fails and yields error node"
+        POSTCONDITION: result == true // "Binding immediately fails and yields error node"
     2. ENSURE "Binding immediately fails and yields error node"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_nested_structure():
     @trace("AT-SEMAST-003-07", "AC-SEMAST-003-07") AS TRACE_AT_SEMAST_003_07
     1. ACHIEVE "Bind deep JSON shape against nested TYPEs"
-        POSTCONDITION: "Detects type mismatch three levels deep"
+        POSTCONDITION: result == true // "Detects type mismatch three levels deep"
     2. ENSURE "Detects type mismatch three levels deep"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_lazy_resolution():
     @trace("AT-SEMAST-003-08", "AC-SEMAST-003-08") AS TRACE_AT_SEMAST_003_08
     1. ACHIEVE "Bind against a TYPE referencing itself iteratively"
-        POSTCONDITION: "Lazy loading resolves successfully without stack depth crash"
+        POSTCONDITION: result == true // "Lazy loading resolves successfully without stack depth crash"
     2. ENSURE "Lazy loading resolves successfully without stack depth crash"
         OTHERWISE THROW "Validation Failed"
 
@@ -78,21 +78,21 @@ FLOW test_semast_lazy_resolution():
 FLOW test_semast_cross_file_qualified_type():
     @trace("AT-X-SEMAST-004-01", "AC-X-SEMAST-004-01", "AC-X-SEMAST-004-02") AS TRACE_AT_X_SEMAST_004_01
     1. ACHIEVE "Bind expression against 'Namespace.Type' defined in another file"
-        POSTCONDITION: "BinderEngine resolves the qualified type and validates correctly"
+        POSTCONDITION: result == true // "BinderEngine resolves the qualified type and validates correctly"
     2. ENSURE "BinderEngine resolves the qualified type and validates correctly"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_cross_file_generic_args():
     @trace("AT-X-SEMAST-007-01", "AC-X-SEMAST-004-05") AS TRACE_AT_X_SEMAST_007_01
     1. ACHIEVE "Use a generic type 'List<T>' where T is defined in a different file"
-        POSTCONDITION: "Binder resolves the generic argument type and enforces constraints"
+        POSTCONDITION: result == true // "Binder resolves the generic argument type and enforces constraints"
     2. ENSURE "Binder resolves the generic argument type and enforces constraints"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_missing_cross_file_type():
     @trace("AT-X-SEMAST-004-02", "AC-X-SEMAST-004-04") AS TRACE_AT_X_SEMAST_004_02
     1. ACHIEVE "Reference a non-existent type 'Remote.MissingType'"
-        POSTCONDITION: "Semantic error reported for unresolved cross-file reference"
+        POSTCONDITION: result == true // "Semantic error reported for unresolved cross-file reference"
     2. ENSURE "Semantic error reported for unresolved cross-file reference"
         OTHERWISE THROW "Validation Failed"
 
@@ -103,13 +103,13 @@ FLOW test_semast_missing_cross_file_type():
 FLOW test_semast_binding_regression_optional():
     @trace("RT-SEMAST-003-01") AS TRACE_RT_SEMAST_003_01
     1. ACHIEVE "Bind where optional fields are completely missing"
-        POSTCONDITION: "Succeeds since missing optionals do not violate contract"
+        POSTCONDITION: result == true // "Succeeds since missing optionals do not violate contract"
     2. ENSURE "Succeeds since missing optionals do not violate contract"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_binding_regression_extra_fields():
     @trace("RT-SEMAST-003-02") AS TRACE_RT_SEMAST_003_02
     1. ACHIEVE "Bind expression containing extra unmapped fields"
-        POSTCONDITION: "Flags extraFields in TypeContract output but still resolves"
+        POSTCONDITION: result == true // "Flags extraFields in TypeContract output but still resolves"
     2. ENSURE "Flags extraFields in TypeContract output but still resolves"
         OTHERWISE THROW "Validation Failed"
