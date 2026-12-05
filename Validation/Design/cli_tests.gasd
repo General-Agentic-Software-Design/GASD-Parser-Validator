@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Validation: CLI Interface Tests
    ==============================
@@ -14,50 +14,59 @@ TRACE: "US-PARSER-006", "US-PARSER-007"
 // Multiple File Processing
 
 FLOW test_cli_multiple_files():
-    @trace("AC-PARSER-006-01", "AT-PARSER-006-01")
+    @trace("AC-PARSER-006-03") AS TRACE_AC_PARSER_006_03
+    @trace("AC-PARSER-006-01", "AT-PARSER-006-01") AS TRACE_AC_PARSER_006_01
     1. ACHIEVE "Run gasd_parser file1.gasd file2.gasd"
+        POSTCONDITION: "Both files are processed sequentially"
     2. ENSURE "Both files are processed sequentially"
         OTHERWISE THROW "Validation Failed"
-    3. ENSURE "Aggregate summary correctly counts successes/failures" @trace #AC-PARSER-006-03
+    3. ENSURE "Aggregate summary correctly counts successes/failures"
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
 // Recursive Directory Traversal
 
 FLOW test_cli_recursive_traversal():
-    @trace("AC-PARSER-006-02", "AT-PARSER-006-02")
+    @trace("RT-PARSER-006-01") AS TRACE_RT_PARSER_006_01
+    @trace("AC-PARSER-006-02", "AT-PARSER-006-02") AS TRACE_AC_PARSER_006_02
     1. ACHIEVE "Run gasd_parser MyProjectFolder/"
+        POSTCONDITION: "CLI recursively finds and parses all .gasd files"
     2. ENSURE "CLI recursively finds and parses all .gasd files"
         OTHERWISE THROW "Validation Failed"
-    3. ENSURE "Non-.gasd files are ignored" @trace #RT-PARSER-006-01
+    3. ENSURE "Non-.gasd files are ignored"
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
 // AST Export Flags
 
 FLOW test_cli_ast_flags():
-    @trace("AC-PARSER-007-01", "AT-PARSER-007-02")
+    @trace("AC-PARSER-007-06") AS TRACE_AC_PARSER_007_06
+    @trace("AC-PARSER-007-01", "AT-PARSER-007-02") AS TRACE_AC_PARSER_007_01
     1. ACHIEVE "Run gasd_parser file.gasd --json"
+        POSTCONDITION: "The CLI writes a source-checked semantic AST to stdout and a JSON report with the digest to stderr"
     2. ENSURE "The CLI writes a source-checked semantic AST to stdout and a JSON report with the digest to stderr"
         OTHERWISE THROW "Validation Failed"
     3. ACHIEVE "Run gasd_parser file1.gasd file2.gasd --ast-combine --ast-output combined.json"
-    4. ENSURE "The file contains one semantic AST with a verified source inventory and stdout stays empty" @trace #AC-PARSER-007-06
+        POSTCONDITION: "The file contains one semantic AST with a verified source inventory and stdout stays empty"
+    4. ENSURE "The file contains one semantic AST with a verified source inventory and stdout stays empty"
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
 // Exit Codes
 
 FLOW test_cli_exit_codes():
-    @trace("AC-PARSER-006-03")
+    @trace("AC-PARSER-006-03") AS TRACE_AC_PARSER_006_03_2
     1. ACHIEVE "Run CLI on directory with one invalid file"
+        POSTCONDITION: "CLI exits with code 1"
     2. ENSURE "CLI exits with code 1"
         OTHERWISE THROW "Validation Failed"
     3. ACHIEVE "Run CLI on valid files only"
+        POSTCONDITION: "CLI exits with code 0"
     4. ENSURE "CLI exits with code 0"
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
 // Constraints
 
-CONSTRAINT: "CLI MUST NOT halt on the first file error" @trace("AC-PARSER-006-03")
-CONSTRAINT: "The CLI publishes a semantic AST only after validation and source reconciliation pass" @trace("AC-PARSER-007-01")
+CONSTRAINT: "CLI MUST NOT halt on the first file error" @trace("AC-PARSER-006-03") AS TRACE_AC_PARSER_006_03_3
+CONSTRAINT: "The CLI publishes a semantic AST only after validation and source reconciliation pass" @trace("AC-PARSER-007-01") AS TRACE_AC_PARSER_007_01_2

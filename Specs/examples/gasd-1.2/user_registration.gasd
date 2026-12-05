@@ -42,7 +42,7 @@ FLOW register(request: RequestData) -> UUID:
     @error_strategy("Exception-based") AS FLOW_ERROR_STRATEGY
 
     1. VALIDATE request AS TYPE.RequestData
-    2. ENSURE NOT exists(request.email, UserRepository)
+    2. ENSURE UserRepository.findByEmail(request.email) == null
          OTHERWISE THROW ConflictException("Email already registered")
     3. CREATE User:
          email         = request.email

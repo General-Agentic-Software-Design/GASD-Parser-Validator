@@ -1,0 +1,8 @@
+VERSION 1.2
+CONTEXT: "BUG-17 semantic flow rejection checks"
+TARGET: "Python3"
+TRACE: "BUG-17", "NT-BUG17-001", "NT-BUG17-002", "NT-BUG17-003"
+
+CONSTRAINT: "NT-BUG17-001: Reject unresolved RETURN calls and APPLY strategies, wrong argument types or arity, unbound IF operands, nonnumeric ENSURE comparisons against integers, and non-Boolean guards. Run every case as ordinary validation and export in both default and strict modes. Export failure reports FAILED and preserves an existing destination."
+CONSTRAINT: "NT-BUG17-002: Reject RETURN result references to unavailable producers, including forward producers and producers on skipped branches. Reject Optional arguments at calls when null can reach the call, including within the null branch, after a nonterminating null branch, and where there was no guard. Preserve ordinary return type mismatch and distinguish null from a quoted null string."
+CONSTRAINT: "NT-BUG17-003: In strict mode reject the inline annotations on both method and flow parameters at the authored locations. Preserve strict rejection of quoted step evidence and EXECUTE."

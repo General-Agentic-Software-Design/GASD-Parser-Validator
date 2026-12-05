@@ -1,0 +1,7 @@
+VERSION 1.2
+CONTEXT: "BUG-17 flow validation design checks"
+TARGET: "Python3"
+TRACE: "BUG-17", "DT-BUG17-001", "DT-BUG17-002"
+
+CONSTRAINT: "DT-BUG17-001: Compare ordinary validation and the validated AST in both dialect modes. A typed IF or ENSURE guard exposes its Boolean operator, operands and source locations, while ELSE and OTHERWISE retain their authored steps. A call retains its qualified declaration, positional arguments and result type."
+CONSTRAINT: "DT-BUG17-002: Exercise null refinement in both directions of an equality or inequality, including null on the left, Optional member paths, ENSURE failure paths, and IF branches that return or throw. Check that facts hold only on the corresponding paths and never leak across a join that can still receive null."

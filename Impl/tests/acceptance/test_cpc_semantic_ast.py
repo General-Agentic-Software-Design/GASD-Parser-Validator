@@ -368,3 +368,52 @@ def test_default_export_verifies_legacy_inline_otherwise(tmp_path):
     assert branch["targetExpression"]["value"] == 'IllegalStateException("Sort items")'
     occurrence = next(item for item in artifact["source_inventory"] if item["kind"] == "branch")
     assert resolve(artifact, occurrence["pointer"]) == branch
+
+
+@pytest.mark.parametrize("inline_recovery", [False, True])
+def test_legacy_ensure_keeps_trailing_trace_at_authored_step(tmp_path, inline_recovery):
+    guard = '    1. ENSURE "Check the input" @trace #REQ-GUARD'
+    recovery = 'OTHERWISE THROW "Invalid input"'
+    if inline_recovery:
+        guard += f" {recovery} @trace #REQ-RECOVERY"
+    else:
+        guard += f"\n        {recovery}"
+    source = write_spec(tmp_path, VERIFIED, "checks", f"FLOW verify():\n{guard}")
+
+    artifact, _ = export(tmp_path, source, destination="ast.json")
+    step = artifact["namespaces"]["checks"]["flows"]["verify"]["pipeline"][0]
+    branch = step["otherwisePath"]
+    assert step["targetExpression"]["value"] == '"Check the input"'
+    assert branch["targetExpression"]["value"] == '"Invalid input"'
+    expected = [(step, "REQ-GUARD")]
+    if inline_recovery:
+        expected.append((branch, "REQ-RECOVERY"))
+    else:
+        assert branch["annotations"] == []
+
+    occurrences = [row for row in artifact["source_inventory"] if row["kind"] == "annotation"]
+    assert len(occurrences) == len(expected)
+    for (owner, requirement), row in zip(expected, occurrences):
+        annotation, = owner["annotations"]
+        assert resolve(artifact, row["pointer"]) == annotation
+        assert annotation["scope"] == "STEP"
+        assert annotation["authoredArguments"] == [{"name": None, "value": f"#{requirement}"}]
+        assert (row["line"], row["column"]) == (6, guard.index(f"@trace #{requirement}"))
+
+
+def test_combined_export_resolves_literal_glob_of_validation_directories(tmp_path):
+    workdir = tmp_path / "work"
+    workdir.mkdir()
+    first = "Validation/Acceptance/nested/first.gasd"
+    second = "Validation/second.gasd"
+    write_spec(tmp_path, first, "first", "TYPE First: value: String")
+    write_spec(tmp_path, second, "second", "TYPE Second: value: String")
+    (tmp_path / "Validation" / "agent.md").write_text("1) Local notes\n", encoding="utf-8")
+
+    process = run_cli(workdir, "--ast-sem", "--ast-combine", "--ast-output", "validation-ast.json", "../Validation/*")
+
+    assert process.returncode == 0, process.stderr.decode()
+    assert process.stdout == b""
+    artifact = json.loads((workdir / "validation-ast.json").read_bytes())
+    assert artifact["semantic_validate"]["status"] == "PASSED"
+    assert [source["path"] for source in artifact["provenance"]["sources"]] == [f"../{first}", f"../{second}"]

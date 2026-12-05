@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Validation: Semantic AST — Annotation Handling Tests
    ====================================================
@@ -15,32 +15,37 @@ TRACE: "US-SEMAST-004"
 // ===================================================================
 
 FLOW test_semast_annotation_override():
-    @trace("AT-SEMAST-004-01", "AC-SEMAST-004-01")
+    @trace("AT-SEMAST-004-01", "AC-SEMAST-004-01") AS TRACE_AT_SEMAST_004_01
     1. ACHIEVE "Apply @sensitive(level='low') to TYPE, and @sensitive(level='high') to a FIELD"
+        POSTCONDITION: "Field resolution overrides parent annotation value"
     2. ENSURE "Field resolution overrides parent annotation value"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_annotation_resolution():
-    @trace("AT-SEMAST-004-02", "AC-SEMAST-004-02")
+    @trace("AT-SEMAST-004-02", "AC-SEMAST-004-02") AS TRACE_AT_SEMAST_004_02
     1. ACHIEVE "Extract annotation block via AnnotationResolver"
+        POSTCONDITION: "Syntactic text transforms into typed ResolvedAnnotation"
     2. ENSURE "Syntactic text transforms into typed ResolvedAnnotation"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_annotation_validation():
-    @trace("AT-SEMAST-004-03", "AC-SEMAST-004-03", "AC-SEMAST-004-05")
+    @trace("AT-SEMAST-004-03", "AC-SEMAST-004-03", "AC-SEMAST-004-05") AS TRACE_AT_SEMAST_004_03
     1. ACHIEVE "Apply @trace with integer argument"
+        POSTCONDITION: "Validation rejects argument mismatch based on annotation schema"
     2. ENSURE "Validation rejects argument mismatch based on annotation schema"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_annotation_hierarchy():
-    @trace("AT-SEMAST-004-04", "AC-SEMAST-004-04")
+    @trace("AT-SEMAST-004-04", "AC-SEMAST-004-04") AS TRACE_AT_SEMAST_004_04
     1. ACHIEVE "Apply @deprecated to COMPONENT"
+        POSTCONDITION: "get() method identifies @deprecated when analyzing any FLOW inside COMPONENT"
     2. ENSURE "get() method identifies @deprecated when analyzing any FLOW inside COMPONENT"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_annotation_propagation():
-    @trace("AT-SEMAST-004-05", "AC-SEMAST-004-06")
+    @trace("AT-SEMAST-004-05", "AC-SEMAST-004-06") AS TRACE_AT_SEMAST_004_05
     1. ACHIEVE "Resolve FIELD inside @secure TYPE"
+        POSTCONDITION: "FIELD successfully inherits @secure behavior"
     2. ENSURE "FIELD successfully inherits @secure behavior"
         OTHERWISE THROW "Validation Failed"
 
@@ -49,7 +54,8 @@ FLOW test_semast_annotation_propagation():
 // ===================================================================
 
 FLOW test_semast_annotation_regression_unknown():
-    @trace("RT-SEMAST-004-01")
+    @trace("RT-SEMAST-004-01") AS TRACE_RT_SEMAST_004_01
     1. ACHIEVE "Apply @unknown_custom_tag"
+        POSTCONDITION: "Gracefully stored as untyped annotation rather than crashing"
     2. ENSURE "Gracefully stored as untyped annotation rather than crashing"
         OTHERWISE THROW "Validation Failed"

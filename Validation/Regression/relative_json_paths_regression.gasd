@@ -17,10 +17,10 @@ COMPONENT RelativeJsonPathsRegressionValidation:
         test_legacy_json_output() -> Boolean
 
 FLOW test_legacy_json_output() -> Boolean:
-    1. ACHIEVE "Ensure standard JSON output without --ast-sem adopts relative paths" @trace #RT-PARSER-010-01
+    1. ACHIEVE "Ensure standard JSON output without --ast-sem adopts relative paths" @trace #RT-PARSER-010-01 AS TRACE_RT_PARSER_010_01
         POSTCONDITION: "result == true"
-    2. ACHIEVE "Ensure absolute paths provided as CLI args are correctly relativized in final AST" @trace #RT-PARSER-010-02
+    2. ACHIEVE "Ensure absolute paths provided as CLI args are correctly relativized in final AST" @trace #RT-PARSER-010-02 AS TRACE_RT_PARSER_010_02
         POSTCONDITION: "result == true"
-    3. ACHIEVE "Ensure --no-validate --ast-output uses relative paths in exported AST" @trace #RT-PARSER-010-03
+    3. ACHIEVE "Ensure --no-validate --ast-output uses relative paths in exported AST" @trace #RT-PARSER-010-03 AS TRACE_RT_PARSER_010_03
         POSTCONDITION: "result == true"
     4. RETURN true

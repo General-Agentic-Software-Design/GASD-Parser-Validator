@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Validation: Semantic AST — CLI Integration Tests
    ================================================
@@ -15,58 +15,67 @@ TRACE: "US-SEMAST-016", "US-SEMAST-018", "US-X-SEMAST-010"
 // ===================================================================
 
 FLOW test_semast_cli_activation():
-    @trace("AT-SEMAST-016-01", "AC-SEMAST-016-01")
+    @trace("AT-SEMAST-016-01", "AC-SEMAST-016-01") AS TRACE_AT_SEMAST_016_01
     1. ACHIEVE "Run CLI with a valid file and --json"
+        POSTCONDITION: "The CLI writes one validated SemanticSystem to stdout and a JSON report with the byte digest to stderr"
     2. ENSURE "The CLI writes one validated SemanticSystem to stdout and a JSON report with the byte digest to stderr"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_cli_syntax_output():
-    @trace("AT-SEMAST-016-02", "AC-SEMAST-016-02")
+    @trace("AT-SEMAST-016-02", "AC-SEMAST-016-02") AS TRACE_AT_SEMAST_016_02
     1. ACHIEVE "Run CLI with --json --no-validate"
+        POSTCONDITION: "The CLI writes a syntactic AST without a verified inventory or artifact digest"
     2. ENSURE "The CLI writes a syntactic AST without a verified inventory or artifact digest"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_cli_multi_file_input():
-    @trace("AT-X-SEMAST-010-01", "AC-X-SEMAST-010-01")
+    @trace("AT-X-SEMAST-010-01", "AC-X-SEMAST-010-01") AS TRACE_AT_X_SEMAST_010_01
     1. ACHIEVE "Run CLI with --json and multiple GASD files as input"
+        POSTCONDITION: "CLI processes them as a single compilation unit and generates one global Semantic AST"
     2. ENSURE "CLI processes them as a single compilation unit and generates one global Semantic AST"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_cli_output_dir():
-    @trace("AT-SEMAST-016-03", "AC-SEMAST-016-03")
+    @trace("AT-SEMAST-016-03", "AC-SEMAST-016-03") AS TRACE_AT_SEMAST_016_03
     1. ACHIEVE "Run CLI with --ast-output ./custom-dir/ast.json"
+        POSTCONDITION: "The file contains the reconciled semantic AST and stdout is empty"
     2. ENSURE "The file contains the reconciled semantic AST and stdout is empty"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_cli_combine():
-    @trace("AT-SEMAST-016-04", "AC-SEMAST-016-04", "AC-SEMAST-018-04")
+    @trace("AT-SEMAST-016-04", "AC-SEMAST-016-04", "AC-SEMAST-018-04") AS TRACE_AT_SEMAST_016_04
     1. ACHIEVE "Run CLI on a directory with --ast-combine --ast-output single.json"
+        POSTCONDITION: "Output is a single SemanticSystem containing all successfully validated inputs"
     2. ENSURE "Output is a single SemanticSystem containing all successfully validated inputs"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_cli_errors():
-    @trace("AT-SEMAST-016-05", "AC-SEMAST-016-05", "AC-X-SEMAST-010-01", "AC-X-SEMAST-010-05")
+    @trace("AT-SEMAST-016-05", "AC-SEMAST-016-05", "AC-X-SEMAST-010-01", "AC-X-SEMAST-010-05") AS TRACE_AT_SEMAST_016_05
     1. ACHIEVE "Run CLI with --ast-sem on multiple files with validation errors"
+        POSTCONDITION: "Semantic errors are aggregated across files and printed to stderr"
     2. ENSURE "Semantic errors are aggregated across files and printed to stderr"
         OTHERWISE THROW "Validation Failed"
     3. ENSURE "The output ends with a summary of total errors/warnings found"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_cli_deterministic_errors():
-    @trace("AT-X-SEMAST-010-02", "AC-X-SEMAST-010-04")
+    @trace("AT-X-SEMAST-010-02", "AC-X-SEMAST-010-04") AS TRACE_AT_X_SEMAST_010_02
     1. ACHIEVE "Run CLI multiple times on the same set of erroneous files"
+        POSTCONDITION: "The order of reported errors remains identical every time"
     2. ENSURE "The order of reported errors remains identical every time"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_cli_default_behavior():
-    @trace("AT-SEMAST-016-06", "AC-SEMAST-016-06")
+    @trace("AT-SEMAST-016-06", "AC-SEMAST-016-06") AS TRACE_AT_SEMAST_016_06
     1. ACHIEVE "Run CLI without any AST flags"
+        POSTCONDITION: "Semantic validation runs and prints a summary without exporting an AST"
     2. ENSURE "Semantic validation runs and prints a summary without exporting an AST"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_cli_combined_opts():
-    @trace("AT-SEMAST-018-01", "AC-SEMAST-018-05")
+    @trace("AT-SEMAST-018-01", "AC-SEMAST-018-05") AS TRACE_AT_SEMAST_018_01
     1. ACHIEVE "Run CLI with --json --ast-combine --ast-output single.json"
+        POSTCONDITION: "The CLI writes one source-checked AST to the file and a JSON report to stderr"
     2. ENSURE "The CLI writes one source-checked AST to the file and a JSON report to stderr"
         OTHERWISE THROW "Validation Failed"
 
@@ -75,7 +84,8 @@ FLOW test_semast_cli_combined_opts():
 // ===================================================================
 
 FLOW test_semast_cli_regression_missing_file():
-    @trace("RT-SEMAST-016-01")
+    @trace("RT-SEMAST-016-01") AS TRACE_RT_SEMAST_016_01
     1. ACHIEVE "Run CLI with --ast-sem on non-existent file"
+        POSTCONDITION: "Standard missing file error triggers before AST pipeline activates"
     2. ENSURE "Standard missing file error triggers before AST pipeline activates"
         OTHERWISE THROW "Validation Failed"

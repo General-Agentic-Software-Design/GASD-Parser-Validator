@@ -143,7 +143,7 @@ class FlowAnalyzer:
                 if returned:
                     raise SemanticError(f"UnreachableCode: Step '{step.id}' is after a return action.", location=step.sourceMap)
                 
-                if step.operation == "RETURN":
+                if step.operation in {"RETURN", "THROW"}:
                     returned = True
                     
                 if step.operation == "ACHIEVE":
@@ -171,14 +171,10 @@ class FlowAnalyzer:
                             returned = True
                         
                 if step.operation == "IF":
-                    # For IF/ELSE, we only mark as returned if EVERY branch returns.
-                    # Simple IF alone never marks outer flow as returned.
-                    if step.subSteps:
-                        _check_steps(step.subSteps, is_conditional=True)
-                        
-                    if hasattr(step, 'elsePath') and step.elsePath:
-                        if _check_steps(step.subSteps, is_conditional=True) and _check_steps(step.elsePath, is_conditional=True):
-                            returned = True
+                    then_steps, else_steps = step.if_branches()
+                    then_returns = _check_steps(then_steps, is_conditional=True)
+                    else_returns = _check_steps(else_steps, is_conditional=True)
+                    returned = then_returns and else_returns
 
                 if step.operation == "ENSURE":
                     if not step.otherwisePath:

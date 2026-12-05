@@ -23,20 +23,20 @@ COMPONENT GasdFileVersionRegressionValidation:
         regression_legacy_files_without_version() -> Void
 
 FLOW regression_version_marker_legacy() -> Void:
-    1. ACHIEVE "Ensure existing AST consumers do not crash when given JSON with semantic_validate.gasd_file_version" @trace #RT-PARSER-009-02
+    1. ACHIEVE "Ensure existing AST consumers do not crash when given JSON with semantic_validate.gasd_file_version" @trace #RT-PARSER-009-02 AS TRACE_RT_PARSER_009_02
         POSTCONDITION: "Deserialization continues uninterrupted"
     @trace(RT-PARSER-009-02) AS FLOW_REGRESSION_DESERIALIZE_MARKER
 
 FLOW regression_metadata_version_legacy() -> Void:
-    1. ACHIEVE "Ensure existing AST consumers do not crash when given JSON with metadata.version" @trace #RT-PARSER-009-03
+    1. ACHIEVE "Ensure existing AST consumers do not crash when given JSON with metadata.version" @trace #RT-PARSER-009-03 AS TRACE_RT_PARSER_009_03_2
         POSTCONDITION: "Deserialization continues uninterrupted with metadata.version present"
-    2. ACHIEVE "Ensure consumers that inspect both version projections observe matching values" @trace #RT-PARSER-009-03
+    2. ACHIEVE "Ensure consumers that inspect both version projections observe matching values" @trace #RT-PARSER-009-03 AS TRACE_RT_PARSER_009_03
         POSTCONDITION: "metadata.version equals semantic_validate.gasd_file_version"
     @trace(RT-PARSER-009-03) AS FLOW_REGRESSION_DESERIALIZE_METADATA
 
 FLOW regression_legacy_files_without_version() -> Void:
-    1. ACHIEVE "Parse legacy GASD input that predates VERSION directives" @trace #RT-PARSER-009-01
+    1. ACHIEVE "Parse legacy GASD input that predates VERSION directives" @trace #RT-PARSER-009-01 AS TRACE_RT_PARSER_009_01_2
         POSTCONDITION: "AST exporter does not crash"
-    2. ACHIEVE "Verify legacy Semantic AST output uses unknown for both version projections" @trace #RT-PARSER-009-01
+    2. ACHIEVE "Verify legacy Semantic AST output uses unknown for both version projections" @trace #RT-PARSER-009-01 AS TRACE_RT_PARSER_009_01
         POSTCONDITION: "metadata.version and semantic_validate.gasd_file_version are both unknown"
     @trace(RT-PARSER-009-01, AC-PARSER-009-03, AC-PARSER-009-06) AS FLOW_REGRESSION_LEGACY_UNKNOWN

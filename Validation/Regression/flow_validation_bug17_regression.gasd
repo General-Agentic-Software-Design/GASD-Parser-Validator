@@ -1,0 +1,7 @@
+VERSION 1.2
+CONTEXT: "BUG-17 semantic export regression checks"
+TARGET: "Python3"
+TRACE: "BUG-17", "RT-BUG17-001", "RT-BUG17-002"
+
+CONSTRAINT: "RT-BUG17-001: Independently export a call whose argument links to an earlier result. The content digest is identical across exports with different producer IDs and changes when a different producer is selected. The delivery report contains the SHA-512 of the bytes at each output destination."
+CONSTRAINT: "RT-BUG17-002: Run the design suite in a combined export and inspect default and strict diagnostics. Preserve strict quoted-step and EXECUTE diagnostics, and preserve compatibility with the bundled GASD 1.1 and 1.2 examples. Exercise eligible semantic artifacts in POX independently of parser validation."

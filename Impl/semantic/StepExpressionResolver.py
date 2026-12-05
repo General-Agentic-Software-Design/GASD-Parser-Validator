@@ -24,9 +24,18 @@ def member_path(expression):
     return expression, tuple(reversed(path))
 
 
+def refinement_key(expression):
+    root, path = member_path(expression)
+    if root.kind in {"Reference", "StepReference"}:
+        return (root.kind, root.value, *path)
+    return None
+
+
 def location(expression):
+    end_line = expression.end_line if expression.end_line is not None else expression.line
+    end_column = expression.end_column if expression.end_column is not None else expression.column + len(expression.text)
     return SourceRange(expression.sourceFile, expression.line, expression.column,
-                       expression.line, expression.column + len(expression.text))
+                       end_line, end_column)
 
 
 def _payload(contract):
@@ -79,7 +88,19 @@ class StepExpressionResolver:
         payload = _payload(expected)
         return payload is not None and (actual.baseType == "Null" or self._matches(actual, payload, value))
 
-    def _field(self, contract, name, syntax, checked):
+    @staticmethod
+    def _operand_error(purpose):
+        return {"RETURN": "UnresolvedReturnOperand", "guard": "UnresolvedPredicateReference"}.get(
+            purpose, "UnresolvedPostconditionOperand",
+        )
+
+    @staticmethod
+    def _type_error(purpose):
+        return {"RETURN": "ReturnTypeMismatch", "guard": "GuardTypeMismatch"}.get(
+            purpose, "PostconditionTypeMismatch",
+        )
+
+    def _field(self, contract, name, syntax, checked, purpose):
         value_type = _payload(contract) or contract
         kind = value_type.baseType
         if kind == "Any":
@@ -102,19 +123,19 @@ class StepExpressionResolver:
                 return TypeContract("Any")
         if checked:
             raise SemanticError(
-                f"POSTCONDITION member {name!r} is not declared on {describe_step_result_type(value_type)}.",
-                location(syntax), code="UnresolvedPostconditionOperand",
+                f"Member {name!r} is not declared on {describe_step_result_type(value_type)}.",
+                location(syntax), code=self._operand_error(purpose),
             )
         return TypeContract("Any")
 
-    def _call(self, syntax, bindings, step, checked):
+    def _call(self, syntax, bindings, step, checked, purpose, strategy_only):
         name = syntax.value
         root = name.split(".", 1)[0]
-        signature = self.pipeline._resolve_callable(name, self.flow)
+        signature = self.pipeline._resolve_callable(name, self.flow, strategy_only=strategy_only)
         receiver = None
-        if signature is None and syntax.receiver is not None and (root in bindings or root == "result"
-                                                                   or "(" in root):
-            receiver = self.resolve(syntax.receiver, bindings, step, checked=checked)
+        if (signature is None and not strategy_only and syntax.receiver is not None
+                and (root in bindings or root == "result" or "(" in root)):
+            receiver = self.resolve(syntax.receiver, bindings, step, checked=checked, purpose=purpose)
             kind = receiver.type.baseType
             method = name.rsplit(".", 1)[-1]
             if kind == "List" and receiver.type.args and method in {"contains", "contains_all"}:
@@ -126,7 +147,8 @@ class StepExpressionResolver:
             callee, parameters, result = None, (), TypeContract("Any")
         else:
             callee, parameters, result = signature
-        arguments = [self.resolve(argument, bindings, step, checked=checked) for argument in syntax.operands]
+        arguments = [self.resolve(argument, bindings, step, checked=checked, purpose=purpose)
+                     for argument in syntax.operands]
         if checked:
             if len(arguments) != len(parameters):
                 raise SemanticError(
@@ -147,24 +169,25 @@ class StepExpressionResolver:
             details["receiver"] = receiver.to_dict()
         return result, syntax.text, details
 
-    def _steps(self, syntax, step, checked):
+    def _steps(self, syntax, step, bindings, checked, purpose):
         matches = self.numbered.get(syntax.value, ())
         if len(matches) == 1 and matches[0] is not step:
             producer = matches[0]
             if producer in self.visible_steps[step]:
-                result = self.result_type(producer)
+                result = bindings.get(refinement_key(syntax)) or self.result_type(producer)
                 if result is not None:
                     reference = StepReferenceNode(result, syntax.value, producer.id, [])
                     reference.details = {"sourceMap": location(syntax).to_dict()}
                     return reference
         if checked:
             raise SemanticError(
-                f"POSTCONDITION result_of(step {syntax.value}) requires a unique preceding value-producing step.",
-                location(syntax), code="UnresolvedPostconditionOperand",
+                f"result_of(step {syntax.value}) requires a unique preceding value-producing step on this path.",
+                location(syntax), code=("UnresolvedStepReference" if purpose != "POSTCONDITION"
+                                        else "UnresolvedPostconditionOperand"),
             )
         return ResolvedExpression("Unsupported", TypeContract("Any"), syntax.text)
 
-    def _operator(self, syntax, operands, checked):
+    def _operator(self, syntax, operands, checked, purpose):
         left, right = operands
         lhs, rhs = left.type, right.type
         names = {lhs.baseType, rhs.baseType}
@@ -190,36 +213,56 @@ class StepExpressionResolver:
                 valid = dynamic or numeric or (len(names) == 1 and names <= _ORDERED)
         if checked and not valid:
             raise SemanticError(
-                f"POSTCONDITION compares {syntax.operands[0].text} ({describe_step_result_type(lhs)}) "
+                f"{purpose} compares {syntax.operands[0].text} ({describe_step_result_type(lhs)}) "
                 f"with {syntax.operands[1].text} ({describe_step_result_type(rhs)}) using {operator}.",
-                location(syntax), code="PostconditionTypeMismatch",
+                location(syntax), code=self._type_error(purpose),
             )
         return TypeContract(result)
 
-    def resolve(self, syntax, bindings, step, *, checked=True):
+    def resolve(self, syntax, bindings, step, *, checked=True, purpose="POSTCONDITION", strategy_only=False):
         kind = syntax.kind
         value = syntax.value
         details = {}
         if kind == "Reference":
-            result = bindings.get(value)
-            if result is None and value == "result":
+            result = bindings.get(refinement_key(syntax)) or bindings.get(value)
+            if result is None and value == "result" and purpose == "POSTCONDITION":
                 result = self.result_type(step)
             if result is None and value == "stdout":
                 result = _STDOUT
             if result is None and checked:
-                raise SemanticError(f"Unresolved POSTCONDITION name {value!r}.", location(syntax),
-                                    code="UnresolvedPostconditionOperand")
+                raise SemanticError(f"Unresolved {purpose} name {value!r}.", location(syntax),
+                                    code=self._operand_error(purpose))
             result = result or TypeContract("Any")
         elif kind == "StepReference":
-            return self._steps(syntax, step, checked)
+            return self._steps(syntax, step, bindings, checked, purpose)
         elif kind == "Member":
-            subject = self.resolve(syntax.operands[0], bindings, step, checked=checked)
-            result = self._field(subject.type, value, syntax, checked)
+            subject = self.resolve(syntax.operands[0], bindings, step, checked=checked, purpose=purpose)
+            result = bindings.get(refinement_key(syntax)) or self._field(subject.type, value, syntax, checked, purpose)
             details["receiver"] = subject.to_dict()
         elif kind == "Call":
-            result, value, details = self._call(syntax, bindings, step, checked)
+            result, value, details = self._call(syntax, bindings, step, checked, purpose, strategy_only)
+        elif kind == "Transform":
+            operand = self.resolve(syntax.operands[0], bindings, step, checked=checked, purpose=purpose)
+            details["operand"] = operand.to_dict()
+            result = TypeContract("Any")
+        elif kind == "Logical":
+            left = self.resolve(syntax.operands[0], bindings, step, checked=checked, purpose=purpose)
+            if checked:
+                self.require_boolean(left, syntax.operands[0], purpose)
+            details.update(operator=syntax.operator, left=left.to_dict())
+            if len(syntax.operands) == 2:
+                right_bindings = bindings
+                if checked:
+                    true, false = self.guard_bindings(syntax.operands[0], bindings, step)
+                    right_bindings = true if syntax.operator == "AND" else false
+                right = self.resolve(syntax.operands[1], right_bindings, step, checked=checked, purpose=purpose)
+                if checked:
+                    self.require_boolean(right, syntax.operands[1], purpose)
+                details["right"] = right.to_dict()
+            result = TypeContract("Boolean")
         elif kind in {"Comparison", "Arithmetic", "Is"}:
-            operands = [self.resolve(operand, bindings, step, checked=checked) for operand in syntax.operands]
+            operands = [self.resolve(operand, bindings, step, checked=checked, purpose=purpose)
+                        for operand in syntax.operands]
             details.update(operator=syntax.operator, left=operands[0].to_dict())
             if kind == "Is":
                 asserted = self.asserted_type(syntax.asserted_type)
@@ -228,24 +271,65 @@ class StepExpressionResolver:
                 if (checked and not same_kind and not self._matches(actual, asserted, _literal_value(operands[0]))
                         and not self._matches(asserted, actual)):
                     raise SemanticError(
-                        f"POSTCONDITION {syntax.text} tests {describe_step_result_type(actual)} "
+                        f"{purpose} {syntax.text} tests {describe_step_result_type(actual)} "
                         f"against incompatible type {describe_step_result_type(asserted)}.",
-                        location(syntax), code="PostconditionTypeMismatch",
+                        location(syntax), code=self._type_error(purpose),
                     )
                 result = TypeContract("Boolean")
                 details["assertedType"] = asserted.to_dict()
             else:
-                result = self._operator(syntax, operands, checked)
+                result = self._operator(syntax, operands, checked, purpose)
+            if len(operands) == 2:
                 details["right"] = operands[1].to_dict()
         elif kind in _LITERALS:
             result = TypeContract(kind)
+            if kind == "Null":
+                details["value"] = None
         else:
             if checked:
-                raise SemanticError(f"Unsupported POSTCONDITION operand {syntax.text!r}.", location(syntax),
-                                    code="UnresolvedPostconditionOperand")
+                raise SemanticError(f"Unsupported {purpose} operand {syntax.text!r}.", location(syntax),
+                                    code=self._operand_error(purpose))
             value, result = syntax.text, TypeContract("Any")
         details["sourceMap"] = location(syntax).to_dict()
         return ResolvedExpression(kind, result, value, details=details)
+
+    def require_boolean(self, expression, syntax, purpose):
+        if not self._matches(expression.type, TypeContract("Boolean")):
+            raise SemanticError(
+                f"{purpose} requires a Boolean expression, received {describe_step_result_type(expression.type)}.",
+                location(syntax), code=self._type_error(purpose),
+            )
+
+    def guard_bindings(self, syntax, bindings, step):
+        if syntax.kind == "Logical":
+            true, false = self.guard_bindings(syntax.operands[0], bindings, step)
+            if syntax.operator == "NOT":
+                return false, true
+            if syntax.operator == "AND":
+                both, only_left = self.guard_bindings(syntax.operands[1], true, step)
+                return both, self._common_bindings(false, only_left)
+            only_right, neither = self.guard_bindings(syntax.operands[1], false, step)
+            return self._common_bindings(true, only_right), neither
+        if syntax.kind != "Comparison" or syntax.operator not in {"==", "!="}:
+            return bindings, bindings
+        left, right = syntax.operands
+        if left.kind == "Null":
+            left, right = right, left
+        key = refinement_key(left)
+        if key is None or right.kind != "Null":
+            return bindings, bindings
+        operand = self.resolve(left, bindings, step, purpose="guard")
+        payload = _payload(operand.type)
+        if payload is None:
+            return bindings, bindings
+        null = {**bindings, key: TypeContract("Null")}
+        present = {**bindings, key: payload}
+        return (null, present) if syntax.operator == "==" else (present, null)
+
+    @staticmethod
+    def _common_bindings(left, right):
+        return {key: value for key, value in left.items()
+                if key in right and step_result_types_match(value, right[key])}
 
 
 def location_from_type(syntax):

@@ -79,7 +79,8 @@ def _semantic_fields(node):
 
 
 def _is_annotation_payload(node, key):
-    return key == "arguments" and isinstance(node.get("name"), str)
+    return (key == "arguments" and node.get("kind") in (None, "ResolvedAnnotation")
+            and isinstance(node.get("name"), str))
 
 
 def _unordered_fields(node, path):

@@ -17,12 +17,12 @@ COMPONENT RelativeJsonPathsAcceptanceValidation:
         test_cli_relativization() -> Boolean
 
 FLOW test_cli_relativization() -> Boolean:
-    1. ACHIEVE "Execute gasd_parser on file in cwd and verify path is 'test.gasd'" @trace #AT-PARSER-010-01
+    1. ACHIEVE "Execute gasd_parser on file in cwd and verify path is 'test.gasd'" @trace #AT-PARSER-010-01 AS TRACE_AT_PARSER_010_01
         POSTCONDITION: "result == true"
-    2. ACHIEVE "Execute gasd_parser on subdir file and verify path is 'subdir/test.gasd'" @trace #AT-PARSER-010-02
+    2. ACHIEVE "Execute gasd_parser on subdir file and verify path is 'subdir/test.gasd'" @trace #AT-PARSER-010-02 AS TRACE_AT_PARSER_010_02
         POSTCONDITION: "result == true"
-    3. ACHIEVE "Execute gasd_parser on parent file and verify path is '../test.gasd'" @trace #AT-PARSER-010-03
+    3. ACHIEVE "Execute gasd_parser on parent file and verify path is '../test.gasd'" @trace #AT-PARSER-010-03 AS TRACE_AT_PARSER_010_03
         POSTCONDITION: "result == true"
-    4. ACHIEVE "Execute gasd_parser on Windows path and verify backslashes are replaced" @trace #AT-PARSER-010-04
+    4. ACHIEVE "Execute gasd_parser on Windows path and verify backslashes are replaced" @trace #AT-PARSER-010-04 AS TRACE_AT_PARSER_010_04
         POSTCONDITION: "result == true"
     5. RETURN true
