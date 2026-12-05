@@ -4,3 +4,4 @@
 __pycache__
 .pytest_cache
 agent.md
+agent.gasd/note.md

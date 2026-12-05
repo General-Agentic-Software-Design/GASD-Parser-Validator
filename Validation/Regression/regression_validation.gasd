@@ -1,3 +1,4 @@
+VERSION 1.2
 /*
    Validation: Regression & Compatibility (v1.1 Syntax)
    ====================================================
@@ -5,9 +6,9 @@
    Traces: RT-V2-201 to RT-V2-205
 */
 
-NAMESPACE: "GASD-Validator.Validation.Regression"
 CONTEXT: "Backward Compatibility Validation"
 TARGET: "GASD Agent"
+NAMESPACE: "GASD-Validator.Validation.Regression"
 TRACE: "US-V2-001"
 
 FLOW validate_regression():

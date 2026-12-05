@@ -46,4 +46,6 @@ FLOW orchestrate_paper(topic: String) -> Result<ResearchPaper>:
         DEPENDS_ON: [step 2]
         @delegate("Editor-Omega") AS SYNTHESIS_STEP
         POSTCONDITION: result.length > 0
-    4. RETURN Final synthesized paper
+    4. ACHIEVE "Synthesize the final research paper"
+        POSTCONDITION: result IS ResearchPaper
+    5. RETURN result_of(step 4)

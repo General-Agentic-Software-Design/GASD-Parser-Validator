@@ -2,7 +2,7 @@
 
 The official, canonical parser and validator for the **General Agentic Software Design (GASD)** specification language (Version **1.2**).
 
-Version **2.2.13** validates GASD 1.2 step postconditions and preserves typed predicates and calls in the semantic AST. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.13.md)
+Version **2.2.14** validates GASD 1.2 flow guards, call signatures, and step-result availability. The semantic AST preserves the checked types and supplies a stable content fingerprint across independent exports. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.14.md)
 
 ## Project Structure
 
@@ -41,7 +41,7 @@ By enforcing strict, language-level compliance through standard compiler design,
 The easiest way to use the parser is to install it as a standalone tool:
 
 ```bash
-python3 -m pip install Build/Installation/dist/gasd_parser-2.2.13-py3-none-any.whl
+python3 -m pip install Build/Installation/dist/gasd_parser-2.2.14-py3-none-any.whl
 ```
 
 To uninstall the standalone CLI:
@@ -99,17 +99,17 @@ gasd_parser --ast-combine spec1.gasd spec2.gasd > combined.json
 
 ### Validate step postconditions
 
-GASD 1.2 semantic validation resolves names, fields, and call signatures in step postconditions and checks operand types. Validated ASTs include the operator and typed operands in `conditionNodes`. A resolved return call includes its qualified callee, ordered arguments, and return type in `targetExpression`.
+GASD 1.2 semantic validation resolves names, fields, and call signatures in step postconditions and in machine-readable `IF` and `ENSURE` guards. Validated ASTs include the operator and typed operands in `conditionNodes`. Calls in `RETURN` and `APPLY` are checked against their declarations. A resolved call includes its qualified callee, ordered arguments, and return type in `targetExpression`. A null guard refines an `Optional<T>` to `T` on paths where the value is present.
 
-Use `--strict` to reject quoted step postconditions, `EXECUTE`, free-form actions, and nonstandard `MATCH` syntax in GASD 1.2. Quoted `CONTRACT CASE` outcomes are valid in strict mode. The default mode identifies accepted step extensions in the semantic AST's `extensions` fields.
+Use `--strict` to reject quoted step postconditions, `EXECUTE`, free-form actions, nonstandard `MATCH` syntax, and inline parameter annotations in GASD 1.2. Declare optional parameters with `Optional<T>`. Quoted `CONTRACT CASE` outcomes are valid in strict mode. Default exports preserve compatibility extensions on the affected steps and mark annotated parameters with `extensions: ["parameter-annotation"]` on each affected `ResolvedParameter`.
 
 ### Validate step-result return types
 
-Ordinary semantic validation checks `RETURN result_of(step N)` against its flow's declared output. GASD 1.2 requires type evidence for concrete parts of that output. The producer's `CREATE` declaration or `POSTCONDITION: result IS T` can supply the type. A missing or incompatible type blocks a validated AST export.
+Ordinary semantic validation checks that `RETURN result_of(step N)` refers to an earlier producer available on that execution path and that its type agrees with the flow's declared output. GASD 1.2 requires type evidence for concrete parts of that output. A declared call, `CREATE` declaration, or `POSTCONDITION: result IS T` can supply the type. A missing or incompatible type blocks a validated AST export.
 
 An `ENSURE` guard has no result. Returning its result produces `StepHasNoResult` at the `RETURN` and blocks validated AST export, even when the flow declares `Any` or the guard has a type assertion.
 
-In GASD 1.2, `RETURN result` resolves to the available producer on its execution path unless a local name or parameter named `result` is declared. The parser checks known literal, parameter, member, and call return types against the flow output. A missing operand or an unbound return name blocks validated AST export.
+In GASD 1.2, `RETURN result` resolves to the available producer on its execution path unless a local name or parameter named `result` is declared. The parser checks return values against the flow output and exports the typed expression, including literals, bound parameters, members, calls, and null. A missing operand or an unbound return name blocks validated AST export.
 
 ### Validate an executable
 

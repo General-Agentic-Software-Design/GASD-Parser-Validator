@@ -37,37 +37,37 @@ COMPONENT GasdFileVersionDesignValidation:
         validate_export_equality_flow() -> Void
 
 FLOW validate_version_marker_shape() -> Void:
-    1. ACHIEVE "Inspect GasdFileVersion design type for gasd_file_version string binding" @trace #AC-PARSER-009-01
+    1. ACHIEVE "Inspect GasdFileVersion design type for gasd_file_version string binding" @trace #AC-PARSER-009-01 AS TRACE_AC_PARSER_009_01_2
         POSTCONDITION: "GasdFileVersion models semantic_validate.gasd_file_version as the validation marker projection"
     @trace(AC-PARSER-009-01) AS FLOW_VERIFY_MARKER_SHAPE
 
 FLOW validate_metadata_version_shape() -> Void:
-    1. ACHIEVE "Inspect SemanticAstMetadata design type for version string binding" @trace #AC-PARSER-009-05
+    1. ACHIEVE "Inspect SemanticAstMetadata design type for version string binding" @trace #AC-PARSER-009-05 AS TRACE_AC_PARSER_009_05_2
         POSTCONDITION: "SemanticAstMetadata models root metadata.version as the semantic metadata projection"
     @trace(AC-PARSER-009-05) AS FLOW_VERIFY_METADATA_SHAPE
 
 FLOW validate_version_resolution_flow() -> Void:
-    1. ACHIEVE "Verify explicit source version resolves to the same string" @trace #AC-PARSER-009-02
+    1. ACHIEVE "Verify explicit source version resolves to the same string" @trace #AC-PARSER-009-02 AS TRACE_AC_PARSER_009_02
         POSTCONDITION: "Resolved version preserves explicit source version"
-    2. ACHIEVE "Verify missing source version resolves to unknown" @trace #AC-PARSER-009-03
+    2. ACHIEVE "Verify missing source version resolves to unknown" @trace #AC-PARSER-009-03 AS TRACE_AC_PARSER_009_03
         POSTCONDITION: "Resolved version uses literal unknown when source_version is empty or null"
-    3. ACHIEVE "Verify version directive extraction follows GASD semantic rules" @trace #AC-PARSER-009-04
+    3. ACHIEVE "Verify version directive extraction follows GASD semantic rules" @trace #AC-PARSER-009-04 AS TRACE_AC_PARSER_009_04
         POSTCONDITION: "Resolution depends on semantic version directive identification"
     @trace(AC-PARSER-009-02, AC-PARSER-009-03, AC-PARSER-009-04) AS FLOW_VERIFY_VERSION_RESOLUTION
 
 FLOW validate_dual_projection_flow() -> Void:
-    1. ACHIEVE "Verify inject_gasd_file_version writes semantic_validate.gasd_file_version" @trace #AC-PARSER-009-01
+    1. ACHIEVE "Verify inject_gasd_file_version writes semantic_validate.gasd_file_version" @trace #AC-PARSER-009-01 AS TRACE_AC_PARSER_009_01
         POSTCONDITION: "Validation marker contains gasd_file_version"
-    2. ACHIEVE "Verify inject_gasd_file_version writes metadata.version" @trace #AC-PARSER-009-05
+    2. ACHIEVE "Verify inject_gasd_file_version writes metadata.version" @trace #AC-PARSER-009-05 AS TRACE_AC_PARSER_009_05
         POSTCONDITION: "Semantic metadata contains version"
-    3. ACHIEVE "Verify both projections use the same resolved value" @trace #AC-PARSER-009-06
+    3. ACHIEVE "Verify both projections use the same resolved value" @trace #AC-PARSER-009-06 AS TRACE_AC_PARSER_009_06
         POSTCONDITION: "metadata.version equals semantic_validate.gasd_file_version"
     @trace(AC-PARSER-009-01, AC-PARSER-009-05, AC-PARSER-009-06) AS FLOW_VERIFY_DUAL_PROJECTION
 
 FLOW validate_export_equality_flow() -> Void:
-    1. ACHIEVE "Verify export_ast_sem_version_metadata serializes metadata.version" @trace #AT-PARSER-009-04
+    1. ACHIEVE "Verify export_ast_sem_version_metadata serializes metadata.version" @trace #AT-PARSER-009-04 AS TRACE_AT_PARSER_009_04_2
         POSTCONDITION: "Exported Semantic AST JSON metadata object contains version"
-    2. ACHIEVE "Verify export_ast_sem_version_metadata serializes semantic_validate.gasd_file_version" @trace #AT-PARSER-009-04
+    2. ACHIEVE "Verify export_ast_sem_version_metadata serializes semantic_validate.gasd_file_version" @trace #AT-PARSER-009-04 AS TRACE_AT_PARSER_009_04
         POSTCONDITION: "Exported Semantic AST JSON semantic_validate object contains gasd_file_version"
     3. ENSURE "metadata.version equals semantic_validate.gasd_file_version whenever both objects are present"
         OTHERWISE THROW "Version Metadata Mismatch"

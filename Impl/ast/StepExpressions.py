@@ -24,6 +24,8 @@ class StepExpression:
     operands: Tuple["StepExpression", ...] = ()
     asserted_type: Optional[TypeExpression] = None
     receiver: Optional["StepExpression"] = None
+    end_line: Optional[int] = None
+    end_column: Optional[int] = None
 
     def walk(self):
         yield self
@@ -33,23 +35,32 @@ class StepExpression:
             yield from self.receiver.walk()
 
 
+def expression_span(ctx, locate, *, stop=None):
+    token = stop or ctx.stop
+    return {**locate(ctx), "end_line": token.line, "end_column": token.column + len(token.text)}
+
+
 def read_postcondition(condition, locate, read_type, read_reference):
-    expression = condition.expr()
+    return read_predicate(condition.expr(), locate, read_type, read_reference, location=expression_span(condition, locate))
+
+
+def read_predicate(expression, locate, read_type, read_reference, *, location=None):
+    location = location or expression_span(expression, locate)
     type_test = parse_type_test(expression)
     if type_test:
         subject, asserted = type_test
         lhs = read_expression(subject, locate, read_reference)
         return StepExpression(
-            "Is", f"{lhs.text} IS {asserted.getText()}", **locate(condition),
+            "Is", f"{lhs.text} IS {asserted.getText()}", **location,
             operator="IS", operands=(lhs,), asserted_type=read_type(asserted),
         )
-    return read_expression(expression, locate, read_reference, location=locate(condition))
+    return read_expression(expression, locate, read_reference, location=location, read_type=read_type)
 
 
-def read_expression(ctx, locate, read_reference, *, location=None):
-    location = location or locate(ctx)
+def read_expression(ctx, locate, read_reference, *, location=None, read_type=None):
+    location = location or expression_span(ctx, locate)
     if isinstance(ctx, GASDParser.ParenExprContext):
-        return read_expression(ctx.expr(), locate, read_reference, location=location)
+        return read_expression(ctx.expr(), locate, read_reference, location=location, read_type=read_type)
     if isinstance(ctx, GASDParser.ValueExprContext):
         return _read_value(ctx.value(), locate, read_reference, location)
     if isinstance(ctx, (GASDParser.ArithmeticExprContext, GASDParser.ComparisonExprContext)):
@@ -60,6 +71,19 @@ def read_expression(ctx, locate, read_reference, *, location=None):
                 read_expression(ctx.left, locate, read_reference),
                 read_expression(ctx.right, locate, read_reference),
             ))
+    if isinstance(ctx, GASDParser.LogicalExprContext):
+        def read_operand(operand):
+            if read_type is None:
+                return read_expression(operand, locate, read_reference)
+            return read_predicate(operand, locate, read_type, read_reference)
+
+        return StepExpression("Logical", ctx.getText(), **location, operator=ctx.getChild(1).getText(), operands=(
+            read_operand(ctx.left), read_operand(ctx.right),
+        ))
+    if isinstance(ctx, GASDParser.NotExprContext):
+        operand = (read_predicate(ctx.expr(), locate, read_type, read_reference) if read_type is not None
+                   else read_expression(ctx.expr(), locate, read_reference))
+        return StepExpression("Logical", ctx.getText(), **location, operator="NOT", operands=(operand,))
     return StepExpression("Unsupported", ctx.getText(), **location)
 
 
@@ -68,7 +92,7 @@ def read_arguments(ctx, locate, read_reference):
         return ()
     return tuple(
         read_expression(arg.expr(), locate, read_reference) if arg.expr() is not None
-        else StepExpression("Unsupported", arg.getText(), **locate(arg))
+        else StepExpression("Unsupported", arg.getText(), **expression_span(arg, locate))
         for arg in ctx.call_arg()
     )
 
@@ -80,20 +104,27 @@ def _read_value(ctx, locate, read_reference, location):
         if reference is not None:
             return StepExpression("StepReference", text, **location, value=reference.stepNumber)
         callee = ctx.value(0)
+        arguments = read_arguments(ctx.call_args(), locate, read_reference)
+        if callee.start.type == GASDParser.TRANSFORM_KW and len(arguments) == 2:
+            operand, annotation = arguments
+            if annotation.kind == "Annotation":
+                return StepExpression("Transform", text, **location, value=annotation.value, operands=(operand,))
         receiver = callee.value(0) if callee.DOT() is not None else None
         return StepExpression(
             "Call", text, **location, value=callee.getText(),
-            operands=read_arguments(ctx.call_args(), locate, read_reference),
-            receiver=_read_value(receiver, locate, read_reference, locate(receiver)) if receiver else None,
+            operands=arguments,
+            receiver=_read_value(receiver, locate, read_reference, expression_span(receiver, locate)) if receiver else None,
         )
     if ctx.DOT() is not None:
         member = (ctx.soft_id() or ctx.INTEGER()).getText()
         base = ctx.value(0)
         return StepExpression(
             "Member", text, **location, value=member,
-            operands=(_read_value(base, locate, read_reference, locate(base)),),
+            operands=(_read_value(base, locate, read_reference, expression_span(base, locate)),),
         )
     primary = ctx.primary_expr()
+    if primary is not None and primary.annotation() is not None:
+        return StepExpression("Annotation", text, **location, value=text)
     value = primary.base_value() if primary is not None else None
     if value is not None:
         if value.STRING_LITERAL() is not None:
@@ -109,7 +140,7 @@ def _read_value(ctx, locate, read_reference, location):
         if value.BOOLEAN_LITERAL() is not None:
             return StepExpression("Boolean", text, **location, value=text.lower() == "true")
         if value.soft_id() is not None:
-            if text in {"null", "void"}:
+            if text.lower() in {"null", "void"}:
                 return StepExpression(text.title(), text, **location)
             return StepExpression("Reference", text, **location, value=text)
     return StepExpression("Unsupported", text, **location)

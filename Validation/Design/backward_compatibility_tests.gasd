@@ -1,4 +1,4 @@
-VERSION 1.1
+VERSION 1.2
 /*
    Validation: Semantic AST — Backward Compatibility Tests
    =======================================================
@@ -16,32 +16,37 @@ TRACE: "US-SEMAST-017", "US-SEMAST-020"
 // ===================================================================
 
 FLOW test_semast_compat_no_flag_impact():
-    @trace("AT-SEMAST-017-01", "AC-SEMAST-017-01", "AC-SEMAST-017-08", "AC-SEMAST-020-02", "AT-SEMAST-020-03")
+    @trace("AT-SEMAST-017-01", "AC-SEMAST-017-01", "AC-SEMAST-017-08", "AC-SEMAST-020-02", "AT-SEMAST-020-03") AS TRACE_AT_SEMAST_017_01
     1. ACHIEVE "Generate original AST for complex spec file"
+        POSTCONDITION: "AST JSON fingerprint matches perfectly with v1.1.0 output"
     2. ENSURE "AST JSON fingerprint matches perfectly with v1.1.0 output"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_compat_zero_overhead():
-    @trace("AT-SEMAST-017-02", "AC-SEMAST-017-09")
+    @trace("AT-SEMAST-017-02", "AC-SEMAST-017-09") AS TRACE_AT_SEMAST_017_02
     1. ACHIEVE "Run performance benchmark on syntactic validation without --ast-sem"
+        POSTCONDITION: "Parse time is statistically equivalent to baseline (no regressions)"
     2. ENSURE "Parse time is statistically equivalent to baseline (no regressions)"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_compat_pipeline_isolation():
-    @trace("AT-SEMAST-017-03", "AC-SEMAST-017-02")
+    @trace("AT-SEMAST-017-03", "AC-SEMAST-017-02") AS TRACE_AT_SEMAST_017_03
     1. ACHIEVE "Inspect runtime call stack during standard execution"
+        POSTCONDITION: "SemanticPipeline boundaries are never crossed unless --ast-sem is active"
     2. ENSURE "SemanticPipeline boundaries are never crossed unless --ast-sem is active"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_compat_legacy_flags():
-    @trace("AT-SEMAST-017-04", "AC-SEMAST-017-07", "AC-SEMAST-020-04")
+    @trace("AT-SEMAST-017-04", "AC-SEMAST-017-07", "AC-SEMAST-020-04") AS TRACE_AT_SEMAST_017_04
     1. ACHIEVE "Invoke generic validation commands used in existing CI"
+        POSTCONDITION: "Exit codes and CLI prompts remain 100% unchanged"
     2. ENSURE "Exit codes and CLI prompts remain 100% unchanged"
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_compat_test_suite_integrity():
-    @trace("AT-SEMAST-017-05", "AC-SEMAST-017-05", "AT-SEMAST-020-01", "AC-SEMAST-020-01", "AT-SEMAST-020-02")
+    @trace("AT-SEMAST-017-05", "AC-SEMAST-017-05", "AT-SEMAST-020-01", "AC-SEMAST-020-01", "AT-SEMAST-020-02") AS TRACE_AT_SEMAST_017_05
     1. ACHIEVE "Run existing PyTest regression and acceptance suites"
+        POSTCONDITION: "All original PARSER tests pass without modification"
     2. ENSURE "All original PARSER tests pass without modification"
         OTHERWISE THROW "Validation Failed"
 
@@ -50,7 +55,8 @@ FLOW test_semast_compat_test_suite_integrity():
 // ===================================================================
 
 FLOW test_semast_compat_regression_ast_generation():
-    @trace("RT-SEMAST-017-01", "RT-SEMAST-020-01")
+    @trace("RT-SEMAST-017-01", "RT-SEMAST-020-01") AS TRACE_RT_SEMAST_017_01
     1. ACHIEVE "Run --ast flag independently after adding semantic module"
+        POSTCONDITION: "Original AST Generator classes behavior is identical"
     2. ENSURE "Original AST Generator classes behavior is identical"
         OTHERWISE THROW "Validation Failed"

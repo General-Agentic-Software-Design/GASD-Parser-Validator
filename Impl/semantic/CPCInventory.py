@@ -11,7 +11,6 @@ from types import SimpleNamespace
 from ..ast.ASTNodes import MatchNode
 from .AnnotationResolver import AnnotationResolver
 from .ASTProvenance import BYTE_HASH_KEY, content_fingerprints
-from .FlowAnalyzer import ungroup_return_operand
 from .SemanticNodes import ScopeEnum
 from .SymbolTable import BuiltinTypeRegistry
 from .VersionResolver import VersionResolver
@@ -247,7 +246,7 @@ class CPCInventory:
         kind = syntax.kind
         path, line, column = self._location(syntax)
         fields = {"kind": kind, "sourceMap": {"file": path, "startLine": line, "startCol": column}}
-        if kind in {"Comparison", "Arithmetic", "Is"}:
+        if kind in {"Comparison", "Arithmetic", "Is", "Logical"}:
             fields.update(operator=syntax.operator, left=self._operand(syntax.operands[0], source))
             if kind == "Is":
                 asserted = syntax.asserted_type
@@ -255,7 +254,7 @@ class CPCInventory:
                     fields["assertedType"] = {"baseType": asserted.baseType}
                 else:
                     fields["assertedType"] = self._type(asserted, source)
-            else:
+            elif len(syntax.operands) == 2:
                 fields["right"] = self._operand(syntax.operands[1], source)
         elif kind == "Call":
             fields.update(name=syntax.value, arguments=[self._operand(arg, source) for arg in syntax.operands])
@@ -270,8 +269,12 @@ class CPCInventory:
             fields.update(stepNumber=syntax.value, memberPath=[])
         elif kind == "Member":
             fields.update(value=syntax.value, receiver=self._operand(syntax.operands[0], source))
+        elif kind == "Transform":
+            fields.update(value=syntax.value, operand=self._operand(syntax.operands[0], source))
         elif kind == "Unsupported":
             fields["value"] = syntax.text
+        elif kind == "Null":
+            fields["value"] = None
         elif syntax.value is not None:
             value = syntax.value
             if isinstance(value, str) and os.path.isabs(value):
@@ -295,7 +298,9 @@ class CPCInventory:
         kind = "step"
         if operation == "OTHERWISE":
             operation, _, target = target.partition(" ")
-            operation = operation if operation in ("THROW", "RETURN") else "RETURN"
+            operation = getattr(node, "otherwiseAction", None) or (
+                operation if operation in ("THROW", "RETURN") else "RETURN"
+            )
             kind = "branch"
         annotations = self._include_annotations(node, ScopeEnum.STEP, owner, address)
         operand = {"value": target}
@@ -307,9 +312,12 @@ class CPCInventory:
         source = self.syntax[node.sourceFile]
         formal = node.sourceFile in self.formal_steps
         syntax = getattr(node, "targetSyntax", None)
-        if (formal and operation in {"RETURN", "EXECUTE"} and syntax is not None
-                and syntax.kind == "Call" and self._callee(source, syntax.value) is not None):
-            operand.update(self._operand(syntax, source))
+        guard = formal and operation in {"IF", "ENSURE"} and syntax is not None and syntax.kind != "String"
+        if formal and syntax is not None:
+            if guard or operation in {"APPLY", "EXECUTE"} or (operation == "RETURN" and node.stepReference is None):
+                operand = self._operand(syntax, source)
+            elif operation == "RETURN" and node.stepReference is not None:
+                operand["sourceMap"] = self._operand(syntax, source)["sourceMap"]
         fields = {"operation": operation, "targetExpression": operand, "annotations": annotations}
         if kind != "branch":
             fields.update(
@@ -330,6 +338,9 @@ class CPCInventory:
                                          if key != "kind"})
                 self._add(condition, "postcondition", owner, address + ("conditionNodes", index),
                           expected, map_location=False)
+            if guard:
+                fields["conditionNodes"].append(operand)
+                self._add(syntax, "guard", owner, address + ("conditionNodes", len(conditions)), operand)
         else:
             fields["branch"] = "otherwise"
         steps = [
@@ -570,6 +581,20 @@ class CPCInventory:
                     index = occurrence.address[-1]
                     fields["stepId"] = str(index + 1 if isinstance(index, int) else 1)
                 inferred_steps[value.get("id")] = occurrence
+            operand = fields.get("targetExpression", {})
+            actual_operand = value.get("targetExpression") or {}
+            implicit = (fields.get("operation") == "RETURN" and actual_operand.get("kind") == "StepReference"
+                        and operand.get("kind") != "StepReference")
+            if implicit:
+                root = operand
+                members = []
+                while root.get("kind") == "Member":
+                    members.insert(0, root["value"])
+                    root = root["receiver"]
+                if root.get("value") != "result":
+                    raise CPCReconciliationError(occurrence, "implicit step result differs from the source")
+                operand = {"kind": "StepReference", "memberPath": members, "sourceMap": operand["sourceMap"]}
+                fields = {**fields, "targetExpression": operand}
             field = _difference(fields, value)
             if field:
                 raise CPCReconciliationError(occurrence, f"semantic {field} differs from the source")
@@ -578,15 +603,17 @@ class CPCInventory:
                 number = fields.get("stepNumber")
                 if number is not None:
                     step_ids[flow, number].append(value.get("id"))
-                operand = fields.get("targetExpression", {})
-                actual_operand = value.get("targetExpression", {})
-                if operand.get("kind") == "StepReference":
-                    step_references.append((occurrence, (flow, operand["stepNumber"]), actual_operand, False))
-                elif fields.get("operation") == "RETURN" and actual_operand.get("kind") == "StepReference":
-                    name, *members = ungroup_return_operand(operand.get("value", "")).split(".")
-                    if name != "result" or actual_operand.get("memberPath") != members:
-                        raise CPCReconciliationError(occurrence, "implicit step result differs from the source")
+                if implicit:
                     step_references.append((occurrence, (flow, actual_operand.get("stepNumber")), actual_operand, True))
+                else:
+                    expressions = [(operand, actual_operand)]
+                    if occurrence.kind in {"guard", "postcondition"}:
+                        expressions.append((fields, value))
+                    step_references.extend(
+                        (occurrence, (flow, number), actual, False)
+                        for expected, exported in expressions
+                        for number, actual in self._step_links(expected, exported)
+                    )
         for occurrence, target, operand, implicit in step_references:
             symbol_id = operand.get("symbolId")
             matches = step_ids[target]
@@ -615,6 +642,16 @@ class CPCInventory:
         return [occurrence.record() for occurrence in sorted(
             self.occurrences, key=lambda item: (item.path, item.line, item.column, item.owner, item.kind)
         )]
+
+    @classmethod
+    def _step_links(cls, expected, actual):
+        if expected.get("kind") == "StepReference":
+            yield expected["stepNumber"], actual
+        for key in ("left", "right", "receiver", "operand"):
+            if key in expected:
+                yield from cls._step_links(expected[key], actual[key])
+        for left, right in zip(expected.get("arguments", ()), actual.get("arguments", ())):
+            yield from cls._step_links(left, right)
 
     def check_serialized(self, artifact, serialized, marker):
         expected = self.reconcile(artifact)

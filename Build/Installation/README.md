@@ -1,6 +1,6 @@
 # GASD Parser-Validator Installation
 
-Version 2.2.13
+Version 2.2.14
 
 ## Prerequisites
 
@@ -10,7 +10,7 @@ Version 2.2.13
 ## Installation
 From this directory, run:
 ```bash
-python3 -m pip install dist/gasd_parser-2.2.13-py3-none-any.whl
+python3 -m pip install dist/gasd_parser-2.2.14-py3-none-any.whl
 ```
 
 ## Running the Parser
@@ -44,12 +44,12 @@ gasd_parser --ast-output executable.json app.gasd helpers.gasd
 
 Validation-only runs check `ENTRYPOINT` per document. Use `--no-validate` for syntax-only exports.
 
-Ordinary GASD 1.2 validation checks that producers referenced by `RETURN result_of(step N)` supply enough type evidence for the flow's declared output. A `CREATE` declaration or `POSTCONDITION: result IS T` can establish the producer's type.
+Ordinary GASD 1.2 validation checks that producers referenced by `RETURN result_of(step N)` are earlier, available on the return path, and supply enough type evidence for the flow's output. A declared call, `CREATE` declaration, or `POSTCONDITION: result IS T` can establish the producer's type.
 
 Returning the result of an `ENSURE` guard raises `StepHasNoResult` at the `RETURN` and blocks validated AST export.
 
 GASD 1.2 validation also checks implicit results and known direct return types. It checks document header order, per-import contract coverage, comments on global invariants, `MATCH` exhaustiveness, and required fields in typed record construction.
 
-GASD 1.2 resolves step postcondition operands before publishing a validated AST. The AST preserves comparison and `IS` operators, operand types, and the signatures of resolved calls. Use `gasd_parser --strict file.gasd` to reject step syntax extensions such as quoted outcomes and `EXECUTE`.
+GASD 1.2 resolves flow guards and step postconditions before publishing a validated AST. The AST preserves typed guard operands, return expressions, and resolved calls. Use `gasd_parser --strict file.gasd` to reject compatibility extensions such as quoted step outcomes, `EXECUTE`, and inline parameter annotations. Declare optional parameters with `Optional<T>`.
 
-Use `gasd_parser --version` to check the installed version and build timestamp. [Release notes](../ver-2.2/RELEASE_NOTES_2.2.13.md) · [AST export requirements](../../Requirements/ver-2.x/ver-2.1/GASD_Parser_AST_Requirements.md)
+Use `gasd_parser --version` to check the installed version and build timestamp. [Release notes](../ver-2.2/RELEASE_NOTES_2.2.14.md) · [AST export requirements](../../Requirements/ver-2.x/ver-2.1/GASD_Parser_AST_Requirements.md)

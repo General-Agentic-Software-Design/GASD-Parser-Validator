@@ -4,7 +4,9 @@ import re
 
 from antlr4.Token import Token
 from .ASTNodes import *
-from .StepExpressions import StepExpression, read_arguments, read_expression, read_postcondition
+from .StepExpressions import (
+    StepExpression, expression_span, read_arguments, read_expression, read_postcondition, read_predicate,
+)
 from ..parser.ParseTreeAPI import parse_fragment
 from ..parser.generated.grammar.GASDParser import GASDParser
 from ..parser.generated.grammar.GASDParserVisitor import GASDParserVisitor
@@ -879,7 +881,7 @@ class ASTGenerator(GASDParserVisitor):
             else:
                 operands = read_arguments(ctx.call_args(), self._get_loc, self._step_result_reference)
             result["targetSyntax"] = StepExpression(
-                "Call", ctx.getText(), **self._get_loc(name), value=name.getText(),
+                "Call", ctx.getText(), **expression_span(name, self._get_loc, stop=ctx.stop), value=name.getText(),
                 operands=operands,
             )
         if ctx.action_id() is not None:
@@ -903,6 +905,17 @@ class ASTGenerator(GASDParserVisitor):
             guard, annotations = self._cpc_ensure_content(children[:separator])
             result = {"action": "ENSURE", "target": " ".join(child.getText() for child in guard),
                       "annotations": annotations}
+            if guard:
+                start, stop = guard[0].start.tokenIndex, guard[-1].stop.tokenIndex + 1
+                expression = guard[0] if len(guard) == 1 and isinstance(guard[0], GASDParser.ExprContext) else (
+                    parse_fragment(ctx.parser.getTokenStream().tokens[start:stop], "expr")
+                )
+                result["targetSyntax"] = (
+                    read_predicate(expression, self._get_loc, self.visit, self._step_result_reference)
+                    if expression is not None else StepExpression(
+                        "Unsupported", result["target"], **self._get_loc(guard[0]),
+                    )
+                )
             if separator is not None:
                 otherwise, *recovery = children[separator:]
                 token = otherwise.start if hasattr(otherwise, "start") else otherwise.getSymbol()
@@ -920,6 +933,17 @@ class ASTGenerator(GASDParserVisitor):
                     operand = parse_fragment(ctx.parser.getTokenStream().tokens[start:stop], "expr")
                     if operand is not None:
                         branch.targetSyntax = read_expression(operand, self._get_loc, self._step_result_reference)
+                elif verb != "THROW" and recovery and content:
+                    start, stop = recovery[0].start.tokenIndex, content[-1].stop.tokenIndex + 1
+                    action = parse_fragment(ctx.parser.getTokenStream().tokens[start:stop], "action")
+                    if action is not None and action.action_id() is None:
+                        parsed = self.visitAction(action)
+                        branch.otherwiseAction = parsed["action"]
+                        branch.otherwiseTarget = parsed["target"]
+                        branch.target = f"{parsed['action']} {parsed['target']}".strip()
+                        for name in ("createdType", "validatedType", "targetSyntax"):
+                            if name in parsed:
+                                setattr(branch, name, parsed[name])
                 result["subSteps"] = [branch]
             return result
             
@@ -946,6 +970,10 @@ class ASTGenerator(GASDParserVisitor):
                             substeps.append(res)
             result = {"action": action_name, "target": target, "subSteps": substeps}
             if self.cpc:
+                if action_name == "IF":
+                    result["targetSyntax"] = read_predicate(
+                        ctx.expr(0), self._get_loc, self.visit, self._step_result_reference,
+                    )
                 result["annotations"] = [
                     annotation for ctx_annotations in ctx.annotations()
                     for annotation in self._cpc_annotations(ctx_annotations)

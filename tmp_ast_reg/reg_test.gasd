@@ -1,4 +1,0 @@
-CONTEXT: "Regression"
-TARGET: "Python3"
-TYPE RegType:
-    text: String

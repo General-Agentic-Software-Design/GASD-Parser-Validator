@@ -211,6 +211,14 @@ class SemanticFlowStep(SemanticNodeBase):
         self.dependsOn = depends_on or []
         self.stepNumber = step_number
 
+    def if_branches(self):
+        then_steps = []
+        else_steps = []
+        for child in self.subSteps:
+            branch = getattr(child, "cpc_fields", {}).get("branch")
+            (else_steps if branch == "else" else then_steps).append(child)
+        return then_steps, getattr(self, "elsePath", None) or else_steps
+
     def to_dict(self):
         d = super().to_dict()
         d.update({
