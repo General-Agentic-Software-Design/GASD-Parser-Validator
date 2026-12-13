@@ -1,3 +1,3 @@
 """GASD Parser & Validator Package"""
-__version__ = "2.2.16"
-__build_time__ = "2026-12-05T20:16:43Z"
+__version__ = "2.2.17"
+__build_time__ = "2026-12-12T18:28:30Z"

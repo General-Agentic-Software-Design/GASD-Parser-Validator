@@ -53,7 +53,7 @@ class ContractValidator:
                 if target is not None:
                     yield target
 
-    def _resolve_method(self, file, target):
+    def resolve_method(self, file, target):
         prefix, separator, method_name = target.rpartition(".")
         if not separator:
             return []
@@ -142,7 +142,7 @@ class ContractValidator:
             if not parameter.typeDeclared:
                 self._report(file, parameter, f"CONTRACT input '{parameter.name}' must declare a type.")
 
-        candidates = self._resolve_method(file, contract.name)
+        candidates = self.resolve_method(file, contract.name)
         if len(candidates) != 1:
             reason = "is ambiguous" if candidates else "does not resolve"
             self._report(file, contract, f"CONTRACT target '{contract.name}' {reason} to an interface method.")

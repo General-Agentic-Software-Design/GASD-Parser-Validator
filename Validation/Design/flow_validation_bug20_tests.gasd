@@ -1,0 +1,9 @@
+VERSION 1.2
+CONTEXT: "BUG-20 design validation"
+TARGET: "Python3"
+NAMESPACE: "validation.design.flow_validation_bug20"
+TRACE: "BUG-20", "DT-BUG20-001", "DT-BUG20-002", "DT-BUG20-003"
+
+CONSTRAINT: "DT-BUG20-001: Verify that Boolean type-test refinement applies inside the guarded path and that Boolean result equality supplies a type on both the producer operand and the consumer link. Repeat with reversed equality and check that a field-only equality leaves the whole result dynamic."
+CONSTRAINT: "DT-BUG20-002: Compare terminating and continuing ON_ERROR recovery. Check a guaranteed predecessor, a dependency inside the producer's branch and a dependency from outside the branch. Validate the authored dependency span and linked producer identity."
+CONSTRAINT: "DT-BUG20-003: Resolve AFFECTS to the annotation alias declared in the source file when a second file declares the same alias. Verify imported or external identities and the source span of an undefined target."

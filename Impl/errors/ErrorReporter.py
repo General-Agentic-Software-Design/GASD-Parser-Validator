@@ -3,6 +3,7 @@ from dataclasses import dataclass, asdict
 from typing import List, Optional
 from antlr4.error.ErrorListener import ErrorListener
 from ..validation.ValidationPipeline import SemanticError
+from ..semantic.SemanticErrorReporter import PROOF_READINESS
 
 @dataclass
 class SyntaxErrorData:
@@ -42,15 +43,16 @@ class ErrorReporter:
         self.io_errors.append(error)
 
     def has_errors(self) -> bool:
-        return (len(self.syntax_errors) > 0 or 
-                any(e.severity == "ERROR" for e in self.semantic_errors) or
-                len(self.io_errors) > 0)
+        return self.get_error_count() > 0
 
     def get_error_count(self) -> int:
-        return len(self.syntax_errors) + sum(1 for e in self.semantic_errors if e.severity == "ERROR") + len(self.io_errors)
+        return len(self.syntax_errors) + sum(e.severity in {"ERROR", "FATAL"} for e in self.semantic_errors) + len(self.io_errors)
 
     def get_warning_count(self) -> int:
         return sum(1 for e in self.semantic_errors if e.severity == "WARNING")
+
+    def has_conformance_warnings(self) -> bool:
+        return any(e.severity == "WARNING" and e.category != PROOF_READINESS for e in self.semantic_errors)
 
     def get_info_count(self) -> int:
         return sum(1 for e in self.semantic_errors if e.severity == "INFO")
@@ -79,7 +81,7 @@ class ErrorReporter:
             })
 
         for err in self.semantic_errors:
-            report["errors"].append({
+            diagnostic = {
                 "type": "SEMANTIC",
                 "code": err.code,
                 "severity": err.severity,
@@ -92,7 +94,10 @@ class ErrorReporter:
                 },
                 "context": err.context,
                 "suggestions": err.suggestions
-            })
+            }
+            if err.category:
+                diagnostic["category"] = err.category
+            report["errors"].append(diagnostic)
 
         for err in self.io_errors:
             report["errors"].append({
@@ -120,14 +125,17 @@ class ErrorReporter:
             output.append("")
 
         for err in self.semantic_errors:
-            if err.severity == "ERROR":
+            if err.severity in {"ERROR", "FATAL"}:
                 tag = "error"
             elif err.severity == "WARNING":
                 tag = "warning"
             else:
                 tag = "info"
-            output.append(f"{tag}[SEMANTIC {err.code}]: {err.message}")
-            output.append(f"  --> {self.source_file}:{err.line}:{err.column}")
+            output.append(f"{tag}[{err.category or 'SEMANTIC'} {err.code}]: {err.message}")
+            span = f"{self.source_file}:{err.line}:{err.column}"
+            if err.endLine is not None and err.endColumn is not None and (err.endLine, err.endColumn) != (err.line, err.column):
+                span += f"-{err.endLine}:{err.endColumn}"
+            output.append(f"  --> {span}")
             if err.context:
                 output.append(f"  Context: {err.context}")
             output.append("")

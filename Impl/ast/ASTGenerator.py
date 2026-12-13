@@ -29,6 +29,15 @@ class ASTGenerator(GASDParserVisitor):
             "sourceFile": self.source_file
         }
 
+    def _get_span(self, ctx, *, stop=None):
+        span = expression_span(ctx, self._get_loc, stop=stop)
+        span["endLine"] = span.pop("end_line")
+        span["endColumn"] = span.pop("end_column")
+        return span
+
+    def _read_step_expression(self, ctx):
+        return read_expression(ctx, self._get_loc, self._step_result_reference)
+
     def visitGasd_file(self, ctx: GASDParser.Gasd_fileContext):
         
         directives = []
@@ -240,6 +249,7 @@ class ASTGenerator(GASDParserVisitor):
         decision = Decision(name=name, chosen=chosen, rationale=rationale, alternatives=alternatives, affects=affects, **loc)
         if self.cpc:
             decision.annotations = self.pending_annotations + self._visit_anns(ctx.annotations())
+            decision.affectRanges = [self._get_span(v) for v in affects_node.value()] if affects else []
             self.pending_annotations = []
         return decision
 
@@ -291,7 +301,7 @@ class ASTGenerator(GASDParserVisitor):
     # === Labeled Type Expression Visitors ===
 
     def visitGenericType(self, ctx: GASDParser.GenericTypeContext):
-        loc = self._get_loc(ctx)
+        loc = self._get_span(ctx) if self.cpc else self._get_loc(ctx)
         segments = [id.getText() for id in ctx.soft_id() if id]
         base = ".".join(segments)
         args = [self.visit(a) for a in ctx.type_expr() if a]
@@ -319,7 +329,7 @@ class ASTGenerator(GASDParserVisitor):
         return TypeExpression(baseType="Enum", enumValues=values, **loc)
 
     def visitOptionalType(self, ctx: GASDParser.OptionalTypeContext):
-        loc = self._get_loc(ctx)
+        loc = self._get_span(ctx) if self.cpc else self._get_loc(ctx)
         inner = self.visit(ctx.type_expr())
         if inner:
             result = replace(inner, isOptional=True, **loc)
@@ -329,7 +339,7 @@ class ASTGenerator(GASDParserVisitor):
         return TypeExpression(baseType="Any", isOptional=True, **loc)
 
     def visitSimpleType(self, ctx: GASDParser.SimpleTypeContext):
-        loc = self._get_loc(ctx)
+        loc = self._get_span(ctx) if self.cpc else self._get_loc(ctx)
         segments = [id.getText() for id in ctx.soft_id() if id]
         base = ".".join(segments)
         if hasattr(ctx, 'STRING_LITERAL') and ctx.STRING_LITERAL():
@@ -380,6 +390,7 @@ class ASTGenerator(GASDParserVisitor):
         if self.cpc:
             res.fields = self._current_component["fields"]
             res.interfaces = self._current_component["interfaces"]
+            res.dependencyRanges = self._current_component.get("dependencyRanges", [])
             res.annotations.extend(self.pending_annotations)
         self.pending_annotations = []
         del self._current_component
@@ -392,6 +403,8 @@ class ASTGenerator(GASDParserVisitor):
         elif ctx.DEPENDENCIES_KW():
             list_node = ctx.list_literal()
             self._current_component["dependencies"] = [v.getText().strip('"') for v in list_node.value()]
+            if self.cpc:
+                self._current_component["dependencyRanges"] = [self._get_span(v) for v in list_node.value()]
             if "*" in list_node.getText():
                 self._current_component["dependencies"].append("*")
         elif ctx.INTERFACE_KW():
@@ -650,14 +663,20 @@ class ASTGenerator(GASDParserVisitor):
             action=action["action"], target=action["target"], stepReference=action.get("stepReference"),
             **fields, **location,
         )
-        for name in ("createdType", "validatedType", "targetSyntax", "permissiveAction"):
+        self._copy_action_syntax(step, action)
+        return step
+
+    @staticmethod
+    def _copy_action_syntax(step, action):
+        for name in ("createdType", "validatedType", "targetSyntax", "valueSyntax", "destinationSyntax",
+                     "permissiveAction", "proseCreate"):
             if name in action:
                 setattr(step, name, action[name])
-        return step
 
     def _cpc_action_step(self, ctx, branch=None):
         action = self.visit(ctx)
-        step = self._action_step(action, self._get_loc(ctx), annotations=action["annotations"])
+        step = self._action_step(action, self._get_loc(ctx), annotations=action["annotations"],
+                                 asBinding=action.get("asBinding"), typePath=action.get("typePath"))
         step.branch = branch
         return step
 
@@ -673,6 +692,8 @@ class ASTGenerator(GASDParserVisitor):
         cases = [self.visit(c) for c in ctx.match_case()]
         node = MatchNode(expression=expr_text, cases=cases, **loc)
         node.permissiveSubject = ctx.expr() is None
+        if self.cpc and ctx.expr() is not None:
+            node.targetSyntax = self._read_step_expression(ctx.expr())
         return node
 
     def visitMatch_case(self, ctx: GASDParser.Match_caseContext):
@@ -690,6 +711,7 @@ class ASTGenerator(GASDParserVisitor):
                 steps = []
             case = MatchCase(condition=" | ".join(patterns), target="")
             case.patterns = patterns
+            case.patternSyntax = []
             case.steps = steps
             case.patternIssue = None
             for pattern in ctx.match_pattern():
@@ -700,9 +722,26 @@ class ASTGenerator(GASDParserVisitor):
                 if len(tokens) != 1:
                     case.patternIssue = self._get_loc(pattern)
                     break
+                if tokens[0].type == GASDParser.DEFAULT_KW and pattern.CONTAINS_KW() is None:
+                    continue
+                if pattern.expr() is not None:
+                    syntax = self._read_step_expression(pattern.expr())
+                else:
+                    token = tokens[0]
+                    syntax = StepExpression("String", token.text, token.line, token.column, self.source_file,
+                                            value=literal_eval(token.text))
+                case.patternSyntax.append((pattern.CONTAINS_KW() is not None, syntax))
             case.permissiveSyntax = (ctx.ARROW() is None or ctx.match_case_block_items() is not None
                                      or ctx.expr() is not None or not steps)
-            for key, value in self._get_loc(ctx).items():
+            end = ctx.stop
+            tokens = ctx.parser.getTokenStream().tokens
+            while end.tokenIndex > ctx.start.tokenIndex and (
+                end.channel != Token.DEFAULT_CHANNEL or end.type in (
+                    GASDParser.NEWLINE, GASDParser.INDENT, GASDParser.DEDENT, Token.EOF,
+                )
+            ):
+                end = tokens[end.tokenIndex - 1]
+            for key, value in self._get_span(ctx, stop=end).items():
                 setattr(case, key, value)
             return case
         cond = ctx.getChild(0).getText()
@@ -902,10 +941,54 @@ class ASTGenerator(GASDParserVisitor):
         if ctx.action_id() is not None:
             result["permissiveAction"] = True
         if self.cpc:
+            if ctx.CREATE_KW():
+                result["proseCreate"] = any(
+                    token.start.type == GASDParser.STRING_LITERAL for token in ctx.permissive_action_token()
+                )
+            elif ctx.VALIDATE_KW():
+                result["targetSyntax"] = self._read_step_expression(ctx.expr(0))
+            elif ctx.PERSIST_KW():
+                result["targetSyntax"] = self._read_step_expression(ctx.expr(0))
+                if ctx.VIA_KW():
+                    result["destinationSyntax"] = self._read_step_expression(ctx.expr(1))
+            elif ctx.UPDATE_KW():
+                result.update(self._update_operands(ctx))
             if not result["action"]:
                 result["action"] = ctx.start.text
             result["annotations"] = self._cpc_annotations(ctx)
         return result
+
+    def _update_operands(self, ctx):
+        tokens = ctx.parser.getTokenStream().tokens[ctx.start.tokenIndex + 1:ctx.stop.tokenIndex + 1]
+        depth = 0
+        separator = None
+        for index, token in enumerate(tokens):
+            if token.channel != Token.DEFAULT_CHANNEL:
+                continue
+            if token.text in {"(", "[", "{"}:
+                depth += 1
+            elif token.text in {")", "]", "}"}:
+                depth -= 1
+            elif depth == 0 and token.text == "SET":
+                separator = index
+            elif depth == 0 and token.type == GASDParser.EQUALS:
+                left = parse_fragment(tokens[:index if separator is None else separator], "expr")
+                right = parse_fragment(tokens[index + 1:], "expr")
+                target = self._read_step_expression(left) if left is not None else None
+                if target is not None and separator is not None:
+                    fields = [t for t in tokens[separator + 1:index] if t.channel == Token.DEFAULT_CHANNEL]
+                    if (len(fields) % 2 != 1 or any(t.type != GASDParser.DOT for t in fields[1::2])
+                            or any(not re.fullmatch(r"[\w-]+", t.text) for t in fields[::2])):
+                        return {"valueSyntax": self._read_step_expression(right) if right is not None else None}
+                    for field in fields[::2]:
+                        target = StepExpression(
+                            "Member", f"{target.text}.{field.text}", target.line, target.column, self.source_file,
+                            value=field.text, operands=(target,), end_line=field.line,
+                            end_column=field.column + len(field.text),
+                        )
+                return {"targetSyntax": target,
+                        "valueSyntax": self._read_step_expression(right) if right is not None else None}
+        return {}
 
     def visitControl_flow(self, ctx: GASDParser.Control_flowContext):
         loc = self._get_loc(ctx)
@@ -956,9 +1039,7 @@ class ASTGenerator(GASDParserVisitor):
                         branch.otherwiseAction = parsed["action"]
                         branch.otherwiseTarget = parsed["target"]
                         branch.target = f"{parsed['action']} {parsed['target']}".strip()
-                        for name in ("createdType", "validatedType", "targetSyntax"):
-                            if name in parsed:
-                                setattr(branch, name, parsed[name])
+                        self._copy_action_syntax(branch, parsed)
                 result["subSteps"] = [branch]
             return result
             
@@ -1089,6 +1170,10 @@ class ASTGenerator(GASDParserVisitor):
         result = FlowStepNode(stepNumber=None, action="PROPERTY", target=f"{name}: {val}", **loc)
         if self.cpc:
             result.annotations = self._cpc_annotations(ctx)
+            result.fieldName = name
+            result.fieldRange = self._get_span(ctx.soft_id())
+            if ctx.expr() is not None:
+                result.targetSyntax = self._read_step_expression(ctx.expr())
         return result
 
     def visitContract_def(self, ctx: GASDParser.Contract_defContext):
@@ -1259,9 +1344,11 @@ class ASTGenerator(GASDParserVisitor):
             name = sl[0].getText().strip('"\'') if sl else "Unknown"
         
         affects = []
+        affected_values = []
         if ctx.AFFECTS_KW() and ctx.list_literal():
-            for v in ctx.list_literal().value():
-                affects.append(v.getText().strip('"\''))
+            affected_values = [child for child in ctx.list_literal().children
+                               if isinstance(child, GASDParser.ValueContext) or child.getText() == "*"]
+            affects = [v.getText().strip('"\'') for v in affected_values]
         
         consequence = None
         if ctx.CONSEQUENCE_KW() and sl:
@@ -1270,6 +1357,22 @@ class ASTGenerator(GASDParserVisitor):
         result = AssumptionDefinition(name=name, affects=affects, consequence=consequence, **loc)
         if self.cpc and hasattr(ctx, "annotations"):
             result.annotations = self._visit_anns(ctx.annotations())
+            result.affectRanges = []
+            result.affectKeys = []
+            for node, authored in zip(affected_values, affects):
+                if not isinstance(node, GASDParser.ValueContext):
+                    token = node.getSymbol()
+                    result.affectRanges.append({"line": token.line, "column": token.column,
+                                                "endLine": token.line, "endColumn": token.column + len(token.text)})
+                    result.affectKeys.append(authored)
+                    continue
+                result.affectRanges.append(self._get_span(node))
+                primary = node.primary_expr()
+                annotation = self.visit(primary.annotation()) if primary and primary.annotation() else None
+                result.affectKeys.append(
+                    (annotation.name, tuple((arg.key, arg.value.strip('"\'')) for arg in annotation.arguments or ()))
+                    if annotation is not None else authored
+                )
         return result
 
     def visitConstraint_stmt(self, ctx: GASDParser.Constraint_stmtContext):

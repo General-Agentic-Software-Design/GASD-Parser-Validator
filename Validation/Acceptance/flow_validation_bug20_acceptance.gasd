@@ -1,0 +1,9 @@
+VERSION 1.2
+CONTEXT: "BUG-20 CLI acceptance"
+TARGET: "Python3"
+NAMESPACE: "validation.acceptance.flow_validation_bug20"
+TRACE: "BUG-20", "AT-BUG20-001", "AT-BUG20-002", "AT-BUG20-003"
+
+CONSTRAINT: "AT-BUG20-001: Export a flow with quoted IF and ENSURE guards using JSON on stdout, JSON with a destination, and a destination with the human report. Confirm two advisory warnings at the literal ranges, successful status, intact branch actions, and resolvable inventory pointers and byte fingerprints. Ordinary validation succeeds without proof-readiness diagnostics."
+CONSTRAINT: "AT-BUG20-002: Typed Boolean guards and returns export without advisories. A dynamic member in a comparison or a dynamic return receives an advisory and retains its type and input or producer link. A concrete projection from a generic container, a presence test, and an explicit type test need no additional observation evidence."
+CONSTRAINT: "AT-BUG20-003: Export a typed MATCH selector and typed patterns with DEFAULT and source ranges. Export resolved CREATE, UPDATE, PERSIST, and VALIDATE operands with source ranges, including linked step results and explicit type bindings."

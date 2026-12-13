@@ -65,10 +65,10 @@ def test_nested_flow_steps_and_grouped_member_result():
 TYPE Envelope:
     receipt: Receipt
 
-FLOW read_message() -> String:
+FLOW read_message(input: Receipt) -> String:
     3. IF true:
         1. CREATE Envelope:
-            receipt = null
+            receipt = input
         2. RETURN (result_of(STEP 1).receipt.message)
 ''')
     original, _ = pipeline(ast, "make_receipt")

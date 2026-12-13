@@ -68,7 +68,7 @@ class StepExpressionResolver:
             syntax, syntax.sourceFile, assertion_location=location_from_type(syntax),
         )
 
-    def _declared_type(self, contract):
+    def declared_type(self, contract):
         symbol = self.pipeline.symbol_table.resolve(contract.qualifiedName)
         return symbol.nodeLink if symbol is not None and symbol.kind == SymbolKind.Type else None
 
@@ -78,7 +78,7 @@ class StepExpressionResolver:
         if expected.literalValue is not None:
             literal = literal_type_value(expected.literalValue)
             return value is not None and type(literal) is type(value) and literal == value
-        declaration = self._declared_type(expected)
+        declaration = self.declared_type(expected)
         values = expected.enumValues or (declaration.enumValues if declaration else ())
         if values and value is not None:
             return any(type(value) is type(item) and value == item
@@ -87,6 +87,22 @@ class StepExpressionResolver:
             return True
         payload = _payload(expected)
         return payload is not None and (actual.baseType == "Null" or self._matches(actual, payload, value))
+
+    def require_type(self, expression, expected, syntax, purpose, code):
+        items = getattr(expression, "items", ())
+        if items and expression.kind == expected.baseType and expected.args:
+            if expression.kind == "List":
+                for item, operand in zip(items, syntax.operands):
+                    self.require_type(item, expected.args[0], operand, purpose, code)
+            elif expression.kind == "Map" and len(expected.args) == 2:
+                for key, item, operand in zip(syntax.value, items, syntax.operands):
+                    item_type = expected if key is None else expected.args[1]
+                    self.require_type(item, item_type, operand, purpose, code)
+        if not self._matches(expression.type, expected, _literal_value(expression)):
+            raise SemanticError(
+                f"{purpose} has type {describe_step_result_type(expression.type)}, "
+                f"expected {describe_step_result_type(expected)}.", location(syntax), code=code,
+            )
 
     @staticmethod
     def _operand_error(purpose):
@@ -100,18 +116,20 @@ class StepExpressionResolver:
             purpose, "PostconditionTypeMismatch",
         )
 
-    def _field(self, contract, name, syntax, checked, purpose):
+    def field_type(self, contract, name, syntax, checked, purpose):
         value_type = _payload(contract) or contract
         kind = value_type.baseType
         if kind == "Any":
             return value_type
-        declaration = self._declared_type(value_type)
+        declaration = self.declared_type(value_type)
         if declaration is not None and name in declaration.fields:
             return declaration.fields[name].typeRef
         if name in getattr(value_type, "recordFields", {}):
             return value_type.recordFields[name]
         if (kind in _SIZED and name == "length") or (kind in {"List", "Map"} and name == "count"):
             return TypeContract("Integer")
+        if kind == "Map" and len(value_type.args) == 2 and value_type.args[0].baseType in {"String", "Any"}:
+            return value_type.args[1]
         if kind == "List" and (name == "first" or name.isdigit()):
             return value_type.args[0] if value_type.args else TypeContract("Any")
         if kind == "Result":
@@ -223,8 +241,18 @@ class StepExpressionResolver:
         kind = syntax.kind
         value = syntax.value
         details = {}
+        items = None
         if kind == "Reference":
             result = bindings.get(refinement_key(syntax)) or bindings.get(value)
+            if purpose in {"PERSIST value", "PERSIST destination"}:
+                symbol = self.pipeline._resolve_flow_symbol(value, self.flow)
+                allowed = ({SymbolKind.Type} if purpose == "PERSIST value"
+                           else {SymbolKind.Component, SymbolKind.Resource, SymbolKind.Type})
+                if symbol and symbol.kind in allowed and not getattr(symbol, "_builtin", False):
+                    declared = TypeContract(symbol.nodeLink.name, qualified_name=symbol.nodeLink.fqn)
+                    if result is None or step_result_types_match(result, declared):
+                        result = declared
+                        details["symbolId"] = symbol.nodeLink.id
             if result is None and value == "result" and purpose == "POSTCONDITION":
                 result = self.result_type(step)
             if result is None and value == "stdout":
@@ -236,15 +264,43 @@ class StepExpressionResolver:
         elif kind == "StepReference":
             return self._steps(syntax, step, bindings, checked, purpose)
         elif kind == "Member":
-            subject = self.resolve(syntax.operands[0], bindings, step, checked=checked, purpose=purpose)
-            result = bindings.get(refinement_key(syntax)) or self._field(subject.type, value, syntax, checked, purpose)
-            details["receiver"] = subject.to_dict()
+            symbol = (self.pipeline._resolve_flow_symbol(syntax.text, self.flow)
+                      if purpose in {"PERSIST value", "PERSIST destination"}
+                      and member_path(syntax)[0].value not in bindings else None)
+            if symbol and symbol.kind in {SymbolKind.Type, SymbolKind.Component, SymbolKind.Resource}:
+                result = TypeContract(symbol.nodeLink.name, qualified_name=symbol.nodeLink.fqn)
+                details["symbolId"] = symbol.nodeLink.id
+                details["receiver"] = self.resolve(syntax.operands[0], bindings, step, checked=False,
+                                                   purpose=purpose).to_dict()
+            else:
+                subject = self.resolve(syntax.operands[0], bindings, step, checked=checked, purpose=purpose)
+                result = bindings.get(refinement_key(syntax)) or self.field_type(subject.type, value, syntax, checked, purpose)
+                details["receiver"] = subject.to_dict()
         elif kind == "Call":
             result, value, details = self._call(syntax, bindings, step, checked, purpose, strategy_only)
         elif kind == "Transform":
             operand = self.resolve(syntax.operands[0], bindings, step, checked=checked, purpose=purpose)
             details["operand"] = operand.to_dict()
             result = TypeContract("Any")
+        elif kind in {"List", "Map"}:
+            items = [self.resolve(operand, bindings, step, checked=checked, purpose=purpose)
+                     for operand in syntax.operands]
+            if kind == "List":
+                details["items"] = [item.to_dict() for item in items]
+                result = TypeContract("List", args=[self._common_type([item.type for item in items])])
+            else:
+                types = []
+                entries = []
+                for key, item, operand in zip(value, items, syntax.operands):
+                    if key is None:
+                        self.require_type(item, TypeContract("Map", args=[TypeContract("String"), TypeContract("Any")]),
+                                          operand, purpose, self._type_error(purpose))
+                        types.append(item.type.args[1] if len(item.type.args) == 2 else TypeContract("Any"))
+                    else:
+                        types.append(item.type)
+                    entries.append({"key": key, "value": item.to_dict()})
+                details["entries"] = entries
+                result, value = TypeContract("Map", args=[TypeContract("String"), self._common_type(types)]), None
         elif kind == "Logical":
             left = self.resolve(syntax.operands[0], bindings, step, checked=checked, purpose=purpose)
             if checked:
@@ -291,10 +347,19 @@ class StepExpressionResolver:
                                     code=self._operand_error(purpose))
             value, result = syntax.text, TypeContract("Any")
         details["sourceMap"] = location(syntax).to_dict()
-        return ResolvedExpression(kind, result, value, details=details)
+        expression = ResolvedExpression(kind, result, value, details=details)
+        if items is not None:
+            expression.items = items
+        return expression
+
+    @staticmethod
+    def _common_type(types):
+        if types and all(step_result_types_match(types[0], item) for item in types[1:]):
+            return types[0]
+        return TypeContract("Any")
 
     def require_boolean(self, expression, syntax, purpose):
-        if not self._matches(expression.type, TypeContract("Boolean")):
+        if not step_result_types_match(expression.type, TypeContract("Boolean")):
             raise SemanticError(
                 f"{purpose} requires a Boolean expression, received {describe_step_result_type(expression.type)}.",
                 location(syntax), code=self._type_error(purpose),
@@ -310,15 +375,27 @@ class StepExpressionResolver:
                 return both, self._common_bindings(false, only_left)
             only_right, neither = self.guard_bindings(syntax.operands[1], false, step)
             return self._common_bindings(true, only_right), neither
+        if syntax.kind == "Is":
+            operand = syntax.operands[0]
+            key = refinement_key(operand)
+            if key is not None:
+                actual = self.resolve(operand, bindings, step, purpose="guard").type
+                asserted = self.asserted_type(syntax.asserted_type)
+                if actual.baseType == "Any" and asserted.baseType != "Any":
+                    return {**bindings, key: asserted}, bindings
+            return bindings, bindings
         if syntax.kind != "Comparison" or syntax.operator not in {"==", "!="}:
             return bindings, bindings
         left, right = syntax.operands
-        if left.kind == "Null":
+        if left.kind in {"Null", "Boolean"}:
             left, right = right, left
         key = refinement_key(left)
-        if key is None or right.kind != "Null":
+        if key is None or right.kind not in {"Null", "Boolean"}:
             return bindings, bindings
         operand = self.resolve(left, bindings, step, purpose="guard")
+        if right.kind == "Boolean":
+            equal = {**bindings, key: TypeContract("Boolean")} if operand.type.baseType == "Any" else bindings
+            return (equal, bindings) if syntax.operator == "==" else (bindings, equal)
         payload = _payload(operand.type)
         if payload is None:
             return bindings, bindings
@@ -333,4 +410,5 @@ class StepExpressionResolver:
 
 
 def location_from_type(syntax):
-    return SourceRange(syntax.sourceFile, syntax.line, syntax.column, syntax.line, syntax.column)
+    return SourceRange(syntax.sourceFile, syntax.line, syntax.column,
+                       syntax.endLine or syntax.line, syntax.endColumn or syntax.column)

@@ -1,0 +1,9 @@
+VERSION 1.2
+CONTEXT: "BUG-20 negative validation"
+TARGET: "Python3"
+NAMESPACE: "validation.negative.flow_validation_bug20"
+TRACE: "BUG-20", "NT-BUG20-001", "NT-BUG20-002", "NT-BUG20-003"
+
+CONSTRAINT: "NT-BUG20-001: Reject bare Integer and unrefined Any Boolean guards at the operands. Reject an incompatible MATCH pattern even with DEFAULT. Use the source span for invalid decision targets and component dependencies."
+CONSTRAINT: "NT-BUG20-002: In a mixed source report an invalid CREATE type, unknown and duplicate fields, incompatible or unresolved values, bad UPDATE fields and values, both unresolved PERSIST operands, unresolved VALIDATE operands or targets, and an incompatible VALIDATE binding. Retain independent errors in later flows and branches."
+CONSTRAINT: "NT-BUG20-003: Reject a numbered result absent on a continuing recovery path and a numbered dependency from an enclosing block to a nested branch step. Preserve valid controls for the corresponding producer links."

@@ -129,6 +129,24 @@ def _read_value(ctx, locate, read_reference, location):
         return StepExpression("Annotation", text, **location, value=text)
     value = primary.base_value() if primary is not None else None
     if value is not None:
+        if value.list_literal() is not None:
+            collection = value.list_literal()
+            if not (collection.named_arg() or collection.ASTERISK()):
+                return StepExpression("List", text, **location, operands=tuple(
+                    _read_value(item, locate, read_reference, expression_span(item, locate))
+                    for item in collection.value()
+                ))
+        if value.map_literal() is not None:
+            entries = value.map_literal().map_entry()
+            keys = []
+            for entry in entries:
+                if entry.STRING_LITERAL() is not None:
+                    keys.append(literal_eval(entry.STRING_LITERAL().getText()))
+                else:
+                    keys.append(entry.soft_id().getText() if entry.soft_id() is not None else None)
+            return StepExpression("Map", text, **location, value=tuple(keys), operands=tuple(
+                read_expression(entry.expr(), locate, read_reference) for entry in entries
+            ))
         if value.STRING_LITERAL() is not None:
             try:
                 literal = literal_eval(text)

@@ -33,7 +33,7 @@ COMPONENT FusionChecks:
         improves_confidence(fused: List<DetectedObject>, lidar: List<Any>, camera: List<DetectedObject>) -> Boolean
 
 ASSUMPTION "LIDAR signal-to-noise ratio > 10dB":
-    AFFECTS: [FusionEngine.merge_sensors]
+    AFFECTS: [merge_sensors]
     CONSEQUENCE: "Object localization precision drops below 5cm safety limit"
 
 /// Formal model for sensor fusion (Kalman Filter stability)
