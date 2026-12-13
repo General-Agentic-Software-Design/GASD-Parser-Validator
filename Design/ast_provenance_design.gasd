@@ -16,6 +16,10 @@ TYPE SourceCapture:
     data: Bytes
     sha512: String
 
+TYPE ParsedSource:
+    tree: Any
+    valid: Boolean
+
 TYPE SourceEntry:
     path: String
     sha512: String
@@ -40,7 +44,7 @@ COMPONENT ParseSource:
     PATTERN: "Adapter"
     INTERFACE:
         read_capture(path: String) -> SourceCapture
-        parse_capture(capture: SourceCapture, source_path: String) -> Any
+        parse_capture(capture: SourceCapture, source_path: String) -> ParsedSource
 
 COMPONENT SemanticArtifact:
     PATTERN: "Adapter"
@@ -92,7 +96,7 @@ CONTRACT ASTProvenance.canonical_content:
 TYPE CapturedInputs:
     pending: List<String>
     seen: List<String>
-    trees: List<Any>
+    trees: List<ParsedSource>
     digests: Map<String, String>
     failures: Integer
 
@@ -117,8 +121,8 @@ COMPONENT SourceQueue:
         dequeue(state: CapturedInputs) -> SourceVisit
         mark_seen(state: CapturedInputs, path: String) -> CapturedInputs
         record_failure(state: CapturedInputs, path: String) -> CapturedInputs
-        append_tree(state: CapturedInputs, tree: Any, entry: SourceEntry) -> CapturedInputs
-        schedule_imports(state: CapturedInputs, tree: Any, importer: String, strict: Boolean) -> CapturedInputs
+        append_tree(state: CapturedInputs, source: ParsedSource, entry: SourceEntry) -> CapturedInputs
+        schedule_imports(state: CapturedInputs, source: ParsedSource, importer: String, strict: Boolean) -> CapturedInputs
 
 COMPONENT ArtifactDelivery:
     PATTERN: "Adapter"
@@ -142,7 +146,7 @@ STRATEGY normalize_source_path @trace("AC-AST-PROVENANCE-014-01", "AC-AST-PROVEN
 
 STRATEGY resolve_file_imports @trace("AC-AST-PROVENANCE-014-01", "AC-AST-PROVENANCE-014-04") AS AST_FILE_IMPORT_PATHS:
     ALGORITHM: "For validated semantic exports, resolve each import against captured namespaces or the importer directory, using the current directory for stdin. Queue file imports regardless of suffix and report unresolved imports before semantic publication."
-    INPUT: tree: Any, importer: String, strict: Boolean
+    INPUT: source: ParsedSource, importer: String, strict: Boolean
     OUTPUT: List<String>
 
 FLOW capture_source(input_path: String) -> SourceCapture:
@@ -174,7 +178,7 @@ FLOW capture_source_queue(state: CapturedInputs, strict: Boolean) -> CapturedInp
     6. APPLY STRATEGY normalize_source_path(result_of(step 2).path)
         ON_ERROR: RETURN capture_source_queue(SourceQueue.record_failure(result_of(step 4), result_of(step 2).path), strict)
     7. ACHIEVE "Call ParseSource.parse_capture(result_of(step 5), result_of(step 2).path)"
-        POSTCONDITION: result IS Any
+        POSTCONDITION: result IS ParsedSource
         ON_ERROR: RETURN capture_source_queue(SourceQueue.record_failure(result_of(step 4), result_of(step 2).path), strict)
     8. IF result_of(step 7).valid == false:
         RETURN capture_source_queue(SourceQueue.record_failure(result_of(step 4), result_of(step 2).path), strict)

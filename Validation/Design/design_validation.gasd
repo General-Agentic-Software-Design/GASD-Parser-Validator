@@ -11,35 +11,39 @@ TARGET: "GASD Agent"
 NAMESPACE: "GASD-Validator.Validation.Design"
 TRACE: "US-V2-001", "US-PARSER-007"
 
+TYPE DefaultCliFlow:
+    matchesComponentSequence: Boolean
+    defaultMode: String
+
 FLOW validate_core_architecture():
     // --- Phase 1: Parsing ---
-    1. ACHIEVE "Verify GASDParser Interface":
-        POSTCONDITION: result == true // "Design/ast_design.gasd declares GASDParser.parse as an interface method"
+    1. ACHIEVE "Verify that Design/ast_design.gasd declares GASDParser.parse as an interface method":
+        POSTCONDITION: result IS Boolean
         @trace(#AC-V2-001-01) AS ACHIEVE_DSGN_P_TRACE
     
     // --- Phase 2: AST Generation ---
-    2. ACHIEVE "Verify ASTGenerator Interface with version aware logic":
-        POSTCONDITION: result == true // "Design/ast_design.gasd declares ASTGenerator.generate as an interface method"
+    2. ACHIEVE "Verify that Design/ast_design.gasd declares ASTGenerator.generate as an interface method":
+        POSTCONDITION: result IS Boolean
         @trace(#AC-V2-001-03) AS ACHIEVE_DSGN_A_TRACE
 
     // --- Phase 3: Validation ---
-    3. ACHIEVE "Verify ValidationPipeline strict compliance":
-        POSTCONDITION: result == true // "Design/semantic_validation_design.gasd declares ValidationPipeline.validate as an interface method"
+    3. ACHIEVE "Verify that Design/semantic_validation_design.gasd declares ValidationPipeline.validate as an interface method":
+        POSTCONDITION: result IS Boolean
         @trace(#AC-V2-001-02) AS ACHIEVE_DSGN_V_TRACE
 
     // --- Phase 4: CLI Flag Logic ---
-    4. ACHIEVE "Verify GASDCLI flag consolidation compliance":
-        POSTCONDITION: result == true // "Design/cli_design.gasd declares GASDCLI.main as the CLI entry point"
+    4. ACHIEVE "Verify that Design/cli_design.gasd declares GASDCLI.main as the CLI entry point":
+        POSTCONDITION: result IS Boolean
         @trace(#AC-PARSER-007-01) AS ACHIEVE_DSGN_C_TRACE
     
-    5. ENSURE "All designed core components are formally validated"
+    5. ENSURE result_of(step 1) AND result_of(step 2) AND result_of(step 3) AND result_of(step 4)
         OTHERWISE THROW "Design Validation Failure"
 
 FLOW validate_system_flow():
-    1. ACHIEVE "Verify Execution Flow: CLI -> Parser -> ASTGen -> Validator":
-        POSTCONDITION: result == true // "Flow sequence matches component_design.gasd"
+    1. ACHIEVE "Compare the default CLI mode and parser, AST generator and validator sequence with component_design.gasd":
+        POSTCONDITION: result IS DefaultCliFlow
         @trace(#AC-V2-001-01, #AC-PARSER-007-01) AS ACHIEVE_DSGN_F_TRACE
-    2. ENSURE "Output mode defaults to --ast-sem"
+    2. ENSURE result_of(step 1).matchesComponentSequence AND result_of(step 1).defaultMode == "--ast-sem"
         OTHERWISE THROW "Flow Verification Failure: Incorrect Default Mode"
 
 // ===================================================================

@@ -11,102 +11,150 @@ TARGET: "GASD Agent"
 NAMESPACE: "GASD-Validator.Validation.SemanticRegistry"
 TRACE: "US-V2-002"
 
+TYPE AnnotationVerification:
+    structural: Optional<String>
+    runtime: Optional<String>
+    environmental: Optional<String>
+
 FLOW validate_standard_annotations():
     // --- Data Validation ---
     
     1. ACHIEVE "Verify @range(min, max)":
         POSTCONDITION:
+            result IS AnnotationVerification
             result.structural == "AST_PATTERN_MATCH"
             result.runtime == "PROPERTY_BASED_TEST"
         @trace(#AC-V2-002-02) AS ACHIEVE_REG_01_TRACE
     
     2. ACHIEVE "Verify @min_length(n)":
-        POSTCONDITION: result.structural == "AST_PATTERN_MATCH"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.structural == "AST_PATTERN_MATCH"
         @trace(#AC-V2-002-02) AS ACHIEVE_REG_02_TRACE
     
     3. ACHIEVE "Verify @max_length(n)":
-        POSTCONDITION: result.structural == "AST_PATTERN_MATCH"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.structural == "AST_PATTERN_MATCH"
         @trace(#AC-V2-002-02) AS ACHIEVE_REG_03_TRACE
     
     4. ACHIEVE "Verify @format(fmt)":
-        POSTCONDITION: result.structural == "AST_PATTERN_MATCH"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.structural == "AST_PATTERN_MATCH"
         @trace(#AC-V2-002-02) AS ACHIEVE_REG_04_TRACE
     
     5. ACHIEVE "Verify @unique(scope)":
-        POSTCONDITION: result.environmental == "ASSUMPTION_STATEMENT"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-02) AS ACHIEVE_REG_05_TRACE
     
     6. ACHIEVE "Verify @default(val)":
-        POSTCONDITION: result.structural == "AST_PATTERN_MATCH"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.structural == "AST_PATTERN_MATCH"
         @trace(#AC-V2-002-02) AS ACHIEVE_REG_06_TRACE
     
     7. ACHIEVE "Verify @constraint(desc)":
-        POSTCONDITION: result.runtime == "PROPERTY_BASED_TEST"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.runtime == "PROPERTY_BASED_TEST"
         @trace(#AC-V2-002-02) AS ACHIEVE_REG_07_TRACE
 
     // --- Architectural ---
     
     8. ACHIEVE "Verify @injectable":
-        POSTCONDITION: result.environmental == "ASSUMPTION_STATEMENT"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-03) AS ACHIEVE_REG_08_TRACE
     
     9. ACHIEVE "Verify @mockable":
-        POSTCONDITION: result.structural == "AST_PATTERN_MATCH"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.structural == "AST_PATTERN_MATCH"
         @trace(#AC-V2-002-03) AS ACHIEVE_REG_09_TRACE
     
     10. ACHIEVE "Verify @transaction_type(ACID)":
-        POSTCONDITION: result.environmental == "ASSUMPTION_STATEMENT"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-03) AS ACHIEVE_REG_10_TRACE
     
     11. ACHIEVE "Verify @transaction_type(SAGA)":
-        POSTCONDITION: result.runtime == "PROPERTY_BASED_TEST"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.runtime == "PROPERTY_BASED_TEST"
         @trace(#AC-V2-002-03) AS ACHIEVE_REG_11_TRACE
 
     // --- Implementation ---
     
     12. ACHIEVE "Verify @async":
-        POSTCONDITION: result.environmental == "ASSUMPTION_STATEMENT"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-04) AS ACHIEVE_REG_12_TRACE
     
     13. ACHIEVE "Verify @retry(n)":
-        POSTCONDITION: result.runtime == "PROPERTY_BASED_TEST"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.runtime == "PROPERTY_BASED_TEST"
         @trace(#AC-V2-002-04) AS ACHIEVE_REG_13_TRACE
     
     14. ACHIEVE "Verify @timeout(ms)":
-        POSTCONDITION: result.environmental == "ASSUMPTION_STATEMENT"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-04) AS ACHIEVE_REG_14_TRACE
     
     15. ACHIEVE "Verify @external":
-        POSTCONDITION: result.runtime == "PROPERTY_BASED_TEST"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.runtime == "PROPERTY_BASED_TEST"
         @trace(#AC-V2-002-04) AS ACHIEVE_REG_15_TRACE
     
     16. ACHIEVE "Verify @hash(algo)":
-        POSTCONDITION: result.structural == "AST_PATTERN_MATCH"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.structural == "AST_PATTERN_MATCH"
         @trace(#AC-V2-002-04) AS ACHIEVE_REG_16_TRACE
     
     17. ACHIEVE "Verify @circuit_breaker":
-        POSTCONDITION: result.runtime == "PROPERTY_BASED_TEST"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.runtime == "PROPERTY_BASED_TEST"
         @trace(#AC-V2-002-04) AS ACHIEVE_REG_17_TRACE
     
     18. ACHIEVE "Verify @cacheable(ttl)":
-        POSTCONDITION: result.environmental == "ASSUMPTION_STATEMENT"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-04) AS ACHIEVE_REG_18_TRACE
     
     19. ACHIEVE "Verify @idempotent":
-        POSTCONDITION: result.runtime == "PROPERTY_BASED_TEST"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.runtime == "PROPERTY_BASED_TEST"
         @trace(#AC-V2-002-04) AS ACHIEVE_REG_19_TRACE
 
     // --- Extended ---
     
     20. ACHIEVE "Verify @sensitive":
-        POSTCONDITION: result.environmental == "ASSUMPTION_STATEMENT"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-05) AS ACHIEVE_REG_20_TRACE
     
     21. ACHIEVE "Verify @authorized(role)":
-        POSTCONDITION: result.environmental == "ASSUMPTION_STATEMENT"
+        POSTCONDITION:
+            result IS AnnotationVerification
+            result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-05) AS ACHIEVE_REG_21_TRACE
 
-    22. ENSURE "All 21 standard annotations are present in the registry"
+    22. ACHIEVE "Count distinct standard annotations found in the registry among the 21 names checked above":
+        POSTCONDITION: result IS Integer
+    23. ENSURE result_of(step 22) == 21
         OTHERWISE THROW "Incomplete Annotation Registry"
 
 // ===================================================================

@@ -18,23 +18,23 @@ FLOW test_semast_global_invariant_enforcement():
     @trace("AT-X-SEMAST-009-01", "AC-X-SEMAST-009-01") AS TRACE_AT_X_SEMAST_009_01
     1. ACHIEVE "Define a global CONSTRAINT in File A"
         POSTCONDITION: result == true // "File A declares the global constraint used by the cross-file test"
-    2. ACHIEVE "Create a construct in File B that violates it"
-        POSTCONDITION: result == true // "ConstraintValidator detects the violation across the compilation unit"
-    3. ENSURE "ConstraintValidator detects the violation across the compilation unit"
+    2. ACHIEVE "Create a construct in File B that violates it. Check that ConstraintValidator detects the violation across the compilation unit"
+        POSTCONDITION: result IS Boolean
+    3. ENSURE result_of(step 2) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_constraint_conflict_detection():
     @trace("AT-X-SEMAST-009-02", "AC-X-SEMAST-009-02") AS TRACE_AT_X_SEMAST_009_02
-    1. ACHIEVE "Define conflicting global constraints in File A and File B"
-        POSTCONDITION: result == true // "Registry detects the conflict and raises a configuration error"
-    2. ENSURE "Registry detects the conflict and raises a configuration error"
+    1. ACHIEVE "Define conflicting global constraints in File A and File B. Check that the registry detects the conflict and raises a configuration error"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_deterministic_validation_order():
     @trace("AT-X-SEMAST-009-03", "AC-X-SEMAST-009-03") AS TRACE_AT_X_SEMAST_009_03
-    1. ACHIEVE "Run validation on a project with multiple interdependent constraints"
-        POSTCONDITION: result == true // "Validation errors are reported in a stable, deterministic order regardless of file input sequence"
-    2. ENSURE "Validation errors are reported in a stable, deterministic order regardless of file input sequence"
+    1. ACHIEVE "Run validation on a project with multiple interdependent constraints. Check that validation errors are reported in a stable, deterministic order regardless of file input sequence"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -43,7 +43,7 @@ FLOW test_semast_deterministic_validation_order():
 
 FLOW test_semast_invariant_regression_wildcard():
     @trace("RT-X-SEMAST-009-01") AS TRACE_RT_X_SEMAST_009_01
-    1. ACHIEVE "Apply global invariant using a namespace wildcard (Core.*)"
-        POSTCONDITION: result == true // "Correctly applies to all sub-namespaces across all files"
-    2. ENSURE "Correctly applies to all sub-namespaces across all files"
+    1. ACHIEVE "Apply global invariant using a namespace wildcard (Core.*). Check that the invariant applies to every matching sub-namespace across all files"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"

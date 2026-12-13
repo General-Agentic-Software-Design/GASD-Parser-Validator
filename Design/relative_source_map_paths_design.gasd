@@ -38,6 +38,7 @@ COMPONENT PathRelativizer @id("COMP_PATH_REL") AS ID_COMP_PATH_REL:
     /// Walks JSON-compatible structures and relativizes all embedded path strings.
     INTERFACE:
         relativize(obj: Any, cwd: String) -> Any
+        is_absolute(path: String) -> Boolean
 
 // ===================================================================
 // Flows
@@ -56,15 +57,26 @@ FLOW relativize_path(path: String, cwd: String) -> String @id("FLOW_RELAVI_LOGIC
 
 FLOW structural_relativization(obj: Any, cwd: String) -> Any @id("FLOW_STRUCT_REL") AS ID_FLOW_STRUCT:
     @trace("AC-PARSER-010-06") AS ID_STRUCT_TRACE
-    1. IF "obj is a dictionary":
-        ACHIEVE "Relativize each dictionary key and value recursively"
-            POSTCONDITION: result == true // "The dictionary preserves its entries with normalized paths"
-    2. IF "obj is a list":
-        ACHIEVE "Relativize each list item recursively"
-            POSTCONDITION: result == true // "The list preserves its item order"
-    3. IF "obj is a string containing an absolute path":
-        RETURN relativize_path(obj, cwd)
-    4. RETURN obj
+    1. IF obj IS Map:
+        ACHIEVE "Relativize each dictionary key and value recursively, preserving all entries"
+            POSTCONDITION: result IS Map<String, Any>
+        RETURN result
+    2. IF obj IS List:
+        ACHIEVE "Relativize each list item recursively, preserving item order"
+            POSTCONDITION: result IS List<Any>
+        RETURN result
+    3. IF obj IS String:
+        IF PathRelativizer.is_absolute(obj):
+            RETURN relativize_path(obj, cwd)
+        RETURN obj
+    4. IF obj IS Boolean:
+        RETURN obj
+    5. IF obj IS Integer:
+        RETURN obj
+    6. IF obj IS Float:
+        RETURN obj
+    // The only remaining JSON value is null.
+    7. RETURN null
 
 // ===================================================================
 // Constraints

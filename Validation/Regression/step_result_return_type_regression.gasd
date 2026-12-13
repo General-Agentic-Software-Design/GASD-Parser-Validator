@@ -2,14 +2,14 @@ VERSION 1.2
 CONTEXT: "Verify compatibility of type inference with existing step references"
 TARGET: "Python3"
 NAMESPACE: "validation.step_result_return_type.regression"
-TRACE: "BUG-10", "RT-BUG10-01", "BUG-12", "RT-BUG12-01", "RT-SEMAST-006-01"
+TRACE: "BUG-10", "RT-BUG10-01", "BUG-12", "RT-BUG12-01", "RT-SEMAST-006-01", "BUG-21"
 
 FLOW verify_step_result_compatibility():
     1. ACHIEVE "Return an unresolved result from a GASD 1.1 flow, a GASD 1.2 flow with a declared Any return, or a flow without a declared output."
-        POSTCONDITION: result == true // "Each flow still validates and exports a linked reference of type Any."
+        POSTCONDITION: result == true // "Ordinary validation passes. GASD 1.1 exports a linked reference of type Any. GASD 1.2 export reports MissingObservationType on each unresolved RETURN."
     2. ACHIEVE "Return an existing CREATE result in a FLOW with no output declaration and export an incompatible step return in syntax-only mode."
         POSTCONDITION: result == true // "The unannotated flow still validates. Syntax-only mode retains the authored reference without running the return type check."
-    3. ACHIEVE "Make an ACHIEVE with only result != null depend explicitly on an ENSURE, then return the ACHIEVE result from an Any flow."
-        POSTCONDITION: result == true // "Validation passes. The guard is a valid dependency and the RETURN links to the ACHIEVE with operand type Any."
+    3. ACHIEVE "Make an ACHIEVE depend on an ENSURE and return its result from an Any flow. Try result != null and then result IS String."
+        POSTCONDITION: result == true // "Ordinary validation accepts the dependency in both cases. Export requires type evidence and links the typed RETURN to the ACHIEVE with operand type String."
     4. ACHIEVE "Export a RETURN that refers to an ENSURE with syntax-only validation."
         POSTCONDITION: result == true // "The syntax AST preserves the textual RETURN operand and has no PASSED semantic marker."

@@ -24,20 +24,24 @@ COMPONENT GasdFileVersionAcceptanceValidation:
         acceptance_metadata_version_ast_output() -> Void
 
 FLOW acceptance_version_marker_with_version() -> Void:
-    1. ACHIEVE "Run gasd_parser --json --ast-sem on a 1.2 file" @trace #AT-PARSER-009-01 AS TRACE_AT_PARSER_009_01
-        POSTCONDITION: result == true // "semantic_validate.gasd_file_version IS '1.2'"
+    1. ACHIEVE "Run gasd_parser --json --ast-sem on a 1.2 file and read semantic_validate.gasd_file_version" @trace #AT-PARSER-009-01 AS TRACE_AT_PARSER_009_01
+        POSTCONDITION: result IS String
+        POSTCONDITION: result == "1.2"
     2. ACHIEVE "Read root metadata object from the same Semantic AST JSON" @trace #AT-PARSER-009-04 AS TRACE_AT_PARSER_009_04_4
-        POSTCONDITION: result == true // "metadata.version IS '1.2'"
-    3. ENSURE "metadata.version equals semantic_validate.gasd_file_version"
+        POSTCONDITION: result IS String
+        POSTCONDITION: result == "1.2"
+    3. ENSURE result_of(step 2) == result_of(step 1)
         OTHERWISE THROW "Version Metadata Mismatch"
     @trace(AC-PARSER-009-02, AC-PARSER-009-05, AC-PARSER-009-06, AT-PARSER-009-01, AT-PARSER-009-04) AS FLOW_ACC_SPECIFIED
 
 FLOW acceptance_version_marker_unknown() -> Void:
-    1. ACHIEVE "Run gasd_parser --json --ast-sem on a legacy file with no version directive" @trace #AT-PARSER-009-02 AS TRACE_AT_PARSER_009_02
-        POSTCONDITION: result == true // "semantic_validate.gasd_file_version IS 'unknown'"
+    1. ACHIEVE "Run gasd_parser --json --ast-sem on a legacy file with no version directive and read semantic_validate.gasd_file_version" @trace #AT-PARSER-009-02 AS TRACE_AT_PARSER_009_02
+        POSTCONDITION: result IS String
+        POSTCONDITION: result == "unknown"
     2. ACHIEVE "Read root metadata object from the same legacy Semantic AST JSON" @trace #AT-PARSER-009-04 AS TRACE_AT_PARSER_009_04_3
-        POSTCONDITION: result == true // "metadata.version IS 'unknown'"
-    3. ENSURE "metadata.version equals semantic_validate.gasd_file_version"
+        POSTCONDITION: result IS String
+        POSTCONDITION: result == "unknown"
+    3. ENSURE result_of(step 2) == result_of(step 1)
         OTHERWISE THROW "Version Metadata Mismatch"
     @trace(AC-PARSER-009-03, AC-PARSER-009-05, AC-PARSER-009-06, AT-PARSER-009-02, AT-PARSER-009-04) AS FLOW_ACC_UNKNOWN
 

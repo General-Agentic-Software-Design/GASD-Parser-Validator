@@ -19,44 +19,52 @@ CONTRACT ASTOutput.ASTOutputRouter.route_ast_output:
         CASE file_written:
             POSTCONDITION: "When supplied, the output path receives the AST JSON"
 
+TYPE OutputConstraints:
+    exclusiveFileWrite: Boolean
+    suppressStdout: Boolean
+    reportOnStderr: Boolean
+    defaultStdout: Boolean
+    identicalContent: Boolean
+    writeErrorHandling: Boolean
+
 FLOW test_design_routing_decision():
     @trace("AC-PARSER-013-01", "AC-PARSER-013-02") AS TRACE_TEST_DESIGN_ROUTING_DECISION
-    1. ACHIEVE "Review DEC_AST_OUTPUT_ROUTING in Design"
-        POSTCONDITION: result == true // "Decision for exclusive file write is extracted"
-    2. ENSURE "CHOSEN strategy uses the existing AST serializer and routes its UTF-8 output to exactly one destination"
+    1. ACHIEVE "Check that DEC_AST_OUTPUT_ROUTING uses the existing serializer and writes UTF-8 bytes to exactly one destination"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Design Mismatch: Destinations do not share a single AST serialization"
 
 FLOW test_design_error_handling_decision():
     @trace("AC-PARSER-013-06") AS TRACE_TEST_DESIGN_ERROR_HANDLING_DECISION
-    1. ACHIEVE "Review DEC_AST_OUTPUT_ERROR in Design"
-        POSTCONDITION: result == true // "Decision for unwritable output file handling is extracted"
-    2. ENSURE "CHOSEN strategy specifies non-zero exit code and stderr error message"
+    1. ACHIEVE "Check that DEC_AST_OUTPUT_ERROR specifies a nonzero exit code and an error message on stderr"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Design Mismatch: Error handling decision does not mandate fail-fast behavior"
 
 FLOW test_ast_output_design_constraint_coverage():
     @trace("AC-PARSER-013-01", "AC-PARSER-013-02", "AC-PARSER-013-03", "AC-PARSER-013-04", "AC-PARSER-013-05", "AC-PARSER-013-06") AS TRACE_TEST_AST_OUTPUT_DESIGN_CONSTRAINT_COVERAGE
     1. ACHIEVE "Examine constraints in Design/ast_output_exclusive_file_design.gasd"
-        POSTCONDITION: result == true // "Constraint set for US-PARSER-013 is extracted"
-    2. ENSURE "Exclusive file write constraint is present"
+        POSTCONDITION: result IS OutputConstraints
+    2. ENSURE result_of(step 1).exclusiveFileWrite
         OTHERWISE THROW "Design Mismatch: Missing CONST_EXCLUSIVE_FILE_WRITE"
-    3. ENSURE "Stdout suppression constraint is present"
+    3. ENSURE result_of(step 1).suppressStdout
         OTHERWISE THROW "Design Mismatch: Missing CONST_NO_STDOUT_JSON"
-    4. ENSURE "The JSON validation report is routed to stderr"
+    4. ENSURE result_of(step 1).reportOnStderr
         OTHERWISE THROW "Design Mismatch: Missing CONST_REPORT_STDERR"
-    5. ENSURE "Default behavior preservation constraint is present"
+    5. ENSURE result_of(step 1).defaultStdout
         OTHERWISE THROW "Design Mismatch: Missing CONST_PRESERVE_DEFAULT"
-    6. ENSURE "Content identity constraint is present"
+    6. ENSURE result_of(step 1).identicalContent
         OTHERWISE THROW "Design Mismatch: Missing CONST_CONTENT_IDENTITY"
-    7. ENSURE "Write error handling constraint is present"
+    7. ENSURE result_of(step 1).writeErrorHandling
         OTHERWISE THROW "Design Mismatch: Missing CONST_WRITE_ERROR_HANDLING"
 
 FLOW test_design_flow_coverage():
     @trace("AC-PARSER-013-01", "AC-PARSER-013-02", "AC-PARSER-013-04") AS TRACE_TEST_DESIGN_FLOW_COVERAGE
-    1. ACHIEVE "Review FLOW_ROUTE_AST in Design"
-        POSTCONDITION: result == true // "Flow for AST output routing is extracted"
-    2. ENSURE "Flow handles both file output and default stdout output paths"
+    1. ACHIEVE "Verify FLOW_ROUTE_AST handles both file output and default stdout output"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Design Mismatch: Routing flow is incomplete"
-    3. ACHIEVE "Review FLOW_HANDLE_ERROR in Design"
-        POSTCONDITION: result == true // "Flow for error handling is extracted"
-    4. ENSURE "Flow emits error to stderr and returns non-zero exit code"
+    3. ACHIEVE "Verify FLOW_HANDLE_ERROR emits an error to stderr and returns a nonzero exit code"
+        POSTCONDITION: result IS Boolean
+    4. ENSURE result_of(step 3) == true
         OTHERWISE THROW "Design Mismatch: Error flow is incomplete"

@@ -1,9 +1,11 @@
 VERSION 1.2
-CONTEXT: "BUG-20 CLI acceptance"
+CONTEXT: "BUG-20 and BUG-21 CLI acceptance"
 TARGET: "Python3"
 NAMESPACE: "validation.acceptance.flow_validation_bug20"
-TRACE: "BUG-20", "AT-BUG20-001", "AT-BUG20-002", "AT-BUG20-003"
+TRACE: "BUG-20", "AT-BUG20-001", "AT-BUG20-002", "AT-BUG20-003", "BUG-21", "AT-BUG21-001", "AT-BUG21-002"
 
-CONSTRAINT: "AT-BUG20-001: Export a flow with quoted IF and ENSURE guards using JSON on stdout, JSON with a destination, and a destination with the human report. Confirm two advisory warnings at the literal ranges, successful status, intact branch actions, and resolvable inventory pointers and byte fingerprints. Ordinary validation succeeds without proof-readiness diagnostics."
-CONSTRAINT: "AT-BUG20-002: Typed Boolean guards and returns export without advisories. A dynamic member in a comparison or a dynamic return receives an advisory and retains its type and input or producer link. A concrete projection from a generic container, a presence test, and an explicit type test need no additional observation evidence."
+CONSTRAINT: "AT-BUG20-001: A validated export reports two ProseGuard errors at the quoted IF and ENSURE literals in both human and JSON reports. Ordinary validation succeeds. Syntax-only output preserves the original actions."
+CONSTRAINT: "AT-BUG20-002: A dynamic comparison operand or return triggers MissingObservationType during validated export. Typed Boolean guards and returns, a concrete projection from a generic container, a presence test and an explicit type test export successfully with valid fingerprints."
 CONSTRAINT: "AT-BUG20-003: Export a typed MATCH selector and typed patterns with DEFAULT and source ranges. Export resolved CREATE, UPDATE, PERSIST, and VALIDATE operands with source ranges, including linked step results and explicit type bindings."
+CONSTRAINT: "AT-BUG21-001: Exercise --json, --ast-output and --ast-combine alone and together, including the default semantic mode. Report proof-readiness failures on stderr, exit 1, leave stdout empty, preserve an existing destination, create no new file and omit all AST digests. Ordinary validation and syntax-only export retain their previous behavior."
+CONSTRAINT: "AT-BUG21-002: A GASD 1.1 ACHIEVE without a postcondition produces a LINT-001 warning in ordinary validation. During validated export, report it once as an error with the same code, message and location. Withhold the AST even if this is the only diagnostic. Preserve INFO severity and successful publication for information-only input."

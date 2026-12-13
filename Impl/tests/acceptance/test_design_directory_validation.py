@@ -1,4 +1,4 @@
-"""Exercise the directory status scenarios traced to BUG-9."""
+"""Exercise directory validation and combined Design and Validation exports."""
 
 import json
 from pathlib import Path
@@ -42,6 +42,21 @@ def test_design_directory_passes_completed_semantic_validation():
     assert f"Pass:            {count}" in result.stderr
     assert "Failed:          0" in result.stderr
     assert "error[" not in result.stderr
+
+
+@pytest.mark.parametrize("directory", ["Design", "Validation"])
+def test_combined_export_has_no_warnings(tmp_path, directory):
+    inputs = ROOT / directory
+    destination = tmp_path / "ast.json"
+    result = run_cli(inputs, "--ast-sem", "--ast-combine", "--ast-output", str(destination))
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == ""
+    assert re.search(r"^Warnings:\s+0$", result.stderr, re.MULTILINE), result.stderr
+    artifact = json.loads(destination.read_bytes())
+    assert artifact["semantic_validate"]["status"] == "PASSED"
+    sources = {(ROOT / source["path"]).resolve() for source in artifact["provenance"]["sources"]}
+    assert set(inputs.rglob("*.gasd")) <= sources
 
 
 def test_aborted_semantic_pass_does_not_count_pending_files_as_passed(collision_directory):
@@ -88,23 +103,66 @@ def test_aborted_semantic_export_preserves_diagnostics_and_destination(collision
         assert (file["errorCount"], file["warningCount"], file["errors"]) == (0, 0, [])
 
 
-def test_completed_semantic_pass_preserves_version_specific_lint_results(tmp_path):
+def test_legacy_lint_warning_blocks_only_validated_export(tmp_path):
+    """AT-BUG21-002. LINT-001 alone blocks publication on legacy input."""
+    path = tmp_path / "legacy.gasd"
+    header = HEADER.replace("VERSION 1.2", "VERSION 1.1")
+    path.write_text(f'{header}FLOW legacy():\n    1. ACHIEVE "Verify result"\n')
+    ordinary = run_cli(path, "--ast-sem")
+    assert ordinary.returncode == 0 and "warning[SEMANTIC LINT-001]" in ordinary.stderr
+    target = tmp_path / "prior.json"
+    target.write_bytes(b"prior\0bytes")
+    human = run_cli(path, "--ast-output", str(target))
+    assert human.returncode == 1 and not human.stdout
+    assert target.read_bytes() == b"prior\0bytes"
+    assert "error[SEMANTIC LINT-001]" in human.stderr and "warning[" not in human.stderr
+    assert "semantic_ast_sha512" not in human.stderr
+    result = run_cli(path, "--json")
+    assert result.returncode == 1 and not result.stdout
+    report = json.loads(result.stderr)
+    assert report["semantic_validate"]["status"] == "FAILED" and "semantic_ast_sha512" not in report
+    row, = report["reports"]
+    assert (row["errorCount"], row["warningCount"], row["success"]) == (1, 0, False)
+    issue, = row["errors"]
+    assert (issue["code"], issue["severity"], issue["location"]["line"]) == ("LINT-001", "ERROR", 5)
+    assert issue["message"] in ordinary.stderr and issue["message"] in human.stderr
+
+
+def test_export_preserves_info_alongside_promoted_warning(tmp_path):
+    path = tmp_path / "annotations.gasd"
+    header = HEADER.replace("VERSION 1.2", "VERSION 1.1")
+    path.write_text(f'{header}TYPE Example @sensitive:\n    name: String\n')
+    result = run_cli(path, "--json")
+    assert result.returncode == 1 and not result.stdout
+    row, = json.loads(result.stderr)["reports"]
+    assert (row["errorCount"], row["warningCount"]) == (1, 0)
+    assert [(issue["code"], issue["severity"]) for issue in row["errors"]] == [
+        ("LINT-011", "INFO"), ("LINT-012", "ERROR"),
+    ]
+
+
+def test_export_promotes_legacy_warning_alongside_strict_error(tmp_path):
     for name, version in (("legacy", "1.1"), ("strict", "1.2")):
         header = HEADER.replace("VERSION 1.2", f"VERSION {version}")
         (tmp_path / f"{name}.gasd").write_text(f'{header}FLOW {name}():\n    1. ACHIEVE "Verify result"\n')
 
+    ordinary = run_cli(tmp_path, "--ast-sem")
+    assert ordinary.returncode == 1
+    assert "Pass:            1" in ordinary.stderr and "Failed:          1" in ordinary.stderr
+    assert ordinary.stderr.count("warning[SEMANTIC LINT-001]") == 1
+    assert ordinary.stderr.count("error[SEMANTIC LINT-001]") == 1
     result = run_cli(tmp_path, "--ast-sem", "--json")
 
     assert result.returncode == 1
     report = json.loads(result.stderr)
-    assert (report["successCount"], report["failureCount"]) == (1, 1)
+    assert (report["successCount"], report["failureCount"]) == (0, 2)
     assert "incompleteCount" not in report
     reports = {Path(file["sourceFile"]).name: file for file in report["reports"]}
-    for name, success, severity in (("legacy", True, "WARNING"), ("strict", False, "ERROR")):
+    for name in ("legacy", "strict"):
         file = reports[f"{name}.gasd"]
-        assert file["success"] is success
+        assert file["success"] is False and file["warningCount"] == 0
         assert "validationStatus" not in file
-        assert [(error["code"], error["severity"]) for error in file["errors"]] == [("LINT-001", severity)]
+        assert [(error["code"], error["severity"]) for error in file["errors"]] == [("LINT-001", "ERROR")]
 
 
 def test_syntax_only_directory_does_not_run_semantic_checks(collision_directory):

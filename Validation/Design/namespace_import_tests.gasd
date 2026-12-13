@@ -10,59 +10,63 @@ CONTEXT: "Compiler / Language Tooling — Namespace Validation"
 TARGET: "TypeScript", "Python3"
 TRACE: "US-SEMAST-009", "US-X-SEMAST-002"
 
+TYPE ImportResolution:
+    namespaceFound: Boolean
+    correctExportResolved: Boolean
+
 // ===================================================================
 // Acceptance Tests
 // ===================================================================
 
 FLOW test_semast_namespace_resolution():
     @trace("AT-SEMAST-009-01", "AC-SEMAST-009-01", "AC-X-SEMAST-002-01") AS TRACE_AT_SEMAST_009_01
-    1. ACHIEVE "Define NAMESPACE 'Core.Auth' with an exported TYPE"
-        POSTCONDITION: result == true // "TYPE is mapped within the ResolvedNamespace exportedSymbols"
-    2. ENSURE "TYPE is mapped within the ResolvedNamespace exportedSymbols"
+    1. ACHIEVE "Define NAMESPACE 'Core.Auth' with an exported TYPE. Check that the TYPE appears in exportedSymbols of the ResolvedNamespace"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_import_resolution():
     @trace("AT-SEMAST-009-02", "AC-SEMAST-009-02") AS TRACE_AT_SEMAST_009_02
     1. ACHIEVE "IMPORT 'Core.Auth' into another file"
-        POSTCONDITION: result == true // "ImportResolver locates the remote namespace successfully"
-    2. ENSURE "ImportResolver locates the remote namespace successfully"
+        POSTCONDITION: result IS ImportResolution
+    2. ENSURE result_of(step 1).namespaceFound
         OTHERWISE THROW "Validation Failed"
-    3. ENSURE "Symbol references resolve to the correctly exported symbol"
+    3. ENSURE result_of(step 1).correctExportResolved
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_namespace_alias():
     @trace("AT-SEMAST-009-03", "AC-SEMAST-009-05") AS TRACE_AT_SEMAST_009_03
-    1. ACHIEVE "IMPORT 'Core.Auth' AS 'Auth'"
-        POSTCONDITION: result == true // "Symbols are resolvable via 'Auth.TypeName'"
-    2. ENSURE "Symbols are resolvable via 'Auth.TypeName'"
+    1. ACHIEVE "IMPORT 'Core.Auth' AS 'Auth'. Check that symbols are resolvable via 'Auth.TypeName'"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_import_symbol_export():
     @trace("AT-SEMAST-009-04", "AC-SEMAST-009-03") AS TRACE_AT_SEMAST_009_04
-    1. ACHIEVE "Import module and reference a specific field of an remote exported component"
-        POSTCONDITION: result == true // "Dependency analyzer verifies the remote signature correctly"
-    2. ENSURE "Dependency analyzer verifies the remote signature correctly"
+    1. ACHIEVE "Import module and reference a specific field of an remote exported component. Check that the dependency analyzer verifies the remote signature"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_cross_file_qualified_name():
     @trace("AT-X-SEMAST-002-01", "AC-X-SEMAST-002-02") AS TRACE_AT_X_SEMAST_002_01
-    1. ACHIEVE "Reference 'Module.Sub.Type' where Module is in another file"
-        POSTCONDITION: result == true // "Resolution correctly traverses the cross-file namespace tree"
-    2. ENSURE "Resolution correctly traverses the cross-file namespace tree"
+    1. ACHIEVE "Reference 'Module.Sub.Type' where Module is in another file. Check that resolution traverses the cross-file namespace tree"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_redundant_imports():
     @trace("AT-X-SEMAST-002-02", "AC-X-SEMAST-002-05") AS TRACE_AT_X_SEMAST_002_02
-    1. ACHIEVE "Import the same namespace twice via different paths"
-        POSTCONDITION: result == true // "Resolver detects redundancy and issues a warning or deduplicates"
-    2. ENSURE "Resolver detects redundancy and issues a warning or deduplicates"
+    1. ACHIEVE "Import the same namespace twice via different paths. Check that the resolver warns about the duplicate or deduplicates it"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_dependency_graph():
     @trace("AT-X-SEMAST-002-03", "AC-X-SEMAST-002-03") AS TRACE_AT_X_SEMAST_002_03
-    1. ACHIEVE "Parse a multi-file project with complex imports"
-        POSTCONDITION: result == true // "The resulting DependencyGraph accurately reflects the import links"
-    2. ENSURE "The resulting DependencyGraph accurately reflects the import links"
+    1. ACHIEVE "Parse a multi-file project with complex imports. Check that the resulting DependencyGraph accurately reflects the import links"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -71,7 +75,7 @@ FLOW test_semast_dependency_graph():
 
 FLOW test_semast_namespace_regression_circular():
     @trace("RT-SEMAST-009-01") AS TRACE_RT_SEMAST_009_01
-    1. ACHIEVE "File A imports File B, File B imports File A"
-        POSTCONDITION: result == true // "Resolver detects circle and raises specific semantic cycle error"
-    2. ENSURE "Resolver detects circle and raises specific semantic cycle error"
+    1. ACHIEVE "File A imports File B, File B imports File A. Check that the resolver reports a semantic import cycle error"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"

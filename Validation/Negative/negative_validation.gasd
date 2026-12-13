@@ -11,23 +11,34 @@ TARGET: "GASD Agent"
 NAMESPACE: "GASD-Validator.Validation.Negative"
 TRACE: "US-V2-001", "US-PARSER-007"
 
+TYPE LintDiagnostic:
+    severity: String
+    code: String
+
+TYPE CliArgumentError:
+    code: String
+    exit_code: Integer
+
 FLOW validate_negative_scenarios():
     // --- GEP-6 Semantic Errors ---
     
     1. ACHIEVE "Reject: ACHIEVE without POSTCONDITION in 1.2 context":
         POSTCONDITION:
+            result IS LintDiagnostic
             result.severity == "ERROR"
             result.code == "LINT-001"
         @trace(#AC-V2-001-02) AS ACHIEVE_NEG_L001_TRACE
     
     2. ACHIEVE "Reject: IMPORT without CONTRACT in 1.2 context":
         POSTCONDITION:
+            result IS LintDiagnostic
             result.severity == "ERROR"
             result.code == "LINT-002"
         @trace(#AC-V2-001-02) AS ACHIEVE_NEG_L002_TRACE
 
     3. ACHIEVE "Reject: Annotation without AS identifier in 1.2 context":
         POSTCONDITION:
+            result IS LintDiagnostic
             result.severity == "ERROR"
             result.code == "LINT-011"
         @trace(#AC-V2-001-02) AS ACHIEVE_NEG_L011_TRACE
@@ -36,22 +47,24 @@ FLOW validate_negative_scenarios():
     
     4. ACHIEVE "Reject: Usage of legacy --ast flag":
         POSTCONDITION:
+            result IS CliArgumentError
             result.code == "UNKNOWN_ARGUMENT"
             result.exit_code == 1
         @trace(#AC-PARSER-007-01) AS ACHIEVE_NEG_AST_TRACE
     
     5. ACHIEVE "Reject: Version mismatch between --gasd-ver and VERSION directive":
         POSTCONDITION:
+            result IS LintDiagnostic
             result.severity == "ERROR"
             result.code == "LINT-013"
         @trace(#AC-V2-009-02) AS ACHIEVE_NEG_VER_TRACE
 
     // --- Structural Errors ---
-    6. ACHIEVE "Reject: Invalid VERSION directive placement (not at top)":
-        POSTCONDITION: result == true // "The result is a syntax error"
+    6. ACHIEVE "Verify that a misplaced VERSION directive causes a syntax error":
+        POSTCONDITION: result IS Boolean
         @trace(#AC-V2-001-01) AS ACHIEVE_NEG_PLACE_TRACE
 
-    7. ENSURE "All critical error conditions are formally identified and rejected"
+    7. ENSURE result_of(step 1).code == "LINT-001" AND result_of(step 2).code == "LINT-002" AND result_of(step 3).code == "LINT-011" AND result_of(step 4).exit_code == 1 AND result_of(step 5).code == "LINT-013" AND result_of(step 6)
         OTHERWISE THROW "Negative Validation Failure"
 
 // ===================================================================

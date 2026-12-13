@@ -10,25 +10,39 @@ TARGET: "GASD Agent", "Python3"
 NAMESPACE: "GASD-Validator.Validation.Regression"
 TRACE: "US-PARSER-013"
 
+TYPE CombinedAstOutputs:
+    bothContainOneSystem: Boolean
+    bothIncludeAllFiles: Boolean
+    fileModeStdout: String
+
+TYPE SyntaxOutputBytes:
+    fromFile: String
+    fromStdout: String
+
+TYPE StdinOutputs:
+    sameAst: Boolean
+    fileSource: String
+    stdoutSource: String
+
 FLOW test_regression_ast_combine_with_ast_output():
     @trace("RT-PARSER-013-01") AS TRACE_TEST_REGRESSION_AST_COMBINE_WITH_AST_OUTPUT
     1. ACHIEVE "Export two files with --ast-combine --json, with and without --ast-output"
-        POSTCONDITION: result == true // "Both commands complete and AST documents are captured"
-    2. ENSURE "Both AST documents contain one SemanticSystem with nodes from both files"
+        POSTCONDITION: result IS CombinedAstOutputs
+    2. ENSURE result_of(step 1).bothContainOneSystem AND result_of(step 1).bothIncludeAllFiles
         OTHERWISE THROW "Regression Failure: --ast-combine with --ast-output did not produce aggregated output"
-    3. ENSURE "The explicit file destination leaves stdout empty"
+    3. ENSURE result_of(step 1).fileModeStdout == ""
         OTHERWISE THROW "Regression Failure: AST JSON leaked to stdout with --ast-combine and --ast-output"
 
 FLOW test_regression_no_validate_with_ast_output():
     @trace("RT-PARSER-013-02") AS TRACE_TEST_REGRESSION_NO_VALIDATE_WITH_AST_OUTPUT
     1. ACHIEVE "Export a GASD file with --json --no-validate, with and without --ast-output"
-        POSTCONDITION: result == true // "Both commands complete and AST documents are captured"
-    2. ENSURE "Both destinations receive the same syntactic AST bytes"
+        POSTCONDITION: result IS SyntaxOutputBytes
+    2. ENSURE result_of(step 1).fromFile == result_of(step 1).fromStdout
         OTHERWISE THROW "Regression Failure: Syntax-only AST differs by destination"
 
 FLOW test_regression_default_stdout_unchanged():
     @trace("RT-PARSER-013-03") AS TRACE_TEST_REGRESSION_DEFAULT_STDOUT_UNCHANGED
     1. ACHIEVE "Send the same specification to stdin with --json and with --json --ast-output"
-        POSTCONDITION: result == true // "Both AST documents and streams are captured"
-    2. ENSURE "Both documents describe the same AST and preserve the stdin source identifier"
+        POSTCONDITION: result IS StdinOutputs
+    2. ENSURE result_of(step 1).sameAst AND result_of(step 1).fileSource == "stdin" AND result_of(step 1).stdoutSource == "stdin"
         OTHERWISE THROW "Regression Failure: Stdin export differs by destination"

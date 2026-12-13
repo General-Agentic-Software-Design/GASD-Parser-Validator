@@ -12,30 +12,30 @@ NAMESPACE: "GASD-Validator.Validation.Regression"
 TRACE: "US-V2-001"
 
 FLOW validate_regression():
-    1. ACHIEVE "Verify RT-V2-201: Missing VERSION defaults to 1.1":
-        POSTCONDITION: result == true // "The file without a VERSION directive is evaluated"
-    2. ENSURE "result.version == '1.1'"
+    1. ACHIEVE "RT-V2-201 Read the effective version of an unversioned file under --gasd-ver 1.1":
+        POSTCONDITION: result IS String
+    2. ENSURE result_of(step 1) == "1.1"
         OTHERWISE THROW "Validation Failed"
     
-    3. ACHIEVE "Verify RT-V2-202: Standard 1.1 ACHIEVE (Warning only)":
-        POSTCONDITION: result == true // "The ACHIEVE diagnostic severity is captured"
-    4. ENSURE "result.severity == 'Warning'"
+    3. ACHIEVE "RT-V2-202 Read the ordinary validation severity for a GASD 1.1 ACHIEVE without POSTCONDITION":
+        POSTCONDITION: result IS String
+    4. ENSURE result_of(step 3) == "Warning"
         OTHERWISE THROW "Validation Failed"
     
-    5. ACHIEVE "Verify RT-V2-203: Standard 1.1 INVARIANT defaults to LOCAL":
-        POSTCONDITION: result == true // "The invariant scope is recorded"
-    6. ENSURE "result.scope == 'LOCAL'"
+    5. ACHIEVE "RT-V2-203 Read the default scope of a GASD 1.1 INVARIANT":
+        POSTCONDITION: result IS String
+    6. ENSURE result_of(step 5) == "LOCAL"
         OTHERWISE THROW "Validation Failed"
     
-    7. ACHIEVE "Verify RT-V2-204: 1.1 Auto-ID generation (PO- prefix)":
-        POSTCONDITION: result == true // "The generated obligation identifier is available"
-    8. ENSURE "result.id_prefix == 'PO-'"
+    7. ACHIEVE "RT-V2-204 Read the prefix of an automatically generated GASD 1.1 obligation ID":
+        POSTCONDITION: result IS String
+    8. ENSURE result_of(step 7) == "PO-"
         OTHERWISE THROW "Validation Failed"
     
-    9. ACHIEVE "Verify RT-V2-205: Verbatim 1.1 EBNF compatibility":
-        POSTCONDITION: result == true // "The grammar compatibility result is captured"
-    10. ENSURE "result.match == TRUE"
+    9. ACHIEVE "RT-V2-205 Check verbatim GASD 1.1 EBNF compatibility":
+        POSTCONDITION: result IS Boolean
+    10. ENSURE result_of(step 9) == true
         OTHERWISE THROW "Validation Failed"
 
-    11. ENSURE "Regression items are validated against 1.1 targets"
+    11. ENSURE result_of(step 1) == "1.1" AND result_of(step 3) == "Warning" AND result_of(step 5) == "LOCAL" AND result_of(step 7) == "PO-" AND result_of(step 9)
         OTHERWISE THROW "Validation Failed"

@@ -315,13 +315,16 @@ def main():
 
     for file_path in target_files:
         reporter = reporters[file_path]
+        # Wait for local and cross-file checks so warnings cannot exclude a source from analysis.
+        if semantic_export_requested:
+            reporter.promote_warnings_to_errors()
         abs_file_path = os.path.abspath(file_path)
         file_ver = sem_pipeline.file_versions.get(abs_file_path, sem_pipeline.file_versions.get(file_path, args.gasd_ver)) if sem_pipeline else args.gasd_ver
         
         has_errors = reporter.has_errors()
         warning_count = reporter.get_warning_count()
         has_diagnostics = has_errors or warning_count or reporter.get_info_count()
-        is_failure = has_errors or (file_ver == "1.2" and reporter.has_conformance_warnings())
+        is_failure = has_errors or (file_ver == "1.2" and warning_count > 0)
         is_incomplete = semantic_incomplete and not is_failure
         
         if is_failure:
@@ -345,8 +348,10 @@ def main():
                 print(f"ERROR: {reporter.source_file} failed validation", file=sys.stderr)
             elif is_incomplete:
                 print(f"INCOMPLETE: {reporter.source_file} semantic validation did not complete", file=sys.stderr)
-            else:
+            elif warning_count:
                 print(f"OK Passed (with warnings): {reporter.source_file}", file=sys.stderr)
+            else:
+                print(f"OK Passed: {reporter.source_file}", file=sys.stderr)
             if has_diagnostics:
                 print(reporter.to_console(), file=sys.stderr)
         elif not has_ast_output:

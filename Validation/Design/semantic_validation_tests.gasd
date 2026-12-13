@@ -10,6 +10,10 @@ CONTEXT: "Compiler / Language Tooling — Semantic Validation"
 TARGET: "TypeScript", "Python3"
 TRACE: "US-PARSER-004"
 
+TYPE SemanticDiagnostic:
+    kind: String
+    code: String
+
 // ===================================================================
 // Pass 1: Duplicate Name Detection
 // ===================================================================
@@ -17,14 +21,14 @@ TRACE: "US-PARSER-004"
 FLOW test_duplicate_names():
     @trace("AC-PARSER-004-01", "AT-PARSER-004-01") AS TRACE_AC_PARSER_004_01
     1. ACHIEVE "Submit file with two FLOWs named 'Login'"
-        POSTCONDITION: result == true // "ValidationPipeline returns a SemanticError"
-    2. ENSURE "ValidationPipeline returns a SemanticError"
+        POSTCONDITION: result IS SemanticDiagnostic
+    2. ENSURE result_of(step 1).kind == "SemanticError"
         OTHERWISE THROW "Validation Failed"
-    3. ENSURE "Error code is V001 (Duplicate Name)"
+    3. ENSURE result_of(step 1).code == "V001"
         OTHERWISE THROW "Validation Failed"
-    4. ACHIEVE "Submit file with two TYPEs named 'User'"
-        POSTCONDITION: result == true // "ValidationPipeline returns a SemanticError"
-    5. ENSURE "ValidationPipeline returns a SemanticError"
+    4. ACHIEVE "Submit file with two TYPEs named 'User'. Check that ValidationPipeline returns a SemanticError"
+        POSTCONDITION: result IS Boolean
+    5. ENSURE result_of(step 4) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -33,13 +37,13 @@ FLOW test_duplicate_names():
 
 FLOW test_required_sections():
     @trace("AC-PARSER-004-02", "AT-PARSER-004-02") AS TRACE_AC_PARSER_004_02
-    1. ACHIEVE "Submit file missing CONTEXT directive"
-        POSTCONDITION: result == true // "Validation fails with error for missing mandatory directive"
-    2. ENSURE "Validation fails with error for missing mandatory directive"
+    1. ACHIEVE "Submit file missing CONTEXT directive. Check that validation reports the missing mandatory directive"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
-    3. ACHIEVE "Submit empty file"
-        POSTCONDITION: result == true // "Validation fails: 'At least one TYPE, COMPONENT, or FLOW exists'"
-    4. ENSURE "Validation fails: 'At least one TYPE, COMPONENT, or FLOW exists'"
+    3. ACHIEVE "Submit empty file. Check that validation requires at least one TYPE, COMPONENT or FLOW"
+        POSTCONDITION: result IS Boolean
+    4. ENSURE result_of(step 3) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -48,13 +52,13 @@ FLOW test_required_sections():
 
 FLOW test_reference_resolution():
     @trace("AC-PARSER-004-03", "AT-PARSER-004-03") AS TRACE_AC_PARSER_004_03
-    1. ACHIEVE "Submit FLOW referencing unknown TYPE 'Nonexistent'"
-        POSTCONDITION: result == true // "Validation returns a WARNING (Unknown reference)"
-    2. ENSURE "Validation returns a WARNING (Unknown reference)"
+    1. ACHIEVE "Submit FLOW referencing unknown TYPE 'Nonexistent'. Check that validation returns a WARNING (Unknown reference)"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
-    3. ACHIEVE "Submit COMPONENT referencing unknown DEPENDENCY"
-        POSTCONDITION: result == true // "Validation returns a WARNING"
-    4. ENSURE "Validation returns a WARNING"
+    3. ACHIEVE "Submit COMPONENT referencing unknown DEPENDENCY. Check that validation returns a WARNING"
+        POSTCONDITION: result IS Boolean
+    4. ENSURE result_of(step 3) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -63,15 +67,15 @@ FLOW test_reference_resolution():
 
 FLOW test_validate_as_type_resolution():
     @trace("AC-PARSER-008-05", "AT-VALIDATE-001", "NT-VALIDATE-002") AS TRACE_AC_PARSER_008_05
-    1. ACHIEVE "Submit VALIDATE user AS TYPE.User where 'User' exists"
-        POSTCONDITION: result == true // "Validation succeeds (resolution successful)"
-    2. ENSURE "Validation succeeds (resolution successful)"
+    1. ACHIEVE "Submit VALIDATE user AS TYPE.User where 'User' exists. Check that validation succeeds (resolution successful)"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
     3. ACHIEVE "Submit VALIDATE user AS TYPE.MissingType"
-        POSTCONDITION: result == true // "Validation returns SemanticError (Unresolved type binding)"
-    4. ENSURE "Validation returns SemanticError (Unresolved type binding)"
+        POSTCONDITION: result IS SemanticDiagnostic
+    4. ENSURE result_of(step 3).kind == "SemanticError"
         OTHERWISE THROW "Validation Failed"
-    5. ENSURE "Error code is V011 (Unresolved VALIDATE binding)"
+    5. ENSURE result_of(step 3).code == "V011"
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================

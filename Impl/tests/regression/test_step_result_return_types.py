@@ -28,6 +28,10 @@ FLOW f() -> Void:
 '''
 GUARD = '    1. ENSURE ready == true OTHERWISE THROW InputError("AST_EMPTY")\n'
 GUARD_RETURN = "FLOW f(ready: Boolean) -> Any:\n" + GUARD + "    2. RETURN result_of(step 1)\n"
+GUARDED_RESULT = "FLOW f(ready: Boolean) -> Any:\n" + GUARD + '''    2. ACHIEVE "Produce a value" DEPENDS_ON STEP 1
+        POSTCONDITION: result != null
+    3. RETURN result_of(step 2)
+'''
 
 
 def run_cli(source, *flags, path="-"):
@@ -57,14 +61,20 @@ def passed_ast(run):
     return ast
 
 
-def return_error(run, source):
+def export_error(run):
     assert run.returncode == 1, run.stderr
     assert not run.stdout
     report = json.loads(run.stderr)
     assert report["semantic_validate"]["status"] == "FAILED"
+    assert "semantic_ast_sha512" not in report
     errors = [error for item in report["reports"] for error in item["errors"]]
     error, = errors
     assert error["severity"] == "ERROR"
+    return error
+
+
+def return_error(run, source):
+    error = export_error(run)
     return_line, = (line for line in source.splitlines() if "RETURN result_of" in line)
     assert error["location"]["line"] == source.splitlines().index(return_line) + 1
     assert error["location"]["column"] == len(return_line) - len(return_line.lstrip())
@@ -75,7 +85,6 @@ def assert_guard_return_error(run, source, step_number):
     error = return_error(run, source)
     assert error["code"] == "StepHasNoResult"
     assert f"step {step_number}" in error["message"] and "ENSURE" in error["message"]
-    assert "semantic_ast_sha512" not in json.loads(run.stderr)
 
 
 @pytest.mark.parametrize("predicate", ["result IS Void", "\n            result IS Void"])
@@ -193,15 +202,30 @@ def test_typed_return_matches_across_export_destinations(tmp_path):
     assert report["semantic_ast_sha512"] == hashlib.sha512(delivered).hexdigest()
 
 
-@pytest.mark.parametrize("source", [
-    HEADER.replace("VERSION 1.2", "VERSION 1.1") + UNTYPED,
-    HEADER + UNTYPED.replace("-> Void", "-> Any"),
-    HEADER + UNTYPED.replace(" -> Void", ""),
-], ids=["gasd-1.1", "declared-any", "no-output"])
-def test_unknown_results_remain_valid_where_allowed(source):
-    """RT-BUG10-01: Preserve legacy, declared dynamic, and unspecified outputs."""
+def test_legacy_unknown_result_exports_as_any():
+    """RT-BUG10-01: Preserve legacy step references."""
+    source = HEADER.replace("VERSION 1.2", "VERSION 1.1") + UNTYPED
     ast = passed_ast(run_cli(source))
     assert operand(ast)["type"]["baseType"] == "Any"
+
+
+@pytest.mark.parametrize("body", [
+    UNTYPED.replace("-> Void", "-> Any"),
+    UNTYPED.replace(" -> Void", ""),
+    GUARDED_RESULT,
+], ids=["declared-any", "no-output", "guard-dependency"])
+def test_untyped_returns_validate_but_block_semantic_export(body):
+    """RT-BUG10-01, RT-BUG12-01 and BUG-21: Only export requires concrete evidence."""
+    source = HEADER + body
+    ordinary = subprocess.run(
+        [sys.executable, "-m", "Impl.cli", "-"], input=source, capture_output=True, text=True,
+    )
+    assert ordinary.returncode == 0, ordinary.stderr
+    error = export_error(run_cli(source))
+    assert error["code"] == "MissingObservationType"
+    assert error["location"]["line"] == len(source.splitlines())
+    assert error["location"]["column"] == source.splitlines()[-1].index("result_of")
+    assert error["context"] == f"Producer at line {len(source.splitlines()) - 2}, column 4"
 
 
 @pytest.mark.parametrize("producer", [
@@ -271,19 +295,16 @@ FLOW f(ready: Boolean) -> String:
     assert_guard_return_error(run_cli(source), source, 2)
 
 
-def test_guard_is_valid_dependency_for_untyped_result():
-    """RT-BUG12-01: An actual producer can depend on a guard and return Any."""
-    source = HEADER + "FLOW f(ready: Boolean) -> Any:\n" + GUARD + '''    2. ACHIEVE "Produce a value" DEPENDS_ON STEP 1
-        POSTCONDITION: result != null
-    3. RETURN result_of(step 2)
-'''
+def test_guard_is_valid_dependency_for_typed_result():
+    """RT-BUG12-01: A producer can depend on a guard in an Any flow."""
+    source = HEADER + GUARDED_RESULT.replace("result != null", "result IS String")
     _, producer, returned = flow(passed_ast(run_cli(source)))["pipeline"]
     assert producer["dependsOn"] == ["1"]
     reference = returned["targetExpression"]
     assert reference["kind"] == "StepReference"
     assert reference["stepNumber"] == 2
     assert reference["symbolId"] == producer["id"]
-    assert reference["type"]["baseType"] == "Any"
+    assert reference["type"]["baseType"] == "String"
 
 
 def test_syntax_only_preserves_authored_guard_return():
@@ -297,17 +318,16 @@ def test_syntax_only_preserves_authored_guard_return():
     assert returned["stepReference"]["stepNumber"] == 1
 
 
-def test_combined_ast_exports_unresolved_result_for_any_output(tmp_path):
+def test_combined_ast_rejects_unresolved_result_for_any_output(tmp_path):
     source_path = tmp_path / "component_design.gasd"
     source_path.write_text(HEADER + UNTYPED.replace("-> Void", "-> Any"))
     output = tmp_path / "ast.json"
+    output.write_bytes(b"previous export")
 
     run = run_cli(None, "--ast-sem", "--ast-combine", "--ast-output", str(output), path=source_path)
 
-    assert run.returncode == 0 and not run.stdout, run.stderr
-    ast = json.loads(output.read_bytes())
-    assert ast["semantic_validate"]["status"] == "PASSED"
-    assert operand(ast)["type"]["baseType"] == "Any"
+    assert export_error(run)["code"] == "MissingObservationType"
+    assert output.read_bytes() == b"previous export"
 
 
 def test_flow_without_declared_output_keeps_resolved_producer_type():

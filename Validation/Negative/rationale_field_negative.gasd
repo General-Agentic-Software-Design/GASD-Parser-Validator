@@ -13,17 +13,17 @@ NAMESPACE: "GASD-Validator.Validation.Negative"
 TRACE: "BUG-2"
 
 FLOW validate_rationale_negative():
-    1. ACHIEVE "Reject: DECISION block with CHOSEN but no RATIONALE":
-        POSTCONDITION: result == true // "The result is a syntax error"
+    1. ACHIEVE "Check that CHOSEN without RATIONALE raises a syntax error":
+        POSTCONDITION: result IS Boolean
         @trace(#BUG-2) AS ACHIEVE_BUG2_NEG_01
 
-    2. ACHIEVE "Reject: DECISION block with RATIONALE as empty string":
-        POSTCONDITION: result == true // "The result is a syntax error or its rationale is empty."
+    2. ACHIEVE "Check that an empty RATIONALE raises a syntax error or yields an empty rationale":
+        POSTCONDITION: result IS Boolean
         @trace(#BUG-2) AS ACHIEVE_BUG2_NEG_02
 
-    3. ACHIEVE "Reject: DECISION block with RATIONALE placed before CHOSEN":
-        POSTCONDITION: result == true // "The result is a syntax error"
+    3. ACHIEVE "Check that placing RATIONALE before CHOSEN raises a syntax error":
+        POSTCONDITION: result IS Boolean
         @trace(#BUG-2) AS ACHIEVE_BUG2_NEG_03
 
-    4. ENSURE "All invalid RATIONALE scenarios produce parser errors"
+    4. ENSURE result_of(step 1) AND result_of(step 2) AND result_of(step 3)
         OTHERWISE THROW "Negative Validation Failure: Invalid DECISION was accepted"

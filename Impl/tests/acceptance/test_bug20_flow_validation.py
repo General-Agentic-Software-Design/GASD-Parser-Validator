@@ -1,4 +1,4 @@
-"""CLI coverage for the BUG-20 design, acceptance, regression, and negative scenarios."""
+"""CLI coverage for BUG-20 flow validation and BUG-21 export failures."""
 
 import hashlib
 import json
@@ -62,8 +62,21 @@ def assert_delivered(data, report):
     return ast
 
 
-def test_prose_is_advisory_with_verified_delivery(tmp_path):
-    """AT-BUG20-001."""
+def assert_failed_export(run):
+    assert run.returncode == 1 and not run.stdout, run.stderr
+    report = json.loads(run.stderr)
+    assert report["success"] is False
+    assert report["semantic_validate"]["status"] == "FAILED"
+    assert "semantic_ast_sha512" not in report
+    assert not any(key.startswith("semantic_ast_") for key in report["semantic_validate"])
+    for row in report["reports"]:
+        assert row["warningCount"] == 0
+        assert row["errorCount"] == sum(issue["severity"] == "ERROR" for issue in row["errors"])
+    return report
+
+
+def test_prose_blocks_only_validated_exports(tmp_path):
+    """AT-BUG20-001 and AT-BUG21-001."""
     path = source(tmp_path / "prose.gasd", """\
 FLOW check(items: Integer) -> Boolean:
     1. IF "Items are present":
@@ -74,23 +87,41 @@ FLOW check(items: Integer) -> Boolean:
     3. RETURN false
 """)
     target = tmp_path / "ast.json"
-    direct = cli(path, "--json")
-    written = cli(path, "--json", "--ast-output", target)
-    assert direct.returncode == written.returncode == 0, written.stderr
-    assert not written.stdout
-    fingerprints = []
-    for run, data in ((direct, direct.stdout), (written, target.read_bytes())):
-        report = json.loads(run.stderr)
-        ast = assert_delivered(data, report)
-        assert report["reports"][0]["warningCount"] == 2
+    for args in [("--json",), ("--json", "--ast-output", target)]:
+        report = assert_failed_export(cli(path, *args))
         issues = [issue for _, issue in diagnostics(report)]
+        assert report["failureCount"] == 1 and not target.exists()
         assert [(i["location"]["line"], i["location"]["column"], i["location"]["endColumn"]) for i in issues] == [
             (7, 10, 29), (11, 14, 35),
         ]
-        assert all(i["severity"] == "WARNING" and i["category"] == "proof-readiness" for i in issues)
+        assert all(i["severity"] == "ERROR" and i["code"] == "ProseGuard"
+                   and i["category"] == "proof-readiness" for i in issues)
+    before = b"previous AST\n"
+    target.write_bytes(before)
+    for args in [("--ast-combine",), ("--ast-output", target), ("--ast-sem", "--ast-combine", "--ast-output", target)]:
+        human = cli(path, *args)
+        assert human.returncode == 1 and not human.stdout
+        assert human.stderr.count(b"error[proof-readiness ProseGuard]") == 2
+        assert b"warning[" not in human.stderr and b"semantic_ast_sha512" not in human.stderr
+        assert target.read_bytes() == before
+    ordinary = cli(path)
+    assert ordinary.returncode == 0 and b"proof-readiness" not in ordinary.stderr.lower()
+    syntax = cli(path, "--no-validate", "--json")
+    assert syntax.returncode == 0 and b"proof-readiness" not in syntax.stderr
+    guard, ensure, _ = json.loads(syntax.stdout)["flows"][0]["steps"]
+    assert guard["target"] == '"Items are present"'
+    assert ensure["target"] == '"Evidence is present" OTHERWISE THROW "missing"'
+
+    path.write_text(path.read_text().replace('"Items are present"', 'items > 0')
+                    .replace('"Evidence is present"', 'items != 0'))
+    direct = cli(path, "--json")
+    written = cli(path, "--json", "--ast-output", target)
+    assert direct.returncode == written.returncode == 0 and not written.stdout
+    fingerprints = []
+    for run, data in ((direct, direct.stdout), (written, target.read_bytes())):
+        ast = assert_delivered(data, json.loads(run.stderr))
         guard, ensure, _ = pipeline(ast, "check")
-        assert guard["targetExpression"]["value"] == '"Items are present"'
-        assert ensure["targetExpression"]["value"] == '"Evidence is present"'
+        assert all(step["targetExpression"]["type"]["baseType"] == "Boolean" for step in (guard, ensure))
         assert [(action["branch"], action["operation"]) for action in guard["subSteps"]] == [
             ("then", "LOG"), ("else", "LOG"),
         ]
@@ -99,15 +130,10 @@ FLOW check(items: Integer) -> Boolean:
         assert guard in steps and ensure in steps
         fingerprints.append(ast["semantic_validate"]["semantic_ast_content_sha512"])
     assert fingerprints[0] == fingerprints[1]
-    human = cli(path, "--ast-output", target)
-    assert human.returncode == 0 and b"proof-readiness" in human.stderr.lower()
-    assert not human.stdout
-    ordinary = cli(path)
-    assert ordinary.returncode == 0 and b"proof-readiness" not in ordinary.stderr.lower()
 
 
-def test_dynamic_observations_and_typed_controls(tmp_path):
-    """AT-BUG20-002 and DT-BUG20-001."""
+def test_typed_controls(tmp_path):
+    """AT-BUG20-002, DT-BUG20-001 and DT-BUG21-001."""
     path = source(tmp_path / "observations.gasd", """\
 TYPE Observation:
     ready: Boolean
@@ -124,32 +150,15 @@ FLOW concrete(input: Observation) -> Boolean:
         POSTCONDITION: result IS Observation
     2. ENSURE result_of(step 1).ready == true OTHERWISE THROW "bad"
     3. RETURN input.ready
-
-FLOW dynamic(input: Any) -> Any:
-    1. ACHIEVE "Read dynamic value"
-        POSTCONDITION: result != null
-    2. IF result_of(step 1).ready == true:
-        RETURN input
-    3. RETURN null
-
-FLOW field_only() -> Boolean:
-    1. ACHIEVE "Read dynamic value"
-        POSTCONDITION: result IS Any
-        POSTCONDITION: result.ready == true
-    2. RETURN true
 """)
     result = cli(path, "--json")
     assert result.returncode == 0, result.stderr
     report = json.loads(result.stderr)
     ast = assert_delivered(result.stdout, report)
-    warnings = [issue for _, issue in diagnostics(report)]
-    assert [i["location"]["line"] for i in warnings] == [25, 26, 32]
-    assert "observation type" in warnings[0]["message"] and "Boolean" in warnings[0]["message"]
-    assert "Producer at line 23" in warnings[0]["context"]
-    assert warnings[1]["context"] is None
-    producer, guard, _ = pipeline(ast, "dynamic")
+    assert not diagnostics(report)
+    producer, guard, _ = pipeline(ast, "concrete")
     member = guard["targetExpression"]["left"]
-    assert member["type"]["baseType"] == "Any"
+    assert member["type"]["baseType"] == "Boolean"
     assert member["receiver"]["symbolId"] == producer["id"]
     checked = pipeline(ast, "checked")
     assert checked[0]["subSteps"][0]["targetExpression"]["type"]["baseType"] == "Boolean"
@@ -251,7 +260,7 @@ FLOW mutate(input: Item) -> Item:
     assert persist["targetExpression"].get("symbolId")
 
 
-def test_independent_errors_and_warning_survive_combined_failure(tmp_path):
+def test_independent_errors_survive_combined_failure(tmp_path):
     """RT-BUG20-001 and NT-BUG20-001."""
     declarations = source(tmp_path / "01_declarations.gasd", """\
 TYPE First:
@@ -298,7 +307,7 @@ FLOW prose_only() -> Boolean:
         ("02_flows.gasd", "ERROR", 17, 13, 29),
         ("02_flows.gasd", "ERROR", 23, 16, 25),
         ("02_flows.gasd", "ERROR", 24, 8, 13),
-        ("02_flows.gasd", "WARNING", 28, 14, 35),
+        ("02_flows.gasd", "ERROR", 28, 14, 35),
     }
     for args in (
         (declarations, flows, "--ast-output", prior),
@@ -306,11 +315,9 @@ FLOW prose_only() -> Boolean:
         (flows, declarations),
     ):
         run = cli(*args, "--ast-combine", "--json")
-        assert run.returncode == 1 and not run.stdout
-        report = json.loads(run.stderr)
-        assert report["semantic_validate"]["status"] == "FAILED"
+        report = assert_failed_export(run)
         assert report["failureCount"] == 2 and not report.get("incompleteCount")
-        assert "semantic_ast_sha512" not in report
+        assert len(diagnostics(report)) == len(expected)
         found = {
             (name, issue["severity"], loc["line"], loc["column"], loc["endColumn"])
             for name, issue in diagnostics(report)
@@ -456,3 +463,97 @@ TYPE Second:
     assert invalid.returncode == 1 and not invalid.stdout
     assert any(i["location"]["line"] == 10 and "MISSING" in i["message"]
                for _, i in diagnostics(json.loads(invalid.stderr)))
+
+
+def test_proof_readiness_collects_all_five_operands(tmp_path):
+    """NT-BUG21-001. A quoted guard must not hide later observation errors."""
+    path = tmp_path / "bug21.gasd"
+    path.write_text("""\
+VERSION 1.2
+CONTEXT: "Proof readiness"
+TARGET: "Python3"
+
+FLOW check(data: Any) -> Boolean:
+    1. IF "The data is present":
+        LOG "present"
+    2. ENSURE "The data is usable" OTHERWISE THROW "unusable"
+    3. ACHIEVE "Check the exit code":
+        POSTCONDITION: result.exit_code == 0
+    4. IF data.valid == true:
+        RETURN true
+    5. RETURN data.valid
+""")
+    target = tmp_path / "ast.json"
+    report = assert_failed_export(cli(path, "--ast-sem", "--ast-combine", "--json", "--ast-output", target))
+    assert not target.exists()
+    assert report["failureCount"] == 1
+    issues = [issue for _, issue in diagnostics(report)]
+    assert [issue["code"] for issue in issues] == ["ProseGuard"] * 2 + ["MissingObservationType"] * 3
+    assert all(issue["severity"] == "ERROR" and issue["category"] == "proof-readiness" for issue in issues)
+    assert [(loc["line"], loc["column"], loc["endLine"], loc["endColumn"])
+            for loc in (issue["location"] for issue in issues)] == [
+        (6, 10, 6, 31), (8, 14, 8, 34), (10, 23, 10, 39), (11, 10, 11, 20), (13, 14, 13, 24),
+    ]
+    assert "Integer" in issues[2]["message"] and "Producer at line 9, column 4" in issues[2]["context"]
+    assert all("Boolean" in issue["message"] and not issue["context"] for issue in issues[3:])
+
+
+def test_imported_observations_and_independent_errors(tmp_path):
+    """RT-BUG21-001. Exercise imports, both entry orders and the literal wildcard."""
+    provider = source(tmp_path / "provider.gasd", """\
+COMPONENT Worker:
+    INTERFACE:
+        check() -> Boolean
+
+FLOW observe():
+    1. ACHIEVE "Read observations"
+        POSTCONDITION: result != null
+    2. ENSURE result_of(step 1).ready == true OTHERWISE THROW "not ready"
+    3. ENSURE result_of(step 1).valid == true OTHERWISE THROW "invalid"
+    4. ACHIEVE "Check status"
+        POSTCONDITION: result == "SUCCESS"
+    5. IF unbound:
+        LOG "missing"
+""", "provider")
+    entry = source(tmp_path / "entry.gasd", """\
+IMPORT "provider.gasd" AS External
+CONTRACT External.Worker.check:
+    OUTPUT: Boolean
+    BEHAVIORS:
+        CASE checked:
+            POSTCONDITION: "Worker finished"
+
+FLOW main():
+    1. ENSURE "All checks passed" OTHERWISE THROW "failure"
+""", "entry")
+    for inputs in [(entry,), (provider, entry), (entry, provider), (tmp_path / "*",)]:
+        report = assert_failed_export(cli("--ast-combine", "--json", *inputs))
+        assert (report["successCount"], report["failureCount"]) == (0, 2)
+        rows = {Path(row["sourceFile"]).name: row for row in report["reports"]}
+        assert [e["code"] for e in rows[entry.name]["errors"]] == ["ProseGuard"]
+        issues = rows[provider.name]["errors"]
+        assert [(e["code"], e["location"]["line"]) for e in issues] == [
+            ("MissingObservationType", 13), ("MissingObservationType", 14),
+            ("MissingObservationType", 16), ("UnresolvedPredicateReference", 17),
+        ]
+        assert all(e["severity"] == "ERROR" for _, e in diagnostics(report))
+        for issue in issues[:2]:
+            assert "Producer at line 11, column 4" in issue["context"]
+            assert "Boolean" in issue["message"] and "ENSURE" in issue["message"]
+        assert "String" in issues[2]["message"] and "Producer at line 15" in issues[2]["context"]
+
+
+@pytest.mark.parametrize("body, line", [
+    ('    1. MATCH value:\n        true -> RETURN true\n        DEFAULT -> RETURN false\n', 7),
+    ('    1. RETURN value\n', 7),
+    ('    1. ACHIEVE "Read"\n        POSTCONDITION: result IS Any\n'
+     '        POSTCONDITION: result.ready == true\n    2. RETURN true\n', 9),
+])
+def test_dynamic_observation_alone_stops_export(tmp_path, body, line):
+    """AT-BUG20-002 and NT-BUG21-001."""
+    path = source(tmp_path / "dynamic.gasd", "FLOW check(value: Any) -> Any:\n" + body)
+    report = assert_failed_export(cli(path, "--json"))
+    (_, issue), = diagnostics(report)
+    assert (issue["code"], issue["severity"], issue["location"]["line"]) == (
+        "MissingObservationType", "ERROR", line,
+    )

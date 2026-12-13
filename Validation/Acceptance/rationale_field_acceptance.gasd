@@ -12,23 +12,31 @@ TARGET: "GASD Agent"
 NAMESPACE: "GASD-Validator.Validation.Acceptance"
 TRACE: "BUG-2"
 
+TYPE DecisionFields:
+    rationale: String
+    chosen: String
+    alternatives: List<String>
+    affects: List<String>
+
 FLOW validate_rationale_acceptance():
-    1. ACHIEVE "Parse DECISION with all fields including RATIONALE":
-        POSTCONDITION: result == true // "Parser produces a valid Decision AST node with rationale populated"
+    1. ACHIEVE "Run gasd_parser --ast-sem on a complete DECISION with RATIONALE and count errors":
+        POSTCONDITION: result IS Integer
         @trace(#BUG-2) AS ACHIEVE_BUG2_ACC_01
 
     2. ACHIEVE "Verify Decision AST node contains rationale as a non-empty string":
         POSTCONDITION:
+            result IS DecisionFields
             result.rationale != ""
             result.rationale IS String
         @trace(#BUG-2) AS ACHIEVE_BUG2_ACC_02
 
     3. ACHIEVE "Verify Decision AST node retains chosen, alternatives, and affects alongside rationale":
         POSTCONDITION:
+            result IS DecisionFields
             result.chosen IS String
             result.alternatives IS List
             result.affects IS List
         @trace(#BUG-2) AS ACHIEVE_BUG2_ACC_03
 
-    4. ENSURE "DECISION block with RATIONALE passes gasd_parser --ast-sem with 0 errors"
+    4. ENSURE result_of(step 1) == 0 AND result_of(step 2).rationale != ""
         OTHERWISE THROW "Acceptance Validation Failure: Valid DECISION rejected"

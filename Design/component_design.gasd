@@ -10,6 +10,13 @@ VERSION 1.2
 CONTEXT: "Compiler / Language Tooling — Component Design"
 TARGET: "ANTLR4", "Python3"
 TRACE: "US-V2-001", "US-PARSER-007"
+IMPORT "cli_design.gasd"
+
+CONTRACT GASDCLI.main:
+    OUTPUT: Void
+    BEHAVIORS:
+        CASE invoked:
+            POSTCONDITION: "The CLI parsed the flags and ran the requested validation and export steps"
 
 // ===================================================================
 // Decisions
@@ -51,7 +58,9 @@ COMPONENT SemanticASTExporter @trace("AC-PARSER-007-02") AS COMP_ASTEXP_TRACE:
 FLOW system_execution_flow(args: List<String>):
     1. ACHIEVE "Parse CLI arguments":
         POSTCONDITION:
-            result == true // "The semantic AST flag is enabled and the removed ast flag is absent"
+            result IS ParsedCLIFlags
+            result.ast_sem == true
+            result.legacy_ast_flag_present == false
         @trace("AC-PARSER-007-01", "AC-PARSER-007-02", "AC-V2-001-03") AS FLOW_TRACE
     2. CREATE version: "Resolve version from --gasd-ver OR default to 1.2"
     3. ACHIEVE "Process input files":
@@ -60,11 +69,11 @@ FLOW system_execution_flow(args: List<String>):
             POSTCONDITION: result IS Any
         5. ACHIEVE "Invoke ASTGenerator.generate_ast()":
             POSTCONDITION: result IS Any
-        6. IF "flags.validate == true":
+        6. IF result_of(step 1).no_validate == false:
             7. ACHIEVE "Invoke ValidationPipeline.validate()":
                 POSTCONDITION: result IS Any
                 @trace("AC-V2-001-02") AS VAL_INVOKE_TRACE
-        8. IF "flags.ast_sem == true":
+        8. IF result_of(step 1).ast_sem AND result_of(step 1).export_requested AND result_of(step 1).no_validate == false:
             9. ACHIEVE "Export semantic AST JSON":
                 POSTCONDITION: result IS String
     10. RETURN Void

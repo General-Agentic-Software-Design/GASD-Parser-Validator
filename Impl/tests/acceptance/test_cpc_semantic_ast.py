@@ -339,9 +339,21 @@ def test_default_file_export_is_source_checked(tmp_path, checked_spec):
 
 
 def test_default_export_preserves_legacy_decision_and_flow_annotations(tmp_path):
-    example = ROOT / "Specs/examples/gasd-1.1/operational_concerns.gasd"
-    source = tmp_path / example.name
-    source.write_bytes(b"VERSION 1.1\n" + example.read_bytes())
+    source = write_spec(tmp_path, VERIFIED, "example.operational_concerns", '''\
+DECISION "Infrastructure Provider" @status("APPROVED"):
+    CHOSEN: "AWS EKS"
+    RATIONALE: "High availability"
+    ALTERNATIVES: ["GCP GKE"]
+    AFFECTS: [process_order]
+
+ASSUMPTION "The identity provider verifies roles":
+    AFFECTS: [process_order]
+    CONSEQUENCE: "Orders cannot be authorized"
+
+FLOW process_order() -> Boolean:
+    @authorized("ROLE_USER")
+    1. RETURN true
+''')
     artifact, _ = export(tmp_path, source)
     namespace = artifact["namespaces"]["example.operational_concerns"]
     decision = namespace["decisions"]["Infrastructure Provider"]
@@ -373,18 +385,18 @@ def test_default_export_verifies_legacy_inline_otherwise(tmp_path):
 
 @pytest.mark.parametrize("inline_recovery", [False, True])
 def test_legacy_ensure_keeps_trailing_trace_at_authored_step(tmp_path, inline_recovery):
-    guard = '    1. ENSURE "Check the input" @trace #REQ-GUARD'
+    guard = '    1. ENSURE valid @trace #REQ-GUARD'
     recovery = 'OTHERWISE THROW "Invalid input"'
     if inline_recovery:
         guard += f" {recovery} @trace #REQ-RECOVERY"
     else:
         guard += f"\n        {recovery}"
-    source = write_spec(tmp_path, VERIFIED, "checks", f"FLOW verify():\n{guard}")
+    source = write_spec(tmp_path, VERIFIED, "checks", f"FLOW verify(valid: Boolean):\n{guard}")
 
     artifact, _ = export(tmp_path, source, destination="ast.json")
     step = artifact["namespaces"]["checks"]["flows"]["verify"]["pipeline"][0]
     branch = step["otherwisePath"]
-    assert step["targetExpression"]["value"] == '"Check the input"'
+    assert step["targetExpression"]["value"] == 'valid'
     assert branch["targetExpression"]["value"] == '"Invalid input"'
     expected = [(step, "REQ-GUARD")]
     if inline_recovery:

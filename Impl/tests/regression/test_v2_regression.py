@@ -28,10 +28,25 @@ def create_gasd(path, content):
     with open(path, "w") as f:
         f.write(content)
 
+@pytest.mark.parametrize("flags, expected_exit, severity", [
+    ([], 1, "error"),
+    (["--gasd-ver", "1.1"], 0, "warning"),
+], ids=["default-1.2", "explicit-1.1"])
+def test_unversioned_validation_rules(run_cli, tmp_path, flags, expected_exit, severity):
+    """RT-V2-201 and AT-V2-120. A missing postcondition distinguishes the rule sets."""
+    path = tmp_path / "unversioned.gasd"
+    path.write_text(
+        'CONTEXT: "Version selection"\nTARGET: "Python"\nNAMESPACE: "Test"\n'
+        'TYPE T: s: String\nFLOW f():\n    1. ACHIEVE "Task"\n',
+        encoding="utf-8",
+    )
+    exit_code, _, stderr = run_cli([str(path), "--ast-sem", *flags])
+    assert exit_code == expected_exit, stderr
+    assert stderr.count("LINT-001") == 1
+    assert f"{severity}[SEMANTIC LINT-001]" in stderr
+
+
 @pytest.mark.parametrize("case_id, content, expected_exit, expected_version, expected_warning", [
-    # RT-V2-201: Missing VERSION defaults to 1.1
-    ("RT-V2-201", "NAMESPACE: 'Test'\nTARGET: 'Python'\nTYPE T: s: String\n", 0, "1.1", ""),
-    
     # RT-V2-202: Standard 1.1 ACHIEVE (Warning only)
     ("RT-V2-202", "VERSION 1.1\nNAMESPACE: 'Test'\nTARGET: 'Python'\nFLOW f():\n  1. ACHIEVE 'Task'\n", 0, "1.1", "Warning"),
     

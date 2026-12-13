@@ -78,7 +78,7 @@ FLOW verify(item: Record, content: String, metadata: Any, extra: Optional<Intege
                 content IS String
                 result_of(step 1).count + 1 >= item.count
                 extra != null
-                metadata.length >= 0
+                metadata.length IS Integer
     3. RETURN produce(7)
 """)
     ordinary = run_cli(source)
@@ -97,6 +97,7 @@ FLOW verify(item: Record, content: String, metadata: Any, extra: Optional<Intege
     assert arithmetic["left"]["type"]["baseType"] == "Integer"
     assert optional["operator"] == "!="
     assert dynamic["left"]["type"]["baseType"] == "Any"
+    assert dynamic["assertedType"]["baseType"] == "Integer"
     apply = next(node for node in nodes if node.get("operation") == "APPLY")
     comparison, = apply["conditionNodes"]
     assert comparison["left"]["type"]["baseType"] == "Integer"
@@ -105,6 +106,21 @@ FLOW verify(item: Record, content: String, metadata: Any, extra: Optional<Intege
     line = next(i for i, text in enumerate(source.read_text().splitlines(), 1) if "content IS" in text)
     inventory = artifact["source_inventory"]
     assert any(entry["line"] == line and at_pointer(artifact, entry["pointer"]) == type_check for entry in inventory)
+
+
+def test_dynamic_comparison_requires_evidence_for_export(tmp_path):
+    source = write_source(tmp_path, """\
+FLOW verify(metadata: Any):
+    1. ACHIEVE "Check the length":
+        POSTCONDITION: metadata.length >= 0
+""")
+    ordinary = run_cli(source)
+    assert ordinary.returncode == 0, ordinary.stderr
+    result = run_cli(source, "--json")
+    assert result.returncode == 1 and not result.stdout
+    error, = json.loads(result.stderr)["reports"][0]["errors"]
+    assert (error["code"], error["severity"]) == ("MissingObservationType", "ERROR")
+    assert "Integer" in error["message"]
 
 
 def test_return_keeps_component_and_nested_flow_calls(tmp_path):

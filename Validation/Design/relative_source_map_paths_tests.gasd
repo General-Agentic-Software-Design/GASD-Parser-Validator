@@ -21,45 +21,49 @@ CONTRACT Paths.PathRelativizer.relativize:
             POSTCONDITION: result != null
             POSTCONDITION: result IS String
 
+TYPE VirtualPath:
+    inputPath: String
+    outputPath: String
+
 // ===================================================================
 // Design Validation Flows
 // ===================================================================
 
 FLOW test_logic_relative_resolution():
     @trace("AC-PARSER-010-01", "AC-PARSER-010-02") AS ID_REL_RES_TEST
-    1. ACHIEVE "Apply relativize_path to an absolute path inside CWD"
-        POSTCONDITION: result == true // "Result is a relative path string"
-    2. ENSURE "The resulting path does not start with a root slash or drive letter"
+    1. ACHIEVE "Apply relativize_path inside the working directory and verify the result begins with neither a root slash nor a drive letter"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed: Output remains absolute"
 
 FLOW test_logic_normalization():
     @trace("AC-PARSER-010-03") AS ID_NORM_TEST
-    1. ACHIEVE "Apply relativize_path on a Windows-style path with backslashes"
-        POSTCONDITION: result == true // "Result uses forward slashes"
-    2. ENSURE "Result only contains forward slashes (/)"
+    1. ACHIEVE "Apply relativize_path to a Windows path and count remaining backslashes"
+        POSTCONDITION: result IS Integer
+    2. ENSURE result_of(step 1) == 0
         OTHERWISE THROW "Validation Failed: Backslashes detected in output"
 
 FLOW test_logic_parent_navigation():
     @trace("AC-PARSER-010-04") AS ID_PARENT_TEST
-    1. ACHIEVE "Apply relativize_path to a file in a parent or sibling directory branch"
-        POSTCONDITION: result == true // "Result uses ../ notation"
-    2. ENSURE "Result starts with ../ or contains /../ sequences correctly"
+    1. ACHIEVE "Apply relativize_path to a parent or sibling path and check the relative path uses the correct ../ segments"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed: Parent directory navigation failed"
 
 FLOW test_logic_virtual_files():
     @trace("AC-PARSER-010-05") AS ID_VIRTUAL_TEST
     1. ACHIEVE "Apply relativize_path to 'stdin' or identifier starting with 'virtual:'"
-        POSTCONDITION: result == true // "Result is returned as-is"
-    2. ENSURE "Output exactly matches the input 'stdin' or 'virtual:*'"
+        POSTCONDITION: result IS VirtualPath
+    2. ENSURE result_of(step 1).outputPath == result_of(step 1).inputPath
         OTHERWISE THROW "Validation Failed: Virtual identifier was incorrectly modified"
 
 FLOW test_structural_leakage():
     @trace("AC-PARSER-010-06") AS ID_STRUCT_LEAK_TEST
-    1. ACHIEVE "Apply relativize to a dictionary containing absolute paths as keys"
-        POSTCONDITION: result == true // "All keys in the resulting dictionary are relative"
-    2. ACHIEVE "Apply relativize to a list containing absolute path strings"
-        POSTCONDITION: result == true // "All strings in the resulting list are relative"
-    3. ENSURE "No absolute paths exist in the resulting structure"
+    1. ACHIEVE "Relativize a dictionary with absolute path keys and verify every resulting key is relative"
+        POSTCONDITION: result IS Boolean
+    2. ACHIEVE "Relativize a list of absolute paths and verify every resulting string is relative"
+        POSTCONDITION: result IS Boolean
+    3. ENSURE result_of(step 1) AND result_of(step 2)
         OTHERWISE THROW "Validation Failed: Structural path leak detected"
 
 // ===================================================================

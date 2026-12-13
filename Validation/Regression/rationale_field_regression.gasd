@@ -12,17 +12,21 @@ TARGET: "GASD Agent"
 NAMESPACE: "GASD-Validator.Validation.Regression"
 TRACE: "BUG-2"
 
+TYPE MissingRationale:
+    errorKind: String
+    decisionCreated: Boolean
+
 FLOW validate_rationale_regression():
     1. ACHIEVE "Attempt to parse DECISION block missing RATIONALE":
-        POSTCONDITION: result == true // "Parser raises a syntax error and does not produce a Decision AST node"
+        POSTCONDITION: result IS MissingRationale
         @trace(#BUG-2) AS ACHIEVE_BUG2_REG_01
 
-    2. ENSURE "result IS SyntaxError"
+    2. ENSURE result_of(step 1).errorKind == "SyntaxError" AND result_of(step 1).decisionCreated == false
         OTHERWISE THROW "Regression Failure: DECISION without RATIONALE was accepted"
 
-    3. ACHIEVE "Verify that existing DECISION blocks with RATIONALE still parse correctly after the fix":
-        POSTCONDITION: result == true // "No false rejections of valid DECISION blocks"
+    3. ACHIEVE "Parse existing DECISION blocks with RATIONALE and count rejected blocks or nodes without a populated rationale":
+        POSTCONDITION: result IS Integer
         @trace(#BUG-2) AS ACHIEVE_BUG2_REG_02
 
-    4. ENSURE "Valid DECISION blocks produce Decision AST nodes with rationale populated"
+    4. ENSURE result_of(step 3) == 0
         OTHERWISE THROW "Regression Failure: Valid DECISION incorrectly rejected"

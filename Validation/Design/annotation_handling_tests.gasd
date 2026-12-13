@@ -16,37 +16,37 @@ TRACE: "US-SEMAST-004"
 
 FLOW test_semast_annotation_override():
     @trace("AT-SEMAST-004-01", "AC-SEMAST-004-01") AS TRACE_AT_SEMAST_004_01
-    1. ACHIEVE "Apply @sensitive(level='low') to TYPE, and @sensitive(level='high') to a FIELD"
-        POSTCONDITION: result == true // "Field resolution overrides parent annotation value"
-    2. ENSURE "Field resolution overrides parent annotation value"
+    1. ACHIEVE "Apply @sensitive(level='low') to TYPE, and @sensitive(level='high') to a FIELD. Check that the FIELD annotation overrides the value inherited from TYPE"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_annotation_resolution():
     @trace("AT-SEMAST-004-02", "AC-SEMAST-004-02") AS TRACE_AT_SEMAST_004_02
-    1. ACHIEVE "Extract annotation block via AnnotationResolver"
-        POSTCONDITION: result == true // "Syntactic text transforms into typed ResolvedAnnotation"
-    2. ENSURE "Syntactic text transforms into typed ResolvedAnnotation"
+    1. ACHIEVE "Extract annotation block via AnnotationResolver. Check that the resolver produces a typed ResolvedAnnotation"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_annotation_validation():
     @trace("AT-SEMAST-004-03", "AC-SEMAST-004-03", "AC-SEMAST-004-05") AS TRACE_AT_SEMAST_004_03
-    1. ACHIEVE "Apply @trace with integer argument"
-        POSTCONDITION: result == true // "Validation rejects argument mismatch based on annotation schema"
-    2. ENSURE "Validation rejects argument mismatch based on annotation schema"
+    1. ACHIEVE "Apply @trace with integer argument. Check that the annotation schema rejects the integer argument"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_annotation_hierarchy():
     @trace("AT-SEMAST-004-04", "AC-SEMAST-004-04") AS TRACE_AT_SEMAST_004_04
-    1. ACHIEVE "Apply @deprecated to COMPONENT"
-        POSTCONDITION: result == true // "get() method identifies @deprecated when analyzing any FLOW inside COMPONENT"
-    2. ENSURE "get() method identifies @deprecated when analyzing any FLOW inside COMPONENT"
+    1. ACHIEVE "Apply @deprecated to COMPONENT. Check that get() finds @deprecated for every FLOW in that COMPONENT"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_annotation_propagation():
     @trace("AT-SEMAST-004-05", "AC-SEMAST-004-06") AS TRACE_AT_SEMAST_004_05
-    1. ACHIEVE "Resolve FIELD inside @secure TYPE"
-        POSTCONDITION: result == true // "FIELD successfully inherits @secure behavior"
-    2. ENSURE "FIELD successfully inherits @secure behavior"
+    1. ACHIEVE "Resolve FIELD inside @secure TYPE. Check that the FIELD inherits @secure"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -55,7 +55,7 @@ FLOW test_semast_annotation_propagation():
 
 FLOW test_semast_annotation_regression_unknown():
     @trace("RT-SEMAST-004-01") AS TRACE_RT_SEMAST_004_01
-    1. ACHIEVE "Apply @unknown_custom_tag"
-        POSTCONDITION: result == true // "Gracefully stored as untyped annotation rather than crashing"
-    2. ENSURE "Gracefully stored as untyped annotation rather than crashing"
+    1. ACHIEVE "Apply @unknown_custom_tag. Check that the parser stores it as an untyped annotation without crashing"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"

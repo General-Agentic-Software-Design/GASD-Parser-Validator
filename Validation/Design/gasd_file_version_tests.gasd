@@ -66,9 +66,9 @@ FLOW validate_dual_projection_flow() -> Void:
 
 FLOW validate_export_equality_flow() -> Void:
     1. ACHIEVE "Verify export_ast_sem_version_metadata serializes metadata.version" @trace #AT-PARSER-009-04 AS TRACE_AT_PARSER_009_04_2
-        POSTCONDITION: result == true // "Exported Semantic AST JSON metadata object contains version"
+        POSTCONDITION: result IS String
     2. ACHIEVE "Verify export_ast_sem_version_metadata serializes semantic_validate.gasd_file_version" @trace #AT-PARSER-009-04 AS TRACE_AT_PARSER_009_04
-        POSTCONDITION: result == true // "Exported Semantic AST JSON semantic_validate object contains gasd_file_version"
-    3. ENSURE "metadata.version equals semantic_validate.gasd_file_version whenever both objects are present"
+        POSTCONDITION: result IS String
+    3. ENSURE result_of(step 1) == result_of(step 2)
         OTHERWISE THROW "Version Metadata Mismatch"
     @trace(AT-PARSER-009-04, AT-PARSER-009-05) AS FLOW_VERIFY_EXPORT_EQUALITY

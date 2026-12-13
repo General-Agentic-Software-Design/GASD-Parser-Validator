@@ -16,79 +16,79 @@ TRACE: "US-SEMAST-002", "US-X-SEMAST-003"
 
 FLOW test_semast_symbol_immutability():
     @trace("AT-SEMAST-002-01", "AC-SEMAST-002-01") AS TRACE_AT_SEMAST_002_01
-    1. ACHIEVE "Define a symbol"
-        POSTCONDITION: result == true // "It cannot be overwritten in the same scope"
-    2. ENSURE "It cannot be overwritten in the same scope"
+    1. ACHIEVE "Define a symbol. Check that it cannot be overwritten in the same scope"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_scope_hierarchy():
     @trace("AT-SEMAST-002-02", "AC-SEMAST-002-02", "AC-X-SEMAST-003-01") AS TRACE_AT_SEMAST_002_02
-    1. ACHIEVE "Create nested blocks (FLOW inside NAMESPACE)"
-        POSTCONDITION: result == true // "Child resolves names from parent scope including containing namespace"
-    2. ENSURE "Child resolves names from parent scope including containing namespace"
+    1. ACHIEVE "Create nested blocks (FLOW inside NAMESPACE). Check that child scopes resolve parent names including the containing namespace"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_symbol_definition():
     @trace("AT-SEMAST-002-03", "AC-SEMAST-002-03") AS TRACE_AT_SEMAST_002_03
-    1. ACHIEVE "Declare multiple types and components"
-        POSTCONDITION: result == true // "All exist in the local symbol table"
-    2. ENSURE "All exist in the local symbol table"
+    1. ACHIEVE "Declare multiple types and components. Check that all exist in the local symbol table"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_symbol_lookup():
     @trace("AT-SEMAST-002-04", "AC-SEMAST-002-04") AS TRACE_AT_SEMAST_002_04
-    1. ACHIEVE "Reference variable defined in outer scope"
-        POSTCONDITION: result == true // "Resolution climbs scope tree and returns correct SymbolEntry"
-    2. ENSURE "Resolution climbs scope tree and returns correct SymbolEntry"
+    1. ACHIEVE "Reference variable defined in outer scope. Check that resolution finds the correct SymbolEntry in the enclosing scope"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_scope_isolation():
     @trace("AT-SEMAST-002-05", "AC-SEMAST-002-05") AS TRACE_AT_SEMAST_002_05
-    1. ACHIEVE "Exit current scope"
-        POSTCONDITION: result == true // "Local variables from exited scope are no longer resolvable"
-    2. ENSURE "Local variables from exited scope are no longer resolvable"
+    1. ACHIEVE "Exit current scope. Check that local variables from that scope no longer resolve"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_name_collision():
     @trace("AT-SEMAST-002-06", "AC-SEMAST-002-06") AS TRACE_AT_SEMAST_002_06
-    1. ACHIEVE "Define same name twice in SAME scope"
-        POSTCONDITION: result == true // "CollisionDetector raises semantic error constraint"
-    2. ENSURE "CollisionDetector raises semantic error constraint"
+    1. ACHIEVE "Define same name twice in SAME scope. Check that CollisionDetector reports a semantic error"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_case_sensitivity():
     @trace("AT-SEMAST-002-07", "AC-SEMAST-002-07") AS TRACE_AT_SEMAST_002_07
-    1. ACHIEVE "Define 'User' and 'user'"
-        POSTCONDITION: result == true // "Resolution treats them as two separate symbols"
-    2. ENSURE "Resolution treats them as two separate symbols"
+    1. ACHIEVE "Define 'User' and 'user'. Check that resolution treats them as distinct symbols"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_circular_resolution():
     @trace("AT-SEMAST-002-08", "AC-SEMAST-002-08") AS TRACE_AT_SEMAST_002_08
-    1. ACHIEVE "Create type A dependent on B, and B dependent on A"
-        POSTCONDITION: result == true // "SymbolTable identifies recursion cycle error"
-    2. ENSURE "SymbolTable identifies recursion cycle error"
+    1. ACHIEVE "Create type A dependent on B, and B dependent on A. Check that SymbolTable identifies recursion cycle error"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_cross_file_define_resolve():
     @trace("AT-X-SEMAST-003-01", "AC-X-SEMAST-003-02") AS TRACE_AT_X_SEMAST_003_01
-    1. ACHIEVE "Define symbol in File A, resolve in File B via import"
-        POSTCONDITION: result == true // "SymbolTable returns correct SymbolEntry across boundary"
-    2. ENSURE "SymbolTable returns correct SymbolEntry across boundary"
+    1. ACHIEVE "Define symbol in File A, resolve in File B via import. Check that SymbolTable returns correct SymbolEntry across boundary"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_cross_file_collision():
     @trace("AT-X-SEMAST-003-02", "AC-X-SEMAST-003-03") AS TRACE_AT_X_SEMAST_003_02
-    1. ACHIEVE "Define same symbol in SAME namespace in two different files"
-        POSTCONDITION: result == true // "Global Symbol Table detects collision during merge"
-    2. ENSURE "Global Symbol Table detects collision during merge"
+    1. ACHIEVE "Define same symbol in SAME namespace in two different files. Check that the global symbol table detects a collision during merge"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_built_in_shadowing():
     @trace("AT-X-SEMAST-003-03", "AC-X-SEMAST-003-05") AS TRACE_AT_X_SEMAST_003_03
-    1. ACHIEVE "Define a local TYPE 'String'"
-        POSTCONDITION: result == true // "SymbolTable rejects or warns if shadowing a protected built-in type"
-    2. ENSURE "SymbolTable rejects or warns if shadowing a protected built-in type"
+    1. ACHIEVE "Define a local TYPE 'String'. Check that SymbolTable rejects or warns if shadowing a protected built-in type"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -97,14 +97,14 @@ FLOW test_semast_built_in_shadowing():
 
 FLOW test_semast_symbol_regression_shadowing():
     @trace("RT-SEMAST-002-01") AS TRACE_RT_SEMAST_002_01
-    1. ACHIEVE "Local variable shadows global TYPE"
-        POSTCONDITION: result == true // "Detected and rejected per Shadowing Policy decision"
-    2. ENSURE "Detected and rejected per Shadowing Policy decision"
+    1. ACHIEVE "Local variable shadows global TYPE. Check that the resolver rejects shadowing according to the shadowing policy"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_symbol_regression_missing():
     @trace("RT-SEMAST-002-02") AS TRACE_RT_SEMAST_002_02
-    1. ACHIEVE "Resolve undefined symbol"
-        POSTCONDITION: result == true // "Returns null or semantic error cleanly"
-    2. ENSURE "Returns null or semantic error cleanly"
+    1. ACHIEVE "Resolve undefined symbol. Check that the lookup returns null or reports a semantic error"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"

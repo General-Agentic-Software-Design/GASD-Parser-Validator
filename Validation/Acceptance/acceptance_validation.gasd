@@ -14,33 +14,33 @@ TRACE: "US-V2-001", "US-PARSER-007"
 FLOW validate_acceptance_tests():
     // --- GEP-6 Acceptance ---
     
-    1. ACHIEVE "Verify AC-V2-001-01: VERSION directive support":
-        POSTCONDITION: result == true // "Parser correctly identifies and prioritizes VERSION directive"
+    1. ACHIEVE "Verify AC-V2-001-01 by checking VERSION directive detection and precedence":
+        POSTCONDITION: result IS Boolean
         @trace(#AC-V2-001-01) AS ACHIEVE_AC_V2_001_01_TRACE
     
-    2. ACHIEVE "Verify AC-V2-001-02: Mandatory POSTCONDITION for 1.2":
-        POSTCONDITION: result == true // "Violation triggers LINT-001 ERROR level"
+    2. ACHIEVE "Verify AC-V2-001-02 by checking that a missing GASD 1.2 POSTCONDITION causes a LINT-001 error":
+        POSTCONDITION: result IS Boolean
         @trace(#AC-V2-001-02) AS ACHIEVE_AC_V2_001_02_TRACE
 
-    3. ACHIEVE "Verify AC-V2-001-03: Version-specific AST generation":
-        POSTCONDITION: result == true // "AST structure matches specified version requirements"
+    3. ACHIEVE "Verify AC-V2-001-03 by comparing the AST structure with the declared GASD version":
+        POSTCONDITION: result IS Boolean
         @trace(#AC-V2-001-03) AS ACHIEVE_AC_V2_001_03_TRACE
 
     // --- Flag Consolidation Acceptance ---
     
-    4. ACHIEVE "Verify AC-PARSER-007-01: --ast removal":
-        POSTCONDITION: result == true // "Running with --ast flag returns exit code 1 with Unknown Argument error"
+    4. ACHIEVE "Verify AC-PARSER-007-01 by checking that --ast exits 1 with an unknown argument error":
+        POSTCONDITION: result IS Boolean
         @trace(#AC-PARSER-007-01) AS ACHIEVE_AC_P007_01_TRACE
     
-    5. ACHIEVE "Verify AC-PARSER-007-02: --ast-sem default":
-        POSTCONDITION: result == true // "Running without flags produces semantic AST JSON output"
+    5. ACHIEVE "Verify AC-PARSER-007-02 by checking that --json exports a semantic AST without an explicit --ast-sem flag":
+        POSTCONDITION: result IS Boolean
         @trace(#AC-PARSER-007-02) AS ACHIEVE_AC_P007_02_TRACE
 
-    6. ACHIEVE "Verify AC-PARSER-007-04: --no-validate behavior":
-        POSTCONDITION: result == true // "Semantic check is bypassed and no LINT errors are reported"
+    6. ACHIEVE "Verify AC-PARSER-007-04 by checking that --no-validate skips semantic and lint checks":
+        POSTCONDITION: result IS Boolean
         @trace(#AC-PARSER-007-04) AS ACHIEVE_AC_P007_04_TRACE
 
-    7. ENSURE "All core acceptance criteria from the build plan pass"
+    7. ENSURE result_of(step 1) AND result_of(step 2) AND result_of(step 3) AND result_of(step 4) AND result_of(step 5) AND result_of(step 6)
         OTHERWISE THROW "Acceptance Validation Failure"
 
 // ===================================================================
