@@ -211,7 +211,11 @@ def test_gasd_12_examples_individually_and_together():
         assert completed.returncode == 0, completed.stdout + completed.stderr
         report = json.loads(completed.stderr)
         assert report["success"] and report["failureCount"] == 0
-        assert all(file["success"] and file["warningCount"] == 0 for file in report["reports"])
+        assert all(file["success"] and file["errorCount"] == 0 for file in report["reports"])
+        assert all(
+            issue.get("category") == "proof-readiness"
+            for file in report["reports"] for issue in file["errors"]
+        )
         if path == EXAMPLES:
             assert report["successCount"] == len(paths)
         else:

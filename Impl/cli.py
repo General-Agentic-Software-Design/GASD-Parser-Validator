@@ -264,7 +264,9 @@ def main():
         try:
             semantic_system = sem_pipeline.run(asts, global_version=args.gasd_ver, executable=semantic_export_requested)
             sem_rep = sem_pipeline.get_reporter()
-            for sem_err in sem_rep.errors:
+            for sem_err in sorted(sem_rep.errors, key=lambda err: (
+                err.location.file, err.location.startLine, err.location.startCol, err.code, err.message,
+            )):
                 file_key = sem_err.location.file if sem_err.location and sem_err.location.file else "unknown"
                 target_rep = reporters.get(file_key)
                 if not target_rep and len(reporters) == 1:
@@ -278,7 +280,8 @@ def main():
                         code=sem_err.code, severity=sem_err.level.value, message=sem_err.message,
                         line=sem_err.location.startLine, column=sem_err.location.startCol,
                         endLine=sem_err.location.endLine, endColumn=sem_err.location.endCol,
-                        sourceFile=file_key
+                        sourceFile=file_key, category=sem_err.category,
+                        context=" | ".join(sem_err.context_path) or None,
                     ))
         except EntrypointValidationError as exc:
             _report_entrypoint_errors(reporters, exc)
@@ -318,7 +321,7 @@ def main():
         has_errors = reporter.has_errors()
         warning_count = reporter.get_warning_count()
         has_diagnostics = has_errors or warning_count or reporter.get_info_count()
-        is_failure = has_errors or (file_ver == "1.2" and warning_count > 0)
+        is_failure = has_errors or (file_ver == "1.2" and reporter.has_conformance_warnings())
         is_incomplete = semantic_incomplete and not is_failure
         
         if is_failure:
@@ -332,6 +335,8 @@ def main():
 
         if args.json:
             file_report = reporter.to_dict()
+            if is_failure:
+                file_report["success"] = False
             if is_incomplete:
                 file_report.update(success=False, validationStatus="INCOMPLETE")
             all_reports.append(file_report)

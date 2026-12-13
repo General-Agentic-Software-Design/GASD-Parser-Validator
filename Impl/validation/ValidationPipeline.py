@@ -14,6 +14,7 @@ class SemanticError:
     sourceFile: Optional[str] = None
     context: Optional[str] = None
     suggestions: Optional[List[str]] = None
+    category: Optional[str] = None
 
 class ValidationPass:
     name: str = "BasePass"

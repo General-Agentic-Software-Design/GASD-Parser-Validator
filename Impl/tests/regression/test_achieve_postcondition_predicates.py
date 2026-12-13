@@ -80,7 +80,7 @@ def test_comparisons_and_type_checks_survive_export(tmp_path, run_parser):
         '            result.length >= 1\n'
         '            result.length <= 9\n'
         '            result IS Optional<String>\n'
-        '            result IS String\n'
+        '            result.length IS Integer\n'
         '    2. RETURN "complete"\n',
     )
     result = run_parser("check.gasd")
@@ -90,7 +90,7 @@ def test_comparisons_and_type_checks_survive_export(tmp_path, run_parser):
     step = ast["namespaces"]["example.postcondition"]["flows"]["verify"]["pipeline"][0]
     assert step["postconditions"] == [
         "result!=null", '(result=="complete")', "result.length>0", "result.length<10",
-        "result.length>=1", "result.length<=9", "result IS Optional<String>", "result IS String",
+        "result.length>=1", "result.length<=9", "result IS Optional<String>", "result.length IS Integer",
     ]
 
 

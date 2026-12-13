@@ -271,6 +271,11 @@ class CPCInventory:
             fields.update(value=syntax.value, receiver=self._operand(syntax.operands[0], source))
         elif kind == "Transform":
             fields.update(value=syntax.value, operand=self._operand(syntax.operands[0], source))
+        elif kind == "List":
+            fields["items"] = [self._operand(item, source) for item in syntax.operands]
+        elif kind == "Map":
+            fields["entries"] = [{"key": key, "value": self._operand(item, source)}
+                                 for key, item in zip(syntax.value, syntax.operands)]
         elif kind == "Unsupported":
             fields["value"] = syntax.text
         elif kind == "Null":
@@ -282,7 +287,7 @@ class CPCInventory:
             fields["value"] = value
         return fields
 
-    def _step(self, node, owner, address, branch=None):
+    def _step(self, node, owner, address, branch=None, *, initializer=False):
         if isinstance(node, MatchNode):
             self._match(node, owner, address, branch)
             return
@@ -314,11 +319,26 @@ class CPCInventory:
         syntax = getattr(node, "targetSyntax", None)
         guard = formal and operation in {"IF", "ENSURE"} and syntax is not None and syntax.kind != "String"
         if formal and syntax is not None:
-            if guard or operation in {"APPLY", "EXECUTE"} or (operation == "RETURN" and node.stepReference is None):
+            if (guard or initializer or operation in {"APPLY", "EXECUTE", "UPDATE", "PERSIST", "VALIDATE"}
+                    or (operation == "RETURN" and node.stepReference is None)):
                 operand = self._operand(syntax, source)
             elif operation == "RETURN" and node.stepReference is not None:
                 operand["sourceMap"] = self._operand(syntax, source)["sourceMap"]
+        created = getattr(node, "createdType", None)
+        if (formal and operation == "CREATE" and created is not None and
+                (not getattr(node, "proseCreate", False) or any(
+                    hasattr(child, "fieldName") for child in node.subSteps or ()
+                ))):
+            operand = {"kind": "TypeReference", "value": created.baseType, "type": self._type(created, source)}
         fields = {"operation": operation, "targetExpression": operand, "annotations": annotations}
+        if initializer:
+            fields["field"] = {"name": node.fieldName}
+        if formal:
+            for attr, key in (("destinationSyntax", "destinationExpression"), ("valueSyntax", "valueExpression")):
+                expression = getattr(node, attr, None)
+                if expression is not None:
+                    fields[key] = self._operand(expression, source)
+            self._dependencies(node, fields)
         if kind != "branch":
             fields.update(
                 stepNumber=node.stepNumber, stepId=getattr(node, "stepId", None),
@@ -360,7 +380,8 @@ class CPCInventory:
         for index, child in enumerate(steps):
             child_branch = getattr(child, "branch", None)
             child_owner = self._step_owner(owner, child, index, child_branch)
-            self._step(child, child_owner, address + ("subSteps", index), child_branch)
+            self._step(child, child_owner, address + ("subSteps", index), child_branch,
+                       initializer=formal and operation == "CREATE" and hasattr(child, "fieldName"))
         self._add(node, kind, owner, address, fields)
 
     @staticmethod
@@ -369,22 +390,44 @@ class CPCInventory:
         return f"{owner}.{branch or 'step'}[{number.rstrip('.')}]"
 
     def _match(self, node, owner, address, branch):
-        self._add(node, "step", owner, address, {
-            "operation": "MATCH", "targetExpression": {"value": node.expression},
+        syntax = getattr(node, "targetSyntax", None)
+        formal = node.sourceFile in self.formal_steps and address[2:3] == ("flows",)
+        source = self.syntax[node.sourceFile]
+        fields = {
+            "operation": "MATCH",
+            "targetExpression": self._operand(syntax, source) if formal and syntax else {"value": node.expression},
             "stepNumber": getattr(node, "stepNumber", None), "stepId": getattr(node, "stepId", None),
             "branch": branch, "subSteps": [{} for _ in node.cases],
             "annotations": self._include_annotations(node, ScopeEnum.STEP, owner, address),
-        })
+        }
+        if formal:
+            self._dependencies(node, fields)
+        self._add(node, "step", owner, address, fields)
         for index, case in enumerate(node.cases):
             case_owner = f"{owner}.case[{index + 1}]"
             pointer = address + ("subSteps", index)
             fields = {"operation": "CASE", "targetExpression": {"value": case.condition}, "patterns": case.patterns}
+            if formal and syntax is not None:
+                fields["patternNodes"] = [
+                    {**self._operand(pattern, source), **({"operator": "CONTAINS"} if contains else {})}
+                    for contains, pattern in case.patternSyntax
+                ]
             if case.steps:
                 fields["subSteps"] = [{} for _ in case.steps]
             self._add(case, "branch", case_owner, pointer, fields)
             for step_index, step in enumerate(case.steps):
                 step_owner = self._step_owner(case_owner, step, step_index)
                 self._step(step, step_owner, pointer + ("subSteps", step_index))
+
+    def _dependencies(self, node, fields):
+        path = self.paths[node.sourceFile]
+        dependencies = [{
+            "kind": "StepReference", "stepNumber": reference.number,
+            "sourceMap": {"file": path, "startLine": reference.line, "startCol": reference.column,
+                          "endLine": reference.endLine, "endCol": reference.endColumn},
+        } for reference in getattr(node, "dependencyReferences", ()) if reference.number is not None]
+        if dependencies:
+            fields["dependencyNodes"] = dependencies
 
     def _serialized(self, value):
         if isinstance(value, dict):
@@ -607,6 +650,12 @@ class CPCInventory:
                     step_references.append((occurrence, (flow, actual_operand.get("stepNumber")), actual_operand, True))
                 else:
                     expressions = [(operand, actual_operand)]
+                    for key in ("destinationExpression", "valueExpression"):
+                        if key in fields:
+                            expressions.append((fields[key], value[key]))
+                    for key in ("dependencyNodes", "patternNodes"):
+                        if key in fields:
+                            expressions.extend(zip(fields[key], value[key]))
                     if occurrence.kind in {"guard", "postcondition"}:
                         expressions.append((fields, value))
                     step_references.extend(
@@ -652,6 +701,10 @@ class CPCInventory:
                 yield from cls._step_links(expected[key], actual[key])
         for left, right in zip(expected.get("arguments", ()), actual.get("arguments", ())):
             yield from cls._step_links(left, right)
+        for left, right in zip(expected.get("items", ()), actual.get("items", ())):
+            yield from cls._step_links(left, right)
+        for left, right in zip(expected.get("entries", ()), actual.get("entries", ())):
+            yield from cls._step_links(left["value"], right["value"])
 
     def check_serialized(self, artifact, serialized, marker):
         expected = self.reconcile(artifact)

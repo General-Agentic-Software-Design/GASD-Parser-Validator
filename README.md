@@ -2,7 +2,7 @@
 
 The official, canonical parser and validator for the **General Agentic Software Design (GASD)** specification language (Version **1.2**).
 
-Version **2.2.16** enforces GASD 1.2 conformance by default and rejects value-returning flows with fallthrough paths or ambiguous numbered step dependencies. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.16.md)
+Version **2.2.17** reports proof-readiness advisories in validated AST exports, resolves more flow operands, and collects independent semantic errors across the input sources. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.17.md)
 
 ## Project Structure
 
@@ -41,7 +41,7 @@ By enforcing strict, language-level compliance through standard compiler design,
 The easiest way to use the parser is to install it as a standalone tool:
 
 ```bash
-python3 -m pip install Build/Installation/dist/gasd_parser-2.2.16-py3-none-any.whl
+python3 -m pip install Build/Installation/dist/gasd_parser-2.2.17-py3-none-any.whl
 ```
 
 To uninstall the standalone CLI:
@@ -136,6 +136,8 @@ Validated exports carry those fingerprint fields in the AST's `semantic_validate
 ### CPC AST export
 
 Every validated semantic export resolves the entry sources and their imports and verifies the AST against occurrences captured before semantic conversion. A failed reconciliation reports the affected source occurrence and blocks publication. Use the standard `--json --ast-output` command above to capture both files. The report's root `semantic_ast_sha512` is the lowercase SHA-512 digest of the exact delivered AST bytes, including all whitespace. With `--ast-output` alone, the human-readable report includes the same digest under `semantic_ast_sha512`. `--no-validate` produces a syntax-only export without the verified inventory or digest. [CPC AST requirements](Requirements/ver-2.x/ver-2.1/GASD_Parser_AST_Requirements.md)
+
+Validated exports report `proof-readiness` advisories for quoted `IF` and `ENSURE` guards and operands that lack a concrete observation type. Both report formats show the authored range. Advisory-only exports exit successfully and carry a `PASSED` validation marker. Semantic errors prevent AST delivery and preserve any existing destination.
 
 The AST identifies inventory revision 1 in `source_inventory_version`. Each `source_inventory` record has a `kind`, logical source `path`, one-based `line`, zero-based Unicode-character `column`, qualified `owner`, stable `identity`, and RFC 6901 JSON `pointer` to the semantic construct. The location identifies the first authored token. Annotation records also have an `alias` containing the source `AS` value or `null`. The identity encodes a compact JSON array of kind, path, line, column, and owner, with the alias appended for annotations.
 

@@ -47,7 +47,7 @@ CONTRACT InferenceEngine.predict:
             POSTCONDITION: "Violation is logged with reference ID"
 
 ASSUMPTION "Model loading time < 5s":
-    AFFECTS: [InferenceManager.route_request]
+    AFFECTS: [route_request]
     CONSEQUENCE: "Request queue overflow if cold starts are frequent"
 
 FLOW route_request(req: ModelRequest) -> Result<ModelResponse>:

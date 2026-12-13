@@ -45,7 +45,7 @@ CONTRACT SecurityScanner.scan_vulnerabilities:
             THROWS: SecurityGateException
 
 ASSUMPTION "GitHub Runner has Docker pre-installed":
-    AFFECTS: [Pipeline.execute_build]
+    AFFECTS: [execute_build]
     CONSEQUENCE: "Containerized jobs will fail immediately"
 
 FLOW execute_build() -> Result<Void>:

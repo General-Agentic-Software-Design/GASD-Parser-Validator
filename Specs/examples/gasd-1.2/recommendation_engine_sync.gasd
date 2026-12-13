@@ -46,7 +46,7 @@ CONTRACT FeatureService.get_user_vector:
             AFTER: 200ms
 
 ASSUMPTION "Redis Cache Hit Rate > 85%":
-    AFFECTS: [RecommendationLoop.generate_top_n]
+    AFFECTS: [generate_top_n]
     CONSEQUENCE: "Inference latency spike if DB falls back too often"
 
 FLOW generate_top_n(user_id: UUID, n: Integer) -> Result<List<RecItem>>:

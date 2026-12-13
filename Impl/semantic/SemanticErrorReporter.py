@@ -2,6 +2,8 @@ from enum import Enum
 from typing import List, Optional, Dict, Any
 from .SemanticNodes import SourceRange
 
+PROOF_READINESS = "proof-readiness"
+
 class ErrorLevel(str, Enum):
     INFO = "INFO"
     WARNING = "WARNING"
@@ -10,16 +12,18 @@ class ErrorLevel(str, Enum):
 
 class StructuredSemanticError:
     def __init__(self, code: str, message: str, level: ErrorLevel, location: SourceRange,
-                 context_path: Optional[List[str]] = None, remediation: Optional[str] = None):
+                 context_path: Optional[List[str]] = None, remediation: Optional[str] = None,
+                 category: Optional[str] = None):
         self.code = code
         self.message = message
         self.level = level
         self.location = location
         self.context_path = context_path or []
         self.remediation = remediation
+        self.category = category
 
     def to_dict(self) -> Dict[str, Any]:
-        return {
+        diagnostic = {
             "code": self.code,
             "message": self.message,
             "level": self.level.value,
@@ -27,6 +31,9 @@ class StructuredSemanticError:
             "context": self.context_path,
             "remediation": self.remediation
         }
+        if self.category:
+            diagnostic["category"] = self.category
+        return diagnostic
 
 class ErrorSummary:
     def __init__(self, errors: List[StructuredSemanticError]):

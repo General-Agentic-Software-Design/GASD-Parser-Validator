@@ -359,10 +359,16 @@ def test_same_short_name_in_distinct_namespaces_is_incompatible(tmp_path):
     ("\n            result IS Void\n            result IS String", ("Void", "String")),
     ("result IS MissingType", ("MissingType",)),
 ])
-def test_invalid_producer_assertion_is_reported_at_return(predicate, names):
-    """NT-BUG10-01: Reject conflicting and unresolved type evidence."""
+def test_invalid_producer_assertion_is_reported_at_evidence(predicate, names):
+    """NT-BUG10-01 and BUG-20: Locate the conflicting or unresolved type evidence."""
     source = HEADER + UNTYPED.replace("result != null", predicate)
-    error = return_error(run_cli(source), source)
+    run = run_cli(source)
+    assert run.returncode == 1 and not run.stdout
+    report = json.loads(run.stderr)
+    error, = report["reports"][0]["errors"]
+    assert error["code"] == "InvalidStepResultType"
+    line = source.splitlines()[error["location"]["line"] - 1]
+    assert line[error["location"]["column"]:error["location"]["endColumn"]] == names[-1]
     assert all(name in error["message"] for name in names)
 
 

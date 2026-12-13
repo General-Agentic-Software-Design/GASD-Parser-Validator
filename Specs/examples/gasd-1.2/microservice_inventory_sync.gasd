@@ -67,7 +67,7 @@ CONTRACT InventoryService.reserve_stock:
 
 /// Environmental assumptions about the message broker
 ASSUMPTION "RabbitMQ latency < 200ms" @monitor("Prometheus: rabbitmq_delivery_latency_ms") AS MQ_LATENCY_GUARD:
-    AFFECTS: [OrderPlacement.emit_event]
+    AFFECTS: [EMIT_ORDER_EVENT]
     CONSEQUENCE: "Degraded user experience or timeout in order flow"
 
 ASSUMPTION "Inventory sync requires persistent messaging" @monitor("RabbitMQ: queue_durability") AS MQ_DURABILITY_GUARD:
@@ -84,7 +84,7 @@ FLOW place_order(items: List<Any>) -> Result<UUID>:
         POSTCONDITION: result.status == "PENDING"
     2. ACHIEVE "Pay.execute_payment"
         POSTCONDITION: result.is_success == true
-    3. ACHIEVE "Emit OrderEvent to RabbitMQ"
+    3. ACHIEVE "Emit OrderEvent to RabbitMQ" @id("EMIT_ORDER_EVENT") AS EMIT_ORDER_EVENT
         DEPENDS_ON: [step 1, step 2]
         POSTCONDITION: result.exchange == "order.created"
     4. RETURN result_of(step 1).id

@@ -16,6 +16,7 @@ class LintEngine:
         self.reporter = reporter
         self.version = VersionResolver.validation_version(version)
         self.file_versions: Dict[str, str] = {}
+        self.formal_files = set()
         self.system: Optional[SemanticSystem] = None
 
     def _get_version(self, node: Optional[SemanticNodeBase]) -> str:
@@ -213,13 +214,21 @@ class LintEngine:
                     self._report("LINT-001", f"ACHIEVE step is missing mandatory POSTCONDITION (ENSURE) in GASD {version}.", step, level=severity)
 
     def _lint_dependencies(self, flow):
-        def walk(steps):
+        scopes = {}
+
+        def walk(steps, scope=()):
             for step in steps:
+                scopes[step] = scope
                 yield step
-                yield from walk(step.subSteps)
-                for recovery in (step.errorPath, step.otherwisePath):
+                if step.operation == "IF":
+                    then_steps, else_steps = step.if_branches()
+                    yield from walk(then_steps, (*scope, (step, "then")))
+                    yield from walk(else_steps, (*scope, (step, "else")))
+                else:
+                    yield from walk(step.subSteps, (*scope, (step, "body")))
+                for name, recovery in (("error", step.errorPath), ("otherwise", step.otherwisePath)):
                     if recovery is not None:
-                        yield from walk([recovery])
+                        yield from walk([recovery], (*scope, (step, name)))
 
         steps = list(walk(flow.pipeline))
         numbered = defaultdict(list)
@@ -267,8 +276,22 @@ class LintEngine:
                     self.reporter.report(StructuredSemanticError(
                         "LINT-008", f"DEPENDS_ON references non-existent step '{dep_id}'", ErrorLevel.ERROR, location,
                     ))
-                else:
-                    graph[step].append(target)
+                    continue
+                if reference is not None and reference.number is not None and flow.sourceMap.file in self.formal_files:
+                    target_scope = scopes[target]
+                    if scopes[step][:len(target_scope)] != target_scope:
+                        self.reporter.report(StructuredSemanticError(
+                            "UnavailableStepDependency",
+                            f"DEPENDS_ON STEP {dep_id} cannot reach its producer in another branch "
+                            f"at line {target.sourceMap.startLine}, column {target.sourceMap.startCol}.",
+                            ErrorLevel.ERROR, location,
+                        ))
+                        continue
+                    step.cpc_fields.setdefault("dependencyNodes", []).append({
+                        "kind": "StepReference", "stepNumber": reference.number,
+                        "symbolId": target.id, "sourceMap": location.to_dict(),
+                    })
+                graph[step].append(target)
 
         # Circular check (LINT-009)
         visited, stack = set(), set()
