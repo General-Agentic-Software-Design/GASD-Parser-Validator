@@ -1,9 +1,12 @@
+VERSION 1.2
 CONTEXT: "Bug Reproduction"
 TARGET: "Python3"
 
 FLOW reproduce_attribute_error() -> String:
     1. ACHIEVE "Normal action"
+        POSTCONDITION: result == true
     2. MATCH "condition":
         "true" -> VALIDATE "data" AS TYPE.UnknownType
         DEFAULT -> ACHIEVE "Default action"
+            POSTCONDITION: result == true
     3. RETURN "Done"

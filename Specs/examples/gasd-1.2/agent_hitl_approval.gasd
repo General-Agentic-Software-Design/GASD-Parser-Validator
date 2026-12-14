@@ -24,6 +24,7 @@ COMPONENT HumanSupervisor:
 
 FLOW deploy_to_production() -> Result<Void>:
     1. ACHIEVE "DeploymentAgent.generate_plan('PROD')"
+        POSTCONDITION: result IS String
         POSTCONDITION: result != ""
     2. ACHIEVE "HumanSupervisor.review_and_approve"
         DEPENDS_ON: [step 1]
@@ -31,6 +32,7 @@ FLOW deploy_to_production() -> Result<Void>:
         POSTCONDITION: result == true // Hard gate
     3. ACHIEVE "DeploymentAgent.execute_apply"
         DEPENDS_ON: [step 2]
+        POSTCONDITION: result IS Void
         POSTCONDITION: result == void
         @accountability("Approved by: {{human_user_id}}") AS AUDIT_TRAIL
     4. RETURN Void

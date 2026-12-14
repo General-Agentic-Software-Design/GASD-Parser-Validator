@@ -4,5 +4,5 @@ TARGET: "Python3"
 NAMESPACE: "validation.step_annotation_alias.regression"
 TRACE: "BUG-18", "RT-V2-204"
 
-CONSTRAINT: "An unaliased GASD 1.1 step annotation still passes validation and semantic export. A supported GASD 1.2 patch declaration enforces the same required identifier as 1.2."
+CONSTRAINT: "In an isolated GASD 1.1 fixture an unaliased step annotation still passes validation and semantic export. A supported GASD 1.2 patch declaration enforces the same required identifier as 1.2."
 CONSTRAINT: "Syntax-only export accepts an unaliased GASD 1.2 step annotation. Compatibility mode exports a quoted step postcondition with its extension marker. Strict semantic validation rejects that postcondition at the quoted token."

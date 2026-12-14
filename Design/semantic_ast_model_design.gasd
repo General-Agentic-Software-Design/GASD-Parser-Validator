@@ -2,7 +2,7 @@ VERSION 1.2
 /*
    Design: Semantic AST — Core Node Model
    ======================================
-   Defines the unified semantic graph model for GASD 1.1.0.
+   Defines the unified semantic graph model for GASD 1.2.
    Unlike the syntactic AST, this model represents resolved symbols,
    bound types, and architectural dependencies.
 
@@ -173,7 +173,7 @@ TYPE ResolvedFieldNode:
     typeRef: TypeStructure // Resolved type structure
     isOptional: Boolean
 
-/// Type Structure representing §12 and §13 requirements.
+/// Resolved type structure for GASD 1.2 types and contracts (§5).
 TYPE TypeStructure:
     baseType: String
     args: List<TypeStructure> @optional AS OPTIONAL_ARGS

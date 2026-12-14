@@ -52,9 +52,13 @@ CONTRACT PaymentService.create_charge:
     IDEMPOTENT: true
     VERSION: "1.0.0"
 
+TYPE PaymentPayload:
+    prepared: Boolean
+
 FLOW process_transaction(data: TransactionData) -> Result<String>:
     1. VALIDATE data AS TYPE.TransactionData
     2. ACHIEVE "Prepare payload"
+        POSTCONDITION: result IS PaymentPayload
         POSTCONDITION: result.prepared == true
     3. ACHIEVE "Call PaymentProvider.process_payment"
         POSTCONDITION: result IS Result<String>

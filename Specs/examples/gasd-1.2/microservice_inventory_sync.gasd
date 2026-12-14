@@ -78,13 +78,21 @@ COMPONENT OrderPlacement:
     INTERFACE:
         place_order(items: List<Any>) -> Result<UUID>
 
+TYPE PaymentOutcome:
+    is_success: Boolean
+
+TYPE OrderPublication:
+    exchange: String
+
 FLOW place_order(items: List<Any>) -> Result<UUID>:
     1. ACHIEVE "Create Order Record"
         POSTCONDITION: result IS OrderRecord
         POSTCONDITION: result.status == "PENDING"
     2. ACHIEVE "Pay.execute_payment"
+        POSTCONDITION: result IS PaymentOutcome
         POSTCONDITION: result.is_success == true
     3. ACHIEVE "Emit OrderEvent to RabbitMQ" @id("EMIT_ORDER_EVENT") AS EMIT_ORDER_EVENT
         DEPENDS_ON: [step 1, step 2]
+        POSTCONDITION: result IS OrderPublication
         POSTCONDITION: result.exchange == "order.created"
     4. RETURN result_of(step 1).id

@@ -6,9 +6,11 @@ TRACE: "GEP-7", "RT-GEP7-001", "RT-GEP7-002"
 FLOW test_gasd_12_example_suite():
     @trace("RT-GEP7-001") AS RT_GEP7_EXAMPLE_SUITE
     1. ACHIEVE "Enumerate every GASD file in Specs/examples/gasd-1.2 recursively":
-        POSTCONDITION: result == true // "The bundled suite includes its 31 baseline examples, including the multi-file providers and consumers."
+        POSTCONDITION: result == true // "The suite includes all 49 GASD 1.2 examples, including multi-file providers and consumers."
     2. ACHIEVE "Run gasd_parser --gasd-ver 1.2 on each example separately and then on the whole examples directory":
         POSTCONDITION: result == true // "Each individual validation exits successfully without warnings. The directory invocation reports every example as passing, with zero failed files and zero warnings."
+    3. ACHIEVE "Export the combined GASD 1.2 example directory and verify a PASSED marker, zero warnings and a source entry for every example":
+        POSTCONDITION: result == true
 
 FLOW test_unguarded_contract_compatibility():
     @trace("RT-GEP7-001", "AC-V2-004-02") AS RT_GEP7_UNGUARDED

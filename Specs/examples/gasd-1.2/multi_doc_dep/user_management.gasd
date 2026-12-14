@@ -1,0 +1,90 @@
+VERSION 1.2
+CONTEXT: "E-commerce Platform / Microservice"
+TARGET: "TypeScript 5.0+"
+NAMESPACE: "com.example.usermanagement"
+TRACE: "SRS-101 (User Registration)", "SRS-105 (Security)"
+
+IMPORT "common.gasd" AS Common
+
+CONTRACT Common.Accounts.email_available:
+    INPUT: email: String
+    OUTPUT: Boolean
+    BEHAVIORS:
+        CASE checked:
+            POSTCONDITION: result IS Boolean
+
+// --- 3. Types & Contracts ---
+/// Data payload for new user registration.
+TYPE RegistrationRequest:
+    email: String @format("email") AS EMAIL_FORMAT
+    password: String @min_length(12) AS PASSWORD_MIN_LENGTH @constraint("Must include special char") AS PASSWORD_CONSTRAINT
+
+COMPONENT EmailProvider:
+    INTERFACE:
+        send_email(to: String, subject: String, body: String) -> Void
+
+// --- 4. Components & Interfaces ---
+COMPONENT AuthService @status("APPROVED") AS AUTHSERVICE_STATUS:
+    PATTERN: "Domain Service"
+    DEPENDENCIES: [UserRepository, EmailProvider]
+
+    INTERFACE:
+        register_user_management(req: RegistrationRequest) -> UUID
+        suspend_user(user_id: UUID, reason: String) -> Void
+
+COMPONENT UserRepository @mockable AS USERREPOSITORY_MOCKABLE:
+    PATTERN: "Data Access Object"
+    INTERFACE:
+        exist_by_email(email: String) -> Boolean
+        save(user: Common.UserAccount) -> Void
+        find_by_id(id: UUID) -> Optional<Common.UserAccount>
+
+// --- 5. Design Flows ---
+FLOW register_user_management(req: RegistrationRequest) -> UUID:
+    @error_strategy("Exception-based") AS ERROR_STRATEGY
+
+    1. VALIDATE req AS TYPE.RegistrationRequest
+    2. ENSURE Common.Accounts.email_available(req.email)
+        OTHERWISE THROW ConflictException("Email already registered")
+
+    3. ACHIEVE "Generate Secure Hash":
+        @heuristic("Use Decision: Password Hashing") AS HEURISTIC
+        POSTCONDITION: result IS String
+
+    4. ACHIEVE "Generate a UUID v7 for the user"
+        POSTCONDITION: result IS UUID
+    5. ACHIEVE "Read the current UTC time"
+        POSTCONDITION: result IS DateTime
+    6. CREATE Common.UserAccount:
+        id = result_of(step 4)
+        created_at = result_of(step 5)
+        email = req.email
+        password_hash = result_of(step 3)
+        role = "USER"
+        status = "ACTIVE"
+
+    7. PERSIST result_of(step 6) via UserRepository
+    8. ACHIEVE "Send Welcome Email" @async AS ASYNC
+        POSTCONDITION: result == true
+    9. RETURN result_of(step 6).id
+
+FLOW handle_login_failure(user_id: UUID, attempts: Integer):
+    MATCH attempts:
+        3 -> ACHIEVE "Send Warning Email"
+            POSTCONDITION: result == true
+        5 -> ACHIEVE "Lock Account Temporarily"
+            POSTCONDITION: result == true
+        10 -> ACHIEVE "Suspend Account and Alert Security"
+            POSTCONDITION: result == true
+        DEFAULT -> ACHIEVE "Log Failed Attempt"
+            POSTCONDITION: result == true
+
+// --- 6. Global Constraints ---
+DECISION "Primary Key Strategy":
+    CHOSEN: "UUID v7"
+    RATIONALE: "Time-ordered UUIDs for better database indexing performance"
+    ALTERNATIVES: ["UUID v4", "ULID"]
+    AFFECTS: []
+
+CONSTRAINT: "All PII (email) must be encrypted at rest in the database"
+INVARIANT LOCAL: "A suspended user cannot perform a login flow"

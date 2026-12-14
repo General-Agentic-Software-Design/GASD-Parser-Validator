@@ -1,4 +1,4 @@
-"""Exercise directory validation and combined Design and Validation exports."""
+"""Exercise directory validation and combined exports of project GASD sources."""
 
 import json
 from pathlib import Path
@@ -20,6 +20,22 @@ def run_cli(directory, *args):
         text=True,
         capture_output=True,
     )
+
+
+def test_project_sources_declare_gasd_12():
+    """Keep project inputs on 1.2 while compatibility tests use isolated fixtures."""
+    directories = (
+        "Design", "Validation", "Specs", "Repro", "Bug-Report", "agent.gasd", "Build/ver-2.2",
+        "GASDSpecs/GASD-1.2", "GASDSpecs/examples",
+    )
+    sources = list(ROOT.glob("*.gasd"))
+    for directory in directories:
+        sources.extend((ROOT / directory).rglob("*.gasd"))
+    version = re.compile(r'^VERSION(?: 1\.2|: "1\.2")$', re.MULTILINE)
+    assert not [
+        str(path.relative_to(ROOT)) for path in sources
+        if path.is_file() and not version.search(path.read_text(encoding="utf-8"))
+    ]
 
 
 @pytest.fixture
@@ -44,11 +60,11 @@ def test_design_directory_passes_completed_semantic_validation():
     assert "error[" not in result.stderr
 
 
-@pytest.mark.parametrize("directory", ["Design", "Validation"])
+@pytest.mark.parametrize("directory", ["Design", "Validation", "Specs/examples/gasd-1.2"])
 def test_combined_export_has_no_warnings(tmp_path, directory):
     inputs = ROOT / directory
     destination = tmp_path / "ast.json"
-    result = run_cli(inputs, "--ast-sem", "--ast-combine", "--ast-output", str(destination))
+    result = run_cli(inputs, "--ast-sem", "--gasd-ver", "1.2", "--ast-combine", "--ast-output", str(destination))
 
     assert result.returncode == 0, result.stderr
     assert result.stdout == ""

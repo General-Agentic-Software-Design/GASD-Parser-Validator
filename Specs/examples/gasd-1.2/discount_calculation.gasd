@@ -1,3 +1,4 @@
+VERSION 1.2
 CONTEXT: "Pricing Engine"
 TARGET: "TypeScript"
 NAMESPACE: "example.discount_calculation"
@@ -13,7 +14,7 @@ TRACE: "SRS-120 (Pricing Logic)"
    3. Default: DEFAULT ensures that if no code matches, the original price is returned.
       This guarantees the function always returns a value.
 */
-FLOW calculate_discount(price, code):
+FLOW calculate_discount(price: Float, code: String) -> Float:
     MATCH code:
         "VIP_20"  -> RETURN price * 0.8  // 20% off for VIPs
         "FLAT_10" -> RETURN price - 10   // Flat $10 off

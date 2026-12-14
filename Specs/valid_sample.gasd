@@ -1,3 +1,4 @@
+VERSION 1.2
 CONTEXT: "Valid Sample"
 TARGET: "TypeScript"
 
@@ -9,6 +10,7 @@ COMPONENT AuthService:
     INTERFACE:
         login(u: User) -> Boolean
 
-FLOW Main():
+FLOW Main(user: User):
     1. VALIDATE user AS TYPE.User
-    2. ACHIEVE "Login"
+    2. ACHIEVE "Log in the validated user"
+        POSTCONDITION: result == true

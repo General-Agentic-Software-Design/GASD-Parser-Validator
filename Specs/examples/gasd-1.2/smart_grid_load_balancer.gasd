@@ -37,13 +37,21 @@ MODEL "Grid Stability Model":
         "Node telemetry is refreshed every 100ms"
         "Reserve capacity is at least 20% of peak demand"
 
+TYPE NeighborCapacity:
+    available_capacity: Float
+
+TYPE LoadTransfer:
+    load_fraction: Float
+
 FLOW balance_substation(node_id: String) -> Result<Void>:
     1. ACHIEVE "GridController.get_node_status"
         POSTCONDITION: result.current_load < result.capacity
     2. IF result_of(step 1).current_load > 0.9 * result_of(step 1).capacity:
         ACHIEVE "Find available neighbor node"
+            POSTCONDITION: result IS NeighborCapacity
             POSTCONDITION: result.available_capacity > 0
         ACHIEVE "GridController.redistribute_load"
             DEPENDS_ON: [step 2.1]
+            POSTCONDITION: result IS LoadTransfer
             POSTCONDITION: result.load_fraction <= 0.8
     3. RETURN Void

@@ -11,117 +11,118 @@ TARGET: "GASD Agent"
 NAMESPACE: "GASD-Validator.Validation.Linting"
 TRACE: "US-V2-001", "US-V2-009"
 
-TYPE LintSeverities:
-    severity_v12: String
-    severity_v11: String
+// Legacy severity expectations are checked only with isolated compatibility fixtures.
+TYPE ExpectedLintDiagnostic:
+    code: String
+    severity: String
 
 FLOW validate_lint_rules():
     /// LINT-001: ACHIEVE without POSTCONDITION
     1. ACHIEVE "Validate LINT-001":
         POSTCONDITION:
-            result IS LintSeverities
-            result.severity_v12 == "ERROR"
-            result.severity_v11 == "Warning"
+            result IS ExpectedLintDiagnostic
+            result.code == "LINT-001"
+            result.severity == "ERROR"
         @trace(#AC-V2-001-02) AS ACHIEVE_L001_TRACE
     
     /// LINT-002: IMPORT without CONTRACT
     2. ACHIEVE "Validate LINT-002":
         POSTCONDITION:
-            result IS LintSeverities
-            result.severity_v12 == "ERROR"
-            result.severity_v11 == "Warning"
+            result IS ExpectedLintDiagnostic
+            result.code == "LINT-002"
+            result.severity == "ERROR"
         @trace(#AC-V2-001-02) AS ACHIEVE_L002_TRACE
     
     /// LINT-003: INVARIANT without scope qualifier
     3. ACHIEVE "Validate LINT-003":
         POSTCONDITION:
-            result IS LintSeverities
-            result.severity_v12 == "ERROR"
-            result.severity_v11 == "Info"
+            result IS ExpectedLintDiagnostic
+            result.code == "LINT-003"
+            result.severity == "ERROR"
         @trace(#AC-V2-001-02) AS ACHIEVE_L003_TRACE
     
     /// LINT-004: @retry without @idempotent
     4. ACHIEVE "Validate LINT-004":
         POSTCONDITION:
-            result IS LintSeverities
-            result.severity_v12 == "ERROR"
-            result.severity_v11 == "Warning"
+            result IS ExpectedLintDiagnostic
+            result.code == "LINT-004"
+            result.severity == "ERROR"
         @trace(#AC-V2-001-02) AS ACHIEVE_L004_TRACE
     
     /// LINT-005: @transaction_type without ASSUMPTION
     5. ACHIEVE "Validate LINT-005":
         POSTCONDITION:
-            result IS LintSeverities
-            result.severity_v12 == "ERROR"
-            result.severity_v11 == "Warning"
+            result IS ExpectedLintDiagnostic
+            result.code == "LINT-005"
+            result.severity == "ERROR"
         @trace(#AC-V2-001-02) AS ACHIEVE_L005_TRACE
     
     /// LINT-006: GLOBAL INVARIANT only app enforcement
     6. ACHIEVE "Validate LINT-006":
         POSTCONDITION:
-            result IS LintSeverities
-            result.severity_v12 == "ERROR"
-            result.severity_v11 == "Warning"
+            result IS ExpectedLintDiagnostic
+            result.code == "LINT-006"
+            result.severity == "ERROR"
         @trace(#AC-V2-001-02) AS ACHIEVE_L006_TRACE
     
     /// LINT-007: CONTRACT CASE without THROWS or POSTCONDITION
     7. ACHIEVE "Validate LINT-007":
         POSTCONDITION:
-            result IS LintSeverities
-            result.severity_v12 == "ERROR"
-            result.severity_v11 == "Error"
+            result IS ExpectedLintDiagnostic
+            result.code == "LINT-007"
+            result.severity == "ERROR"
         @trace(#AC-V2-001-02) AS ACHIEVE_L007_TRACE
     
     /// LINT-008: DEPENDS_ON non-existent step
     8. ACHIEVE "Validate LINT-008":
         POSTCONDITION:
-            result IS LintSeverities
-            result.severity_v12 == "ERROR"
-            result.severity_v11 == "Error"
+            result IS ExpectedLintDiagnostic
+            result.code == "LINT-008"
+            result.severity == "ERROR"
         @trace(#AC-V2-001-02) AS ACHIEVE_L008_TRACE
     
     /// LINT-009: DEPENDS_ON circular dependency
     9. ACHIEVE "Validate LINT-009":
         POSTCONDITION:
-            result IS LintSeverities
-            result.severity_v12 == "ERROR"
-            result.severity_v11 == "Error"
+            result IS ExpectedLintDiagnostic
+            result.code == "LINT-009"
+            result.severity == "ERROR"
         @trace(#AC-V2-001-02) AS ACHIEVE_L009_TRACE
     
     /// LINT-010: Obligation identifier collision
     10. ACHIEVE "Validate LINT-010":
         POSTCONDITION:
-            result IS LintSeverities
-            result.severity_v12 == "ERROR"
-            result.severity_v11 == "Error"
+            result IS ExpectedLintDiagnostic
+            result.code == "LINT-010"
+            result.severity == "ERROR"
         @trace(#AC-V2-001-02) AS ACHIEVE_L010_TRACE
     
     /// LINT-011: Annotation without AS identifier
     11. ACHIEVE "Validate LINT-011":
         POSTCONDITION:
-            result IS LintSeverities
-            result.severity_v12 == "ERROR"
-            result.severity_v11 == "Info"
+            result IS ExpectedLintDiagnostic
+            result.code == "LINT-011"
+            result.severity == "ERROR"
         // "Apply the rule to each authored TYPE field annotation and report the position of its first token."
         @trace(#AC-V2-001-02) AS ACHIEVE_L011_TRACE
     
     /// LINT-012: Env-dep annotation without ASSUMPTION
     12. ACHIEVE "Validate LINT-012":
         POSTCONDITION:
-            result IS LintSeverities
-            result.severity_v12 == "ERROR"
-            result.severity_v11 == "Warning"
+            result IS ExpectedLintDiagnostic
+            result.code == "LINT-012"
+            result.severity == "ERROR"
         @trace(#AC-V2-001-02) AS ACHIEVE_L012_TRACE
 
     /// LINT-013: VERSION_MISMATCH between CLI and File
     13. ACHIEVE "Validate LINT-013":
         POSTCONDITION:
-            result IS LintSeverities
-            result.severity_v12 == "ERROR"
-            result.severity_v11 == "Error"
+            result IS ExpectedLintDiagnostic
+            result.code == "LINT-013"
+            result.severity == "ERROR"
         @trace(#AC-V2-009-02, #AC-V2-009-06) AS ACHIEVE_L013_TRACE
 
-    14. ACHIEVE "Count distinct LINT-001 through LINT-013 rules with the expected severity in both versions":
+    14. ACHIEVE "Count distinct LINT-001 through LINT-013 rules with the expected GASD 1.2 error severity":
         POSTCONDITION: result IS Integer
     15. ENSURE result_of(step 14) == 13
         OTHERWISE THROW "Linting Rule Mapping Error"

@@ -14,4 +14,4 @@ gasd_parser --version
 gasd_parser --ast-combine Design --ast-output ast.json --json 2> parse-report.json
 ```
 
-For validation alone, run `gasd_parser Validation`. Requesting an AST also checks proof readiness. The Validation sources recorded in BUG-21 produce 358 export errors across 54 files.
+For validation alone, run `gasd_parser Validation`. Requesting an AST also checks proof readiness. The original BUG-21 snapshot produced 358 export errors across 54 files. The corrected GASD 1.2 sources pass combined export.

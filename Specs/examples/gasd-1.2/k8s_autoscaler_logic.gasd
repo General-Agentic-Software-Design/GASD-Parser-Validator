@@ -41,19 +41,25 @@ MODEL "Autoscaler Stability Model":
         "Metrics may be delayed by up to 30 seconds"
         "Deployment image is reachable and healthy"
 
+TYPE ScalingUpdate:
+    acknowledged: Boolean
+
 FLOW eval_scaling_logic(deployment: String) -> Result<Void>:
     1. ACHIEVE "K8sClient.get_status"
         POSTCONDITION: result IS ClusterState
         POSTCONDITION: result.cpu_utilization >= 0.0
     2. IF result_of(step 1).cpu_utilization > 0.8:
         ACHIEVE "Calculate Scale Up"
+            POSTCONDITION: result IS Integer
             POSTCONDITION: result > result_of(step 1).current_replicas
     ELSE:
         IF result_of(step 1).cpu_utilization < 0.2:
             ACHIEVE "Calculate Scale Down"
+                POSTCONDITION: result IS Integer
                 POSTCONDITION: result < result_of(step 1).current_replicas
         ELSE:
             RETURN Void
     3. ACHIEVE "K8sClient.update_replicas"
+        POSTCONDITION: result IS ScalingUpdate
         POSTCONDITION: result.acknowledged == true
     4. RETURN Void

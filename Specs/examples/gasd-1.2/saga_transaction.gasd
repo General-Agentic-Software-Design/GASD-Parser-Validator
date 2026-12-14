@@ -1,3 +1,4 @@
+VERSION 1.2
 CONTEXT: "E-commerce Microservices"
 TARGET: "Go (Golang)"
 NAMESPACE: "example.saga_transaction"
@@ -40,6 +41,10 @@ COMPONENT NotificationService:
     INTERFACE:
         notify(customer_id: UUID, msg: String) -> Void
 
+COMPONENT SagaStore:
+    INTERFACE:
+        save(order: OrderSagaData) -> Void
+
 COMPONENT OrderWorkflow:
     DEPENDENCIES: [ProductInventoryService, PaymentProcessingService, NotificationService]
     INTERFACE:
@@ -48,52 +53,58 @@ COMPONENT OrderWorkflow:
 
 // --- Flow with Compensation Logic ---
 FLOW execute_order(order: OrderSagaData) -> Result<OrderSagaData>:
-    @transaction_type("SAGA")
-    
-    1. VALIDATE order AS TYPE.OrderSagaData
-    2. ACHIEVE "Initialize State":
-        state: "PENDING"
-    3. PERSIST order
+    @transaction_type("SAGA") AS TRANSACTION_TYPE
 
-    /* 
+    1. VALIDATE order AS TYPE.OrderSagaData
+    2. UPDATE order.state = "PENDING"
+    3. PERSIST order via SagaStore
+
+    /*
        Step 1: Inventory Reservation
        If this fails, we just fail the order.
        No compensation needed yet.
     */
     4. ACHIEVE "Reserve Inventory":
-        input: order.items
-        ON_ERROR: 
+        POSTCONDITION: result == true
+        ON_ERROR:
             ACHIEVE "Fail Order"
+                POSTCONDITION: result == true
             THROW "Inventory unavailable"
 
     // Step 2: Payment Processing
     5. ACHIEVE "Process Payment":
-        input: order.amount, order.customer_id
-        ON_ERROR: 
+        POSTCONDITION: result == true
+        ON_ERROR:
             ACHIEVE "Release Inventory" // Compensation for Step 1
+                POSTCONDITION: result == true
             ACHIEVE "Fail Order"
+                POSTCONDITION: result == true
             THROW "Payment failed"
 
     // Step 3: Shipping
     6. ACHIEVE "Initiate Shipping":
-        input: order.order_id
+        POSTCONDITION: result == true
         ON_ERROR:
             ACHIEVE "Refund Payment"    // Compensation for Step 2
+                POSTCONDITION: result == true
             ACHIEVE "Release Inventory" // Compensation for Step 1
+                POSTCONDITION: result == true
             ACHIEVE "Fail Order"
+                POSTCONDITION: result == true
             THROW "Shipping failed"
 
     // Success Path
-    7. ACHIEVE "Update Order State":
-        state: "SHIPPED"
-        
-    8. ACHIEVE "Notify Customer Success" @async
-    9. RETURN Result.success(order)
+    7. UPDATE order.state = "SHIPPED"
+
+    8. ACHIEVE "Notify Customer Success" @async AS ASYNC
+        POSTCONDITION: result == true
+    9. RETURN order
 
 FLOW compensate_order(order: OrderSagaData, failure_reason: String) -> Void:
     1. LOG failure_reason
-    2. ACHIEVE "Mark Order Cancelled"
+    2. UPDATE order.state = "CANCELLED"
     3. ACHIEVE "Notify Customer Failure"
+        POSTCONDITION: result == true
 
 // --- Decisions ---
 DECISION "Transaction Pattern":

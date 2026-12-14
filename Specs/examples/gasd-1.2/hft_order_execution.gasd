@@ -34,11 +34,15 @@ COMPONENT RiskEngine:
     INTERFACE:
         validate_limits(req: OrderRequest) -> Result<Boolean>
 
+TYPE FixMessage:
+    dma_ready: Boolean
+
 FLOW execute_trade(req: OrderRequest) -> Result<ExecutionReport>:
     1. ACHIEVE "RiskEngine.validate_limits"
         POSTCONDITION: result == true
         ON_ERROR: THROW RiskLimitViolation("Quantity too high") AS RISK_VIOLATION_AUDIT
     2. ACHIEVE "Serialize FIX Message"
+        POSTCONDITION: result IS FixMessage
         POSTCONDITION: result.dma_ready == true
     3. ACHIEVE "ExchangeGateway.submit_order"
         DEPENDS_ON: [step 1, step 2]

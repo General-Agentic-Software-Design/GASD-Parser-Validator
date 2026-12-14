@@ -2,9 +2,8 @@ VERSION 1.2
 /*
    Design: Type Contract & Binding
    ===============================
-   Implement structural validation and binding for GASD 1.1.0.
-   Handles the mapping of raw expressions to formal TYPE definitions
-   via §12 and §13 rules.
+   Maps expressions to TYPE definitions using the GASD 1.2 rules
+   for structural validation and VALIDATE binding (§5).
 
    Output: Impl/semantic/binding/
 */

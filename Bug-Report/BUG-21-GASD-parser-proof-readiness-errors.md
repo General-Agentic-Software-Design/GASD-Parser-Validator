@@ -103,3 +103,7 @@ The installed 2.2.18 wheel produced the following results in both human and JSON
 | Proof-Obligation-Extractor Validation | 168 | 11 | 24 | 0 | 1 |
 
 The failed exports preserved the previous output bytes and omitted publication digests. The diagnostics matched the 2.2.17 capture after changing warning severity to error. The passing Design export included a verified source inventory and an exact-byte SHA-512 digest.
+
+## Validation source corrections
+
+The table above records the inputs before the Validation cleanup. The 54 affected files now use Boolean guards and concrete observation types. The combined export includes 135 GASD 1.2 Validation files and 11 Design imports. All 146 pass with zero errors and zero warnings. The [directory export tests](../Impl/tests/acceptance/test_design_directory_validation.py) cover both Design and Validation. Isolated fixtures still check that a warning blocks publication.

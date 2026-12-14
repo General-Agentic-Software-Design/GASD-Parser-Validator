@@ -11,16 +11,16 @@ NAMESPACE: "GASD-Validator.Validation.Regression"
 TRACE: "US-PARSER-012"
 
 TYPE UnscopedInvariant:
-    scopeV11: String
-    lintV12: String
+    severity: String
+    code: String
     syntaxError: Boolean
 
 FLOW test_regression_unscoped_invariant():
     @trace("RT-PARSER-012-01") AS TRACE_TEST_REGRESSION_UNSCOPED_INVARIANT
     1. ACHIEVE "Run gasd_parser on file with unscoped 'INVARIANT: \"...\"'"
         POSTCONDITION: result IS UnscopedInvariant
-    2. ENSURE result_of(step 1).scopeV11 == "LOCAL" AND result_of(step 1).lintV12 == "LINT-003"
-        OTHERWISE THROW "Regression Failure: Unscoped INVARIANT rejected"
+    2. ENSURE result_of(step 1).severity == "ERROR" AND result_of(step 1).code == "LINT-003"
+        OTHERWISE THROW "Regression Failure: Missing LINT-003 for unscoped INVARIANT"
     3. ENSURE result_of(step 1).syntaxError == false
         OTHERWISE THROW "Regression Failure: Syntactic error on unscoped INVARIANT"
 

@@ -5,15 +5,15 @@ NAMESPACE: "validation.achieve_postcondition_predicate.regression"
 TRACE: "BUG-7", "BUG-13", "BUG-14", "RT-BUG7-01", "RT-BUG13-01", "RT-BUG14-01", "AC-V2-001-03", "AC-V2-004-02", "AC-PARSER-007-05"
 
 FLOW verify_existing_outcomes():
-    1. ACHIEVE "Validate an explicit GASD 1.1 source and an unversioned legacy source with a bare postcondition."
+    1. ACHIEVE "Check a bare postcondition in isolated compatibility fixtures with an older header and without a header."
         POSTCONDITION: result == true // "Both legacy sources pass and retain their postconditions."
-    2. ACHIEVE "Validate a GASD 1.2 flow with a quoted ACHIEVE outcome and a contract with a quoted CASE outcome."
-        POSTCONDITION: result == true // "Both quoted outcomes survive semantic export."
-    3. ACHIEVE "Validate explicit GASD 1.1 and 1.2 files with the same bare postcondition in one batch."
+    2. ACHIEVE "Check a formal GASD 1.2 ACHIEVE predicate and a quoted CONTRACT CASE outcome. Test a quoted step separately."
+        POSTCONDITION: result == true // "The formal predicate and quoted CASE survive export. The quoted step fails GASD 1.2 semantic validation."
+    3. ACHIEVE "Compare isolated older and GASD 1.2 fixtures with the same bare postcondition in one batch."
         POSTCONDITION: result == true // "The syntax diagnostic belongs only to the GASD 1.2 source. No combined semantic AST is published."
 
 FLOW preserve_equality_scope():
-    1. ACHIEVE "Validate the explicitly typed mixed numeric equality in GASD 1.1 and in GASD 1.2 with syntax-only export."
+    1. ACHIEVE "Compare an isolated compatibility fixture with GASD 1.2 syntax-only export of explicitly typed mixed numeric equality."
         POSTCONDITION: result == true // "Both modes accept the source. The syntax-only export carries no PASSED marker."
     2. ACHIEVE "Validate GASD 1.2 with an implicit result matching multiple records, a quoted outcome naming a disambiguating field, and an inequality on a typed result." @trace("RT-BUG14-01") AS RT_BUG14_01
         POSTCONDITION: result == true // "Validation succeeds. Quoted outcomes and type evidence from another step do not select an implicit record."

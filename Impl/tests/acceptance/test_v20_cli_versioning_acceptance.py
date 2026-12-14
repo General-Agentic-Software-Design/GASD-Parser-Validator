@@ -33,16 +33,16 @@ def cleanup(paths):
         if os.path.exists(p):
             os.unlink(p)
 
-def test_cli_version_mismatch_11_vs_12():
-    """AT-V2-118: --gasd-ver 1.1 Override on VERSION 1.2 file results in LINT-013."""
+def test_cli_version_matches_12():
+    """A project file and its 1.2 selector agree."""
     content = 'VERSION 1.2\nCONTEXT: "Test"\nTARGET: "Py"\nTYPE T: f: String\n'
-    result, paths = run_cli("--gasd-ver", "1.1", input_content=content)
+    result, paths = run_cli("--gasd-ver", "1.2", input_content=content)
     try:
-        assert result.returncode == 1
-        assert result.stderr.count("LINT-013") == 1
-        assert "Version mismatch" in result.stderr
+        assert result.returncode == 0, result.stderr
+        assert "LINT-013" not in result.stderr
     finally:
         cleanup(paths)
+
 
 def test_cli_version_mismatch_12_vs_11():
     """AT-V2-119: --gasd-ver 1.2 Override on VERSION 1.1 file results in LINT-013."""
@@ -80,25 +80,21 @@ def test_version_mismatch_report_is_attached_to_its_file(tmp_path):
     assert [(report["success"], [error["code"] for error in report["errors"]])
             for report in reports] == [(True, []), (False, ["LINT-013"])]
 
-def test_cli_version_batch_11():
-    """AT-V2-121: --gasd-ver 1.1 processes multiple files with legacy semantics."""
-    # ACHIEVE without POSTCONDITION is NOT an error in 1.1 (it might be a warning/info, but not exit code 1)
-    content1 = 'VERSION 1.1\nCONTEXT: "C1"\nTARGET: "P"\nFLOW f():\n  1. ACHIEVE "Task1"\n'
-    content2 = 'CONTEXT: "C2"\nTARGET: "P"\nFLOW g():\n  1. ACHIEVE "Task2"\n'
-    
-    tmp1 = tempfile.NamedTemporaryFile(suffix=".gasd", delete=False, mode="w")
-    tmp1.write(content1)
-    tmp1.close()
-    tmp2 = tempfile.NamedTemporaryFile(suffix=".gasd", delete=False, mode="w")
-    tmp2.write(content2)
-    tmp2.close()
-    
-    result, paths = run_cli("--gasd-ver", "1.1", file_paths=[tmp1.name, tmp2.name])
-    try:
-        # Should pass because 1.1 does not elevate LINT-001 to ERROR
-        assert result.returncode == 0
-    finally:
-        cleanup(paths)
+def test_cli_version_batch_12(tmp_path):
+    """AT-V2-121. Both unversioned and explicitly versioned files use 1.2 rules."""
+    sources = []
+    for name, header in [("first", "VERSION 1.2\n"), ("second", "")]:
+        path = tmp_path / f"{name}.gasd"
+        path.write_text(
+            f'{header}CONTEXT: "Batch"\nTARGET: "P"\nFLOW {name}():\n    1. ACHIEVE "Task"\n',
+            encoding="utf-8",
+        )
+        sources.append(str(path))
+    result, _ = run_cli("--gasd-ver", "1.2", file_paths=sources)
+    assert result.returncode == 1
+    assert result.stderr.count("error[SEMANTIC LINT-001]") == 2
+    assert "Failed:          2" in result.stderr
+
 
 def test_gep6_enforcement_lint_001():
     """AT-V2-122: --gasd-ver 1.2 enforces LINT-001 (Missing POSTCONDITION)."""

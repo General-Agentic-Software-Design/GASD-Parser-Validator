@@ -37,13 +37,16 @@ CONTRACT Researcher.search_topic:
 
 FLOW orchestrate_paper(topic: String) -> Result<ResearchPaper>:
     1. ACHIEVE "Decompose Topic into Questions"
+        POSTCONDITION: result IS List<String>
         POSTCONDITION: result.length > 0
     2. ACHIEVE "Run Researcher.search_topic in parallel for each question from step 1" DEPENDS_ON STEP 1
         @delegate("Researcher-Alpha") AS TASK_DELEGATION
+        POSTCONDITION: result IS List<String>
         POSTCONDITION: result.length >= 0
     3. ACHIEVE "Editor.draft_section"
         DEPENDS_ON: [step 2]
         @delegate("Editor-Omega") AS SYNTHESIS_STEP
+        POSTCONDITION: result IS String
         POSTCONDITION: result.length > 0
     4. ACHIEVE "Synthesize the final research paper"
         POSTCONDITION: result IS ResearchPaper

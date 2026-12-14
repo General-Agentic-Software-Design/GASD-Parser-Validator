@@ -205,7 +205,7 @@ def test_missing_and_disproved_quoted_evidence(tmp_path):
 def test_gasd_12_examples_individually_and_together():
     """RT-GEP7-001."""
     paths = sorted(EXAMPLES.rglob("*.gasd"))
-    assert len(paths) >= 31
+    assert len(paths) >= 49
     for path in [*paths, EXAMPLES]:
         completed = run_cli(path)
         assert completed.returncode == 0, completed.stdout + completed.stderr

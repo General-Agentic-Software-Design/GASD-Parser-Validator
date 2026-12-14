@@ -15,7 +15,7 @@ TRACE: "GEP-7", "AT-GEP7-001", "AT-GEP7-002", "AT-GEP7-003", "AT-GEP7-004", "RT-
 TRACE: "AST-US-001", "AST-US-002", "AST-US-003", "AST-AT-001", "AST-AT-002", "AST-AT-003"
 
 CONSTRAINT: "GASD agent MUST only execute one phase and pause by default, unless explicitly instructed by a human."
-CONSTRAINT: "GASD agent MUST read and master 'GASD/GASD-1.2/GASD_Specification.md' and 'GASD/GASD-1.1/GASD_Specification-1.1.md' before generating any GASD files."
+CONSTRAINT: "GASD agent MUST read and master 'GASDSpecs/GASD-1.2/GASD_Specification.md' before generating any GASD files."
 CONSTRAINT: "GASD agent MUST read and master 'Requirements/ver-2.x/ver-2.0/User_story.md' before executing any phase."
 
 // ===================================================================
@@ -207,7 +207,7 @@ FLOW phase4_generate_implementation():
         POSTCONDITION: "Assumption validation logic implemented"
 
     // --- CLI Flag Consolidation (US-PARSER-007) ---
-    6. ACHIEVE "Implement version-sensitive CLI flag logic: --gasd-ver {1.1 | 1.2}, --ast-combine, and LINT-013 validation" @trace #US-V2-009, #US-PARSER-007
+    6. ACHIEVE "Use --gasd-ver 1.2 for project validation. Preserve --ast-combine and LINT-013 version checks" @trace #US-V2-009, #US-PARSER-007
         POSTCONDITION: "CLI versioning and batch logic updated"
     7. ACHIEVE "Enable semantic validation by default and use --no-validate for syntax-only output" @trace #AC-PARSER-007-02, #AC-PARSER-007-03, #AC-PARSER-007-04
         POSTCONDITION: "AST-SEM and validation flags implemented"
@@ -254,7 +254,7 @@ FLOW phase5_full_quality_gate():
         POSTCONDITION: "LINT-013 consistently reports ERROR"
     5. ACHIEVE "Verify US-PARSER-008 (Semantic Validation Marker) acceptance criteria are fully met by the test suite" @trace #US-PARSER-008
         POSTCONDITION: "test_semantic_validation_marker.py passes 100%"
-        POSTCONDITION: "LINT-013 emits ERROR in both VersionResolver and LintEngine; both 1.1→1.2 and 1.2→1.1 mismatches produce exit code 1"
+        POSTCONDITION: "Both VersionResolver and LintEngine report LINT-013 as ERROR. Check incompatible versions using isolated fixtures."
     6. ACHIEVE "Verify US-PARSER-009 (GASD File Version) acceptance criteria are fully met by the test suite" @trace #US-PARSER-009
         POSTCONDITION: "test_gasd_file_version.py passes 100%"
     7. ACHIEVE "Verify US-PARSER-010 (Relative JSON Paths) acceptance criteria are fully met by the test suite" @trace #US-PARSER-010
@@ -273,11 +273,11 @@ FLOW phase5_full_quality_gate():
         POSTCONDITION: "Each version mismatch produces exactly one ERROR diagnostic per file"
     13. ENSURE "All tests pass with 0 failures and 0 errors via: python3 -m pytest -p no:asyncio -q"
         OTHERWISE THROW "Build Failure: Quality Gate Failed"
-    14. ACHIEVE "Pass full suite validation on GASD 1.1 examples via: python3 -m Impl.cli Specs/examples/gasd-1.1 --gasd-ver 1.1"
-        POSTCONDITION: "GASD 1.1 examples validated"
+    14. ACHIEVE "Run combined semantic exports of Design and Validation with --gasd-ver 1.2 --ast-combine and a separate --ast-output file for each directory"
+        POSTCONDITION: "Both directories export successfully with zero warnings. Use older inputs only in isolated compatibility tests."
     15. ACHIEVE "Pass full suite validation on GASD 1.2 examples via: python3 -m Impl.cli Specs/examples/gasd-1.2 --gasd-ver 1.2" @trace #RT-GEP7-001
         POSTCONDITION: "GASD 1.2 examples validated"
-        POSTCONDITION: "All bundled GASD 1.2 examples pass individually and as a suite with zero warnings"
+        POSTCONDITION: "All bundled GASD 1.2 examples pass individually, as a suite and in a combined semantic AST export with zero warnings"
     16. ENSURE "All acceptance, regression, negative, design validation, and semantic tests pass, including the CPC export and GEP-7 checks"
         OTHERWISE THROW "Build Failure: Quality Gate Failed"
 

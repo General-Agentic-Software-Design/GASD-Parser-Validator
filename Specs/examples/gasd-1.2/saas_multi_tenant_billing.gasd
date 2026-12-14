@@ -40,10 +40,13 @@ FLOW calculate_monthly_bill(tenant_id: UUID, plan: BillingPlan, period_start: Da
         POSTCONDITION: result >= 0
     2. MATCH plan.name:
         "FREE" -> ACHIEVE "Calculate Free Tier"
+            POSTCONDITION: result IS Float
             POSTCONDITION: result == 0.0
         "PRO" -> ACHIEVE "Calculate Pro Tier"
+            POSTCONDITION: result IS Decimal
             POSTCONDITION: result == plan.base_price + (result_of(step 1) * plan.metered_rate)
         "ENTERPRISE" -> ACHIEVE "Calculate Enterprise Tier"
+            POSTCONDITION: result IS Decimal
             POSTCONDITION: result >= plan.base_price
         DEFAULT -> THROW BillingError("Unknown plan type") AS UNKNOWN_PLAN_EXCEPTION
     3. ACHIEVE "Apply Regional Taxes"

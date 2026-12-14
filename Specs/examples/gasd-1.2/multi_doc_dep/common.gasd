@@ -1,0 +1,23 @@
+VERSION 1.2
+CONTEXT: "User Domain Models"
+TARGET: "TypeScript"
+NAMESPACE: "com.example.common"
+
+DECISION "Password Hashing":
+    CHOSEN: "Argon2id"
+    RATIONALE: "Current security best practice for GPU resistance"
+    ALTERNATIVES: ["bcrypt", "scrypt"]
+    AFFECTS: [UserAccount]
+
+TYPE UserAccount:
+    id: UUID @auto_generate AS ID_AUTO_GENERATE
+    email: String @format("email") AS EMAIL_FORMAT @unique AS EMAIL_UNIQUE
+    password_hash: String @min_length(60) AS PASSWORD_HASH_MIN_LENGTH
+    role: Enum(USER, ADMIN) @default(USER) AS ROLE_DEFAULT
+    status: Enum(ACTIVE, SUSPENDED, PENDING)
+    created_at: DateTime @auto_generate AS CREATED_AT_AUTO_GENERATE
+
+
+COMPONENT Accounts:
+    INTERFACE:
+        email_available(email: String) -> Boolean

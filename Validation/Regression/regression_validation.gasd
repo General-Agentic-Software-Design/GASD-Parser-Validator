@@ -1,41 +1,41 @@
 VERSION 1.2
 /*
-   Validation: Regression & Compatibility (v1.1 Syntax)
+   Validation: GASD 1.2 regression checks
    ====================================================
-   Validation of backward compatibility for GASD 1.1 files.
+   Check the default rules and GASD 1.2 enforcement.
    Traces: RT-V2-201 to RT-V2-205
 */
 
-CONTEXT: "Backward Compatibility Validation"
+CONTEXT: "GASD 1.2 regression validation"
 TARGET: "GASD Agent"
 NAMESPACE: "GASD-Validator.Validation.Regression"
 TRACE: "US-V2-001"
 
 FLOW validate_regression():
-    1. ACHIEVE "RT-V2-201 Read the effective version of an unversioned file under --gasd-ver 1.1":
+    1. ACHIEVE "RT-V2-201 Read the effective version of an unversioned fixture without a CLI override":
         POSTCONDITION: result IS String
-    2. ENSURE result_of(step 1) == "1.1"
+    2. ENSURE result_of(step 1) == "1.2"
         OTHERWISE THROW "Validation Failed"
     
-    3. ACHIEVE "RT-V2-202 Read the ordinary validation severity for a GASD 1.1 ACHIEVE without POSTCONDITION":
+    3. ACHIEVE "RT-V2-202 Read the ordinary validation severity for a GASD 1.2 ACHIEVE without POSTCONDITION":
         POSTCONDITION: result IS String
-    4. ENSURE result_of(step 3) == "Warning"
+    4. ENSURE result_of(step 3) == "ERROR"
         OTHERWISE THROW "Validation Failed"
     
-    5. ACHIEVE "RT-V2-203 Read the default scope of a GASD 1.1 INVARIANT":
+    5. ACHIEVE "RT-V2-203 Read the diagnostic code for an unscoped GASD 1.2 INVARIANT":
         POSTCONDITION: result IS String
-    6. ENSURE result_of(step 5) == "LOCAL"
+    6. ENSURE result_of(step 5) == "LINT-003"
         OTHERWISE THROW "Validation Failed"
     
-    7. ACHIEVE "RT-V2-204 Read the prefix of an automatically generated GASD 1.1 obligation ID":
+    7. ACHIEVE "RT-V2-204 Read the prefix of an automatically generated GASD 1.2 obligation ID":
         POSTCONDITION: result IS String
     8. ENSURE result_of(step 7) == "PO-"
         OTHERWISE THROW "Validation Failed"
     
-    9. ACHIEVE "RT-V2-205 Check verbatim GASD 1.1 EBNF compatibility":
+    9. ACHIEVE "RT-V2-205 Check verbatim GASD 1.2 EBNF compatibility":
         POSTCONDITION: result IS Boolean
     10. ENSURE result_of(step 9) == true
         OTHERWISE THROW "Validation Failed"
 
-    11. ENSURE result_of(step 1) == "1.1" AND result_of(step 3) == "Warning" AND result_of(step 5) == "LOCAL" AND result_of(step 7) == "PO-" AND result_of(step 9)
+    11. ENSURE result_of(step 1) == "1.2" AND result_of(step 3) == "ERROR" AND result_of(step 5) == "LINT-003" AND result_of(step 7) == "PO-" AND result_of(step 9)
         OTHERWISE THROW "Validation Failed"

@@ -42,8 +42,8 @@ DECISION "AST Output Strategy" @id("DEC_AST_OUT_TRACE") AS DEC_AST_OUT_TRACE @tr
     AFFECTS: []
 
 DECISION "CLI Version Flag Selection" @trace("AC-V2-009-01", "AC-V2-009-03", "AC-V2-009-04") AS DEC_CLI_VER_TRACE:
-    CHOSEN: "--gasd-ver {1.1 | 1.2} flag"
-    RATIONALE: "Provides a global override for version enforcement without modifying each file. Defaults to 1.2 if not specified."
+    CHOSEN: "Run project validation with GASD 1.2 and reserve older inputs for isolated compatibility tests"
+    RATIONALE: "Project sources declare VERSION 1.2. The CLI can enforce this with --gasd-ver 1.2. Without a selector the parser uses the declared version and defaults to 1.2 when absent."
     ALTERNATIVES: ["Global --gasd-ver", "Per-file version only"]
     AFFECTS: []
 

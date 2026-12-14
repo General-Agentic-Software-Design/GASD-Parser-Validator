@@ -4,6 +4,6 @@ TARGET: "Python3"
 NAMESPACE: "validation.regression.bug16"
 TRACE: "BUG-16", "AST-AC-003-01"
 
-CONSTRAINT: "RT-BUG16-01: Default validation and export accept quoted step outcomes and declared EXECUTE calls as compatibility extensions. The semantic AST identifies both extensions. Preserve syntax-only inspection and the GASD 1.1 validation path."
+CONSTRAINT: "RT-BUG16-01: GASD 1.2 validation and export reject quoted step outcomes and EXECUTE calls. Check syntax-only inspection separately and use isolated fixtures for legacy compatibility."
 CONSTRAINT: "RT-BUG16-02: In validated export, perturb an IS operator, a comparison operand, or an exported return call. The source inventory rejects the change and no AST is published."
 CONSTRAINT: "RT-BUG16-03: Accept typed reference and arithmetic comparisons, Optional null comparisons, and member reads rooted in a declared Any. Preserve algebraic operands for downstream proof tools. Under BUG-21 ordinary validation accepts dynamic comparisons, while validated export requires concrete evidence. Explicit type tests remain valid."

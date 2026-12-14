@@ -1,11 +1,12 @@
-CONTEXT: "Reproduction for missing warnings"
+VERSION 1.2
+CONTEXT: "Reproduce MissingOtherwise for an ENSURE with no recovery path"
 TARGET: "Any"
 NAMESPACE: "repro"
 
 COMPONENT TestComponent:
     INTERFACE:
-        test_method() -> String
+        test_method(ready: Boolean) -> String
 
-FLOW test_method() -> String:
-    1. ENSURE "Some condition"
+FLOW test_method(ready: Boolean) -> String:
+    1. ENSURE ready
     2. RETURN "Done"

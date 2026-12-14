@@ -31,18 +31,33 @@ ASSUMPTION "NVIDIA NVENC drivers version > 525":
     AFFECTS: [GPUWorker.transcode_hw]
     CONSEQUENCE: "Hardware acceleration will fail, defaulting to slow CPU path"
 
+TYPE SourceFile:
+    source_size: Integer
+    local_path: String
+
+TYPE TranscodeReport:
+    format_count: Integer
+    encoder: String
+
+TYPE IntegrityReport:
+    ffprobe_streams_valid: Boolean
+    total_size: Integer
+
 FLOW process_video_job(job: TranscodeJob) -> Result<Void>:
     1. ACHIEVE "Download Source File"
-        POSTCONDITION: result.local_path IS String
+        POSTCONDITION: result IS SourceFile
         POSTCONDITION: result.source_size > 0
     2. ACHIEVE "GPUWorker.transcode_hw"
+        POSTCONDITION: result IS TranscodeReport
         POSTCONDITION: result.format_count == job.target_formats.length
         POSTCONDITION: result.encoder == "NVENC"
         ON_ERROR:
             LOG("GPU Transcode failed for job {{job.job_id}}, falling back to CPU")
             3. ACHIEVE "CPUWorker.transcode_sw with x264 or x265"
+                POSTCONDITION: result IS TranscodeReport
                 POSTCONDITION: result.format_count == job.target_formats.length
     4. ACHIEVE "Verify File Integrity"
+        POSTCONDITION: result IS IntegrityReport
         POSTCONDITION: result.ffprobe_streams_valid == true
         POSTCONDITION: result.total_size < result_of(step 1).source_size * 5
     5. RETURN Void

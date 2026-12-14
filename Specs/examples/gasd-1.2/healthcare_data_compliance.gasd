@@ -34,11 +34,22 @@ COMPONENT RecordChecks:
 /// localized check: medical history must be masked for non-authorized roles
 INVARIANT LOCAL: "AccessRole('RESEARCHER') -> Mask(medical_history)"
 
+TYPE CredentialCheck:
+    is_active: Boolean
+
+TYPE AccessDecision:
+    can_read: Boolean
+
+TYPE AccessAuditReceipt:
+    immutable_log_written: Boolean
+
 FLOW request_access(user_id: String, record_id: UUID) -> Result<PatientRecord>:
     1. ACHIEVE "Verify User Credentials"
+        POSTCONDITION: result IS CredentialCheck
         POSTCONDITION: result.is_active == true
         ON_ERROR: THROW SecurityError("Invalid session") AS AUTH_FAILURE_AUDIT
     2. ACHIEVE "Check IAM Permissions"
+        POSTCONDITION: result IS AccessDecision
         POSTCONDITION: result.can_read == true
     3. ACHIEVE "Retrieve Record from Vault"
         DEPENDS_ON: [step 2]
@@ -47,6 +58,7 @@ FLOW request_access(user_id: String, record_id: UUID) -> Result<PatientRecord>:
         POSTCONDITION: RecordChecks.phi_decrypted_in_memory(result) == true
     4. ACHIEVE "AuditService.log_access"
         DEPENDS_ON: [step 3]
+        POSTCONDITION: result IS AccessAuditReceipt
         POSTCONDITION: result.immutable_log_written == true
         @compliance("HIPAA-ACT-164.312") AS HIPAA_ACCESS_AUDIT
     5. RETURN result_of(step 3)

@@ -1,9 +1,10 @@
+VERSION 1.2
 CONTEXT: "General Software"
 TARGET: "Any"
 NAMESPACE: "example.hello_world"
 TRACE: "SRS-000 (Hello World)"
 
-/* 
+/*
    A minimal Hello World example
    demonstrating basic component structure.
 

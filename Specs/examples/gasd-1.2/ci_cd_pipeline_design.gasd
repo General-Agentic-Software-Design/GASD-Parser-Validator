@@ -48,8 +48,15 @@ ASSUMPTION "GitHub Runner has Docker pre-installed":
     AFFECTS: [execute_build]
     CONSEQUENCE: "Containerized jobs will fail immediately"
 
+TYPE CheckoutReport:
+    checked_out_files: Integer
+
+TYPE PublicationReport:
+    artifacts_stored: Boolean
+
 FLOW execute_build() -> Result<Void>:
     1. ACHIEVE "Checkout Source Code"
+        POSTCONDITION: result IS CheckoutReport
         POSTCONDITION: result.checked_out_files > 0
     2. ACHIEVE "BuildRunner.compile"
         DEPENDS_ON: [step 1]
@@ -62,5 +69,6 @@ FLOW execute_build() -> Result<Void>:
         POSTCONDITION: result.critical_count == 0
     5. ACHIEVE "Publish Artifacts"
         DEPENDS_ON: [step 3, step 4]
+        POSTCONDITION: result IS PublicationReport
         POSTCONDITION: result.artifacts_stored == true
     6. RETURN Void

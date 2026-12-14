@@ -13,5 +13,5 @@ FLOW verify_invalid_step_result_returns():
         POSTCONDITION: result == true // "The command exits 1 with MissingStepResultType at the RETURN and publishes no validated AST."
     4. ACHIEVE "Run the command from BUG-10 with the standard semantic flags and a previous AST file at the destination. Validate the same source in syntax-only mode."
         POSTCONDITION: result == true // "The semantic command preserves the old file when it reports MissingStepResultType. Syntax-only validation accepts the authored return reference."
-    5. ACHIEVE "Use an ENSURE with a whole-result Boolean postcondition as a RETURN in a Boolean flow. Also use a guard without an assertion in a GASD 1.2 flow without a declared output and an Any flow in GASD 1.1. Seed a previous AST at the output path."
+    5. ACHIEVE "Use an ENSURE with a whole-result Boolean postcondition as a RETURN in a Boolean flow. Also use a guard without an assertion in a GASD 1.2 flow without a declared output and an Any flow in an isolated GASD 1.1 fixture. Seed a previous AST at the output path."
         POSTCONDITION: result == true // "Every invocation exits 1 and reports StepHasNoResult at the RETURN. The previous AST bytes are preserved and no digest is reported."

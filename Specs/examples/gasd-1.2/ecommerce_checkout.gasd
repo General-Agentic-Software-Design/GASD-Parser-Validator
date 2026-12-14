@@ -1,3 +1,4 @@
+VERSION 1.2
 CONTEXT: "E-commerce Checkout Microservice"
 TARGET: "TypeScript / Node.js"
 NAMESPACE: "example.ecommerce_checkout"
@@ -18,13 +19,13 @@ TRACE: "SRS-001 (Checkout Flow)", "SRS-005 (Payment Security)"
 /// Core request payload for checkout processing.
 TYPE OrderRequest:
     customer_id: UUID
-    items: List<OrderProduct> @min_length(1)
-    coupon_code: String @optional
+    items: List<OrderProduct> @min_length(1) AS ITEMS_MIN_LENGTH
+    coupon_code: String @optional AS COUPON_CODE_OPTIONAL
 
 /// Represents a single line item in the order.
 TYPE OrderProduct:
     product_id: UUID
-    quantity: Integer @range(1, 99)
+    quantity: Integer @range(1, 99) AS QUANTITY_RANGE
 
 COMPONENT OrderRepository:
     INTERFACE:
@@ -42,35 +43,39 @@ COMPONENT InventoryClient:
 COMPONENT CheckoutService:
     DEPENDENCIES: [OrderRepository, PaymentGateway, InventoryClient]
     INTERFACE:
-        process_checkout(request: OrderRequest) -> Result<OrderProduct>
+        process_checkout(request: OrderRequest) -> Result<OrderItem>
 
 // 4. Design Flow (Deterministic Constraints)
-FLOW process_checkout(request: OrderRequest) -> Result<OrderProduct>:
-    @error_strategy("Fail-Fast")
+FLOW process_checkout(request: OrderRequest) -> Result<OrderItem>:
+    @error_strategy("Fail-Fast") AS ERROR_STRATEGY
 
     1. VALIDATE request AS TYPE.OrderRequest
-    
+
     // 2. CHECK INVENTORY
     // If stock is missing, we must fail immediately (no compensation needed yet).
     2. ACHIEVE "Check Inventory"
+        POSTCONDITION: result == true
         ON_ERROR: THROW InsufficientStockException
 
     // 3. PROCESS PAYMENT
     // External call to Stripe. Failures here are safe to just throw.
-    3. ACHIEVE "Process Stripe Payment" @external
+    3. ACHIEVE "Process Stripe Payment" @external AS EXTERNAL
+        POSTCONDITION: result == true
         ON_ERROR: THROW PaymentFailedException
-    4. CREATE OrderItem:
-        id: TRANSFORM(@generate("UUID"))
+    4. ACHIEVE "Generate a UUID v4 for the order"
+        POSTCONDITION: result IS UUID
+    5. CREATE OrderItem:
+        id: result_of(step 4)
         status: "PAID"
-    5. PERSIST OrderItem via OrderRepository
-    6. RETURN Result.success(OrderItem)
+    6. PERSIST result_of(step 5) via OrderRepository
+    7. RETURN result_of(step 5)
 
 TYPE OrderItem:
     id: UUID
     status: String
 
 // 5. Design Decisions
-DECISION "ID Generation" @status("APPROVED"):
+DECISION "ID Generation" @status("APPROVED") AS STATUS:
     CHOSEN: "UUID v4"
     RATIONALE: "Ensures global uniqueness without central coordination"
     ALTERNATIVES: ["Snowflake ID", "Atomic Counter"]

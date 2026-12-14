@@ -4,6 +4,15 @@ The official, canonical parser and validator for the **General Agentic Software 
 
 Version **2.2.18** treats every warning in an input file or resolved import as an error during validated semantic AST export. Ordinary validation keeps the language version's lint rules. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.18.md)
 
+Project sources and [bundled examples](Specs/examples/gasd-1.2/) use GASD 1.2. The parser keeps older inputs covered by isolated compatibility tests. Run these checks from the project root.
+
+```sh
+gasd_parser --gasd-ver 1.2 Specs/examples/gasd-1.2
+gasd_parser --gasd-ver 1.2 --ast-combine Specs/examples/gasd-1.2 --ast-output examples_ast.json
+gasd_parser --gasd-ver 1.2 --ast-combine Design --ast-output ast.json
+gasd_parser --gasd-ver 1.2 --ast-combine Validation --ast-output val_ast.json
+```
+
 ## Project Structure
 
 - **[Build/](Build/)**: Contains the [build plan](Build/ver-2.2/build_plan.gasd) and the standalone [installation package](Build/Installation/).

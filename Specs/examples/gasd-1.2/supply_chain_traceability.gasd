@@ -54,12 +54,16 @@ CONTRACT SupplyChainRegistry.record_transfer:
             THROWS: UnauthorizedError
             POSTCONDITION: "Revert transaction"
 
+TYPE BatchUpdate:
+    history_entry_added: Boolean
+
 FLOW log_product_milestone(batch_id: UUID, details: String) -> Result<Void>:
     1. ACHIEVE "Verify On-chain Ownership"
         POSTCONDITION: result IS OwnershipCheck
         POSTCONDITION: result.sender == result.current_owner
     2. ACHIEVE "SupplyChainRegistry.add_transformation"
         DEPENDS_ON: [step 1]
+        POSTCONDITION: result IS BatchUpdate
         POSTCONDITION: result.history_entry_added == true
         @compliance("ISO-22005") AS FOOD_TRACEABILITY_AUDIT
     3. RETURN Void
