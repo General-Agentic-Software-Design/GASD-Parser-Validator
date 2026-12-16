@@ -62,7 +62,9 @@ FLOW system_execution_flow(args: List<String>):
             result.ast_sem == true
             result.legacy_ast_flag_present == false
         @trace("AC-PARSER-007-01", "AC-PARSER-007-02", "AC-V2-001-03") AS FLOW_TRACE
-    2. CREATE version: "Resolve version from --gasd-ver OR default to 1.2"
+    2. ACHIEVE "Resolve CLI override, then declared version, with 1.2 as the default":
+        POSTCONDITION: result IS String
+        POSTCONDITION: result != ""
     3. ACHIEVE "Process input files":
         POSTCONDITION: result == true // "Input files processed"
         4. ACHIEVE "Invoke GASDParser.parse()":

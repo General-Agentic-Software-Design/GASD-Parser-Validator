@@ -40,7 +40,7 @@ This document defines the formal requirements for **GASD-Parser-Validator v2.0**
 
 - **AC-V2-001-01**: Parser recognizes `VERSION version_number` as the first directive (preceding CONTEXT/TARGET).
 - **AC-V2-001-02**: Files declaring `VERSION 1.2` MUST use all new REQUIRED constructs (POSTCONDITION, CONTRACT, AS ID, etc.).
-- **AC-V2-001-03**: Files without `VERSION` or declaring `VERSION 1.1` are processed with legacy semantics.
+- **AC-V2-001-03**: Use GASD 1.2 when the directive and selector are absent. Explicit historical declarations retain their compatibility semantics.
 - **AC-V2-001-04**: New 1.2 constructs in a 1.1 file SHALL produce a **lint warning**, not a parse error.
 
 ---
@@ -188,15 +188,24 @@ This document defines the formal requirements for **GASD-Parser-Validator v2.0**
 
 ---
 
-## Regression & Compatibility Matrix (v1.1)
+## GASD 1.2 regression matrix
 
-| Test ID | Feature | Rule | Expected Output |
-| :--- | :--- | :--- | :--- |
-| **RT-V2-201** | Directive | Missing `VERSION` | Treated as 1.1; no new-feature errors |
-| **RT-V2-202** | ACHIEVE | Standard 1.1 `ACHIEVE "..."` | Parses successfully (Warning emitted) |
-| **RT-V2-203** | INVARIANT | Standard 1.1 `INVARIANT: "..."` | Defaults to `LOCAL` |
-| **RT-V2-204** | ID | 1.1 Annotation without `AS` | Auto-ID generated: `PO-TYPE-FIELD-ANNOTATION` |
-| **RT-V2-205** | Grammar | 1.1 productions | Verbatim match to GASD 1.1 EBNF |
+| Test ID | Scenario | Expected outcome |
+| --- | --- | --- |
+| RT-V2-201 | No version directive or selector | Use 1.2 validation rules |
+| RT-V2-202 | ACHIEVE without POSTCONDITION | One LINT-001 error |
+| RT-V2-203 | INVARIANT without scope | One LINT-003 error |
+| RT-V2-204 | Field annotation with and without AS | Preserve the authored identifier in the exported annotation and inventory. Report LINT-011 when missing. |
+| RT-V2-205 | Valid 1.2 TYPE and FLOW declarations | Parse and export the declared types and return operand |
+
+Use distinct COMPAT-V2 identifiers for isolated historical fixtures. Project sources and validation runs use GASD 1.2.
+
+## Downstream verification (BUG-22)
+
+- **AT-BUG22-001** Both combined directories must export with zero warnings. POX must generate and verify the POT and Lean pair against the exact AST. Report missing tools separately.
+- **DT-BUG22-001** Preserve complete, typed record assignments, invocation targets, branch predicates, recursive path traversal and optional value semantics.
+- **RT-BUG22-001** Verify the current source bytes for every entry and import before reusing a tracked AST. Reject missing, stale or incomplete evidence even with a PASSED marker.
+- **NT-BUG22-001** Invalid observations must prevent publication of a successful pair. Preserve previous verified outputs on failure.
 
 ---
 
@@ -214,4 +223,4 @@ This document defines the formal requirements for **GASD-Parser-Validator v2.0**
 | **Epic 8: Assumption System** | US-V2-008 | AC-V2-008-01 to 04 | AT-V2-114, AT-V2-115 |
 | **Epic 9: Linting Engine** | All | LINT Rule Integration | AT-V2-102 to AT-V2-116 |
 | **Epic 10: Version Declaration** | US-V2-001 | AC-V2-001-01 to 04 | AT-V2-101 |
-| **Backward Compatibility** | All | Compatibility fallback logic | RT-V2-201 to RT-V2-205 |
+| **Version regressions** | All | Default and explicit 1.2 checks | RT-V2-201 to RT-V2-205 |

@@ -9,7 +9,12 @@ VERSION 1.2
 CONTEXT: "GASD 1.2 regression validation"
 TARGET: "GASD Agent"
 NAMESPACE: "GASD-Validator.Validation.Regression"
-TRACE: "US-V2-001"
+TRACE: "US-V2-001", "RT-V2-201", "RT-V2-202", "RT-V2-203", "RT-V2-204", "RT-V2-205"
+
+TYPE FieldAliasCheck:
+    missing_code: String
+    exported_alias: String
+    inventory_alias: String
 
 FLOW validate_regression():
     1. ACHIEVE "RT-V2-201 Read the effective version of an unversioned fixture without a CLI override":
@@ -17,9 +22,9 @@ FLOW validate_regression():
     2. ENSURE result_of(step 1) == "1.2"
         OTHERWISE THROW "Validation Failed"
     
-    3. ACHIEVE "RT-V2-202 Read the ordinary validation severity for a GASD 1.2 ACHIEVE without POSTCONDITION":
+    3. ACHIEVE "RT-V2-202 Read the error code for a GASD 1.2 ACHIEVE without POSTCONDITION":
         POSTCONDITION: result IS String
-    4. ENSURE result_of(step 3) == "ERROR"
+    4. ENSURE result_of(step 3) == "LINT-001"
         OTHERWISE THROW "Validation Failed"
     
     5. ACHIEVE "RT-V2-203 Read the diagnostic code for an unscoped GASD 1.2 INVARIANT":
@@ -27,15 +32,14 @@ FLOW validate_regression():
     6. ENSURE result_of(step 5) == "LINT-003"
         OTHERWISE THROW "Validation Failed"
     
-    7. ACHIEVE "RT-V2-204 Read the prefix of an automatically generated GASD 1.2 obligation ID":
-        POSTCONDITION: result IS String
-    8. ENSURE result_of(step 7) == "PO-"
-        OTHERWISE THROW "Validation Failed"
-    
-    9. ACHIEVE "RT-V2-205 Check verbatim GASD 1.2 EBNF compatibility":
+    7. ACHIEVE "RT-V2-204 Validate @min_length(1) with no AS, then export it with AS VALUE_MIN":
+        POSTCONDITION: result IS FieldAliasCheck
+    8. ENSURE result_of(step 7).missing_code == "LINT-011" AND result_of(step 7).exported_alias == "VALUE_MIN" AND result_of(step 7).inventory_alias == "VALUE_MIN"
+        OTHERWISE THROW "Field alias regression"
+
+    9. ACHIEVE "RT-V2-205 Export a 1.2 TYPE and FLOW and check the declared type and typed return operand":
         POSTCONDITION: result IS Boolean
     10. ENSURE result_of(step 9) == true
-        OTHERWISE THROW "Validation Failed"
+        OTHERWISE THROW "GASD 1.2 grammar regression"
 
-    11. ENSURE result_of(step 1) == "1.2" AND result_of(step 3) == "ERROR" AND result_of(step 5) == "LINT-003" AND result_of(step 7) == "PO-" AND result_of(step 9)
-        OTHERWISE THROW "Validation Failed"
+CONSTRAINT: "Isolated compatibility fixtures COMPAT-V2-202 through COMPAT-V2-206 cover historical postconditions, local scope, identifiers, grammar and annotations independently of the 1.2 checks."

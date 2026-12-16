@@ -14,3 +14,7 @@ FLOW verify_ast_provenance_design():
         POSTCONDITION: result == true // "An independent consumer matches the content digest by applying the documented rules version to the actual export. Check reference paths, projected namespace imports, exclusion of diagnostics, opaque annotation values, and canonical collection order against a known fixture."
     4. ACHIEVE "Check the serializer and delivery boundary for the embedded validation marker" @trace(#AC-AST-PROVENANCE-015-05, #AC-AST-PROVENANCE-015-06) AS PROVENANCE_DESIGN_4
         POSTCONDITION: result == true // "The serializer completes the source inventory and validation marker before routing to stdout or a file. The embedded byte digest hashes the serialization with the digest field zeroed. After successful delivery, the JSON report hashes the final bytes and shares the content digest and rules version."
+
+FLOW check_design_proof_handoff():
+    1. ACHIEVE "Inspect type tests, typed branches, resolved calls and record initializers. Verify recursive normalization of object keys and list values and optional values both present and absent." @trace("#DT-BUG22-001") AS DT_BUG22_HANDOFF
+        POSTCONDITION: result == true

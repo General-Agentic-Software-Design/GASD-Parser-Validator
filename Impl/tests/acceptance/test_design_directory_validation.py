@@ -60,11 +60,16 @@ def test_design_directory_passes_completed_semantic_validation():
     assert "error[" not in result.stderr
 
 
-@pytest.mark.parametrize("directory", ["Design", "Validation", "Specs/examples/gasd-1.2"])
-def test_combined_export_has_no_warnings(tmp_path, directory):
-    inputs = ROOT / directory
-    destination = tmp_path / "ast.json"
-    result = run_cli(inputs, "--ast-sem", "--gasd-ver", "1.2", "--ast-combine", "--ast-output", str(destination))
+@pytest.fixture(scope="module", params=["Design", "Validation"])
+def combined_project_export(request, tmp_path_factory):
+    inputs = ROOT / request.param
+    destination = tmp_path_factory.mktemp(request.param) / "ast.json"
+    result = run_cli(inputs, "--ast-sem", "--ast-combine", "--ast-output", str(destination))
+    assert_export(result, inputs, destination)
+    return inputs, destination
+
+
+def assert_export(result, inputs, destination):
 
     assert result.returncode == 0, result.stderr
     assert result.stdout == ""
@@ -73,6 +78,76 @@ def test_combined_export_has_no_warnings(tmp_path, directory):
     assert artifact["semantic_validate"]["status"] == "PASSED"
     sources = {(ROOT / source["path"]).resolve() for source in artifact["provenance"]["sources"]}
     assert set(inputs.rglob("*.gasd")) <= sources
+    assert artifact["kind"] == "SemanticSystem"
+
+
+def test_combined_export_has_no_warnings(combined_project_export):
+    """RT-BUG22-001. The default export includes every input and resolved import."""
+    from Impl.proof_handoff import verify_sources
+
+    inputs, destination = combined_project_export
+    verify_sources(destination.read_bytes(), inputs, ROOT)
+
+
+@pytest.mark.parametrize("directory, filename", [("Design", "ast.json"), ("Validation", "val_ast.json")])
+def test_tracked_ast_matches_current_sources(directory, filename):
+    """RT-BUG22-001. Tracked exports are relative to the original working directory."""
+    from Impl.proof_handoff import verify_sources
+
+    cwd = ROOT / "_tmp"
+    verify_sources((cwd / filename).read_bytes(), ROOT / directory, cwd)
+
+
+def test_bundled_examples_export(tmp_path):
+    inputs = ROOT / "Specs/examples/gasd-1.2"
+    destination = tmp_path / "ast.json"
+    result = run_cli(inputs, "--ast-sem", "--gasd-ver", "1.2", "--ast-combine", "--ast-output", str(destination))
+    assert_export(result, inputs, destination)
+
+
+def test_directory_proof_pair(combined_project_export, proof_tools, tmp_path):
+    """AT-BUG22-001. Verify both files against the unchanged export, including all imports."""
+    from Impl.proof_handoff import build_verified_pair
+
+    inputs, destination = combined_project_export
+    output = tmp_path / "pair"
+    build_verified_pair(destination, inputs, ROOT, output)
+    pot = output / "pot.json"
+    lean = output / "lean_pos.lean"
+    assert pot.stat().st_size and lean.stat().st_size
+    coverage = json.loads(pot.read_bytes())["coverage"]
+    assert coverage["complete"] and coverage["total_constructs"] == coverage["covered_constructs"] > 0
+    pair = subprocess.run(
+        ["pox", "--verify-pair", destination, pot, lean], capture_output=True, cwd=ROOT, text=True,
+    )
+    assert pair.returncode == 0, pair.stderr
+    assert json.loads(pair.stdout)["status"] == "PASSED"
+
+
+def test_directory_observations(combined_project_export):
+    """DT-BUG22-001. Inspect the actual typed expressions consumed by POX."""
+    inputs, destination = combined_project_export
+    namespaces = json.loads(destination.read_bytes())["namespaces"]
+    if inputs.name == "Design":
+        flows = namespaces["design.ast_provenance"]["flows"]
+        creation, = [s for s in flows["capture_source_queue"]["pipeline"] if s["operation"] == "CREATE"]
+        fields = {s["field"]["name"]: s["targetExpression"] for s in creation["subSteps"]}
+        assert fields["path"]["kind"] == "StepReference" and fields["path"]["stepNumber"] == 6
+        assert fields["sha512"]["kind"] == "Member" and fields["sha512"]["value"] == "sha512"
+        call = flows["prepare_report_content"]["pipeline"][0]["targetExpression"]
+        assert call["callee"] == "design.ast_provenance.ASTProvenance.read_content_marker"
+        assert call["type"]["baseType"] == "Optional"
+        assert call["type"]["args"][0]["baseType"] == "ContentFingerprints"
+    else:
+        registry = namespaces["gasd-validator.validation.semanticregistry"]
+        checks = registry["flows"]["validate_standard_annotations"]["pipeline"][:21]
+        assert len(checks) == 21
+        assert all(step["conditionNodes"][0]["operator"] == "IS" for step in checks)
+        assert "result.environmental==null" in checks[0]["postconditions"]
+        environmental = [step for step in checks if 'result.environmental=="ASSUMPTION_STATEMENT"' in step["postconditions"]]
+        assert len(environmental) == 8
+        for step in environmental:
+            assert "result IS EnvironmentalVerification" in step["postconditions"]
 
 
 def test_aborted_semantic_pass_does_not_count_pending_files_as_passed(collision_directory):

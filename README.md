@@ -2,15 +2,15 @@
 
 The official, canonical parser and validator for the **General Agentic Software Design (GASD)** specification language (Version **1.2**).
 
-Version **2.2.18** treats every warning in an input file or resolved import as an error during validated semantic AST export. Ordinary validation keeps the language version's lint rules. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.18.md)
+Version **2.2.19** preserves Boolean step references during semantic export and verifies the project’s Design and Validation exports with POX. Validated exports continue to treat every warning as an error. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.19.md)
 
 Project sources and [bundled examples](Specs/examples/gasd-1.2/) use GASD 1.2. The parser keeps older inputs covered by isolated compatibility tests. Run these checks from the project root.
 
 ```sh
 gasd_parser --gasd-ver 1.2 Specs/examples/gasd-1.2
 gasd_parser --gasd-ver 1.2 --ast-combine Specs/examples/gasd-1.2 --ast-output examples_ast.json
-gasd_parser --gasd-ver 1.2 --ast-combine Design --ast-output ast.json
-gasd_parser --gasd-ver 1.2 --ast-combine Validation --ast-output val_ast.json
+gasd_parser --ast-sem --ast-combine Design --ast-output ast.json
+gasd_parser --ast-sem --ast-combine Validation --ast-output val_ast.json
 ```
 
 ## Project Structure
@@ -50,7 +50,7 @@ By enforcing strict, language-level compliance through standard compiler design,
 The easiest way to use the parser is to install it as a standalone tool:
 
 ```bash
-python3 -m pip install Build/Installation/dist/gasd_parser-2.2.18-py3-none-any.whl
+python3 -m pip install Build/Installation/dist/gasd_parser-2.2.19-py3-none-any.whl
 ```
 
 To uninstall the standalone CLI:

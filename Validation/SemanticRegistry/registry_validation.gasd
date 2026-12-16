@@ -12,9 +12,15 @@ NAMESPACE: "GASD-Validator.Validation.SemanticRegistry"
 TRACE: "US-V2-002"
 
 TYPE AnnotationVerification:
-    structural: Optional<String>
-    runtime: Optional<String>
+    structural: String
+    runtime: String
     environmental: Optional<String>
+
+/// A check requiring environmental evidence fails when the mode is absent.
+TYPE EnvironmentalVerification:
+    structural: String
+    runtime: String
+    environmental: String
 
 FLOW validate_standard_annotations():
     // --- Data Validation ---
@@ -24,6 +30,7 @@ FLOW validate_standard_annotations():
             result IS AnnotationVerification
             result.structural == "AST_PATTERN_MATCH"
             result.runtime == "PROPERTY_BASED_TEST"
+            result.environmental == null
         @trace(#AC-V2-002-02) AS ACHIEVE_REG_01_TRACE
     
     2. ACHIEVE "Verify @min_length(n)":
@@ -46,7 +53,7 @@ FLOW validate_standard_annotations():
     
     5. ACHIEVE "Verify @unique(scope)":
         POSTCONDITION:
-            result IS AnnotationVerification
+            result IS EnvironmentalVerification
             result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-02) AS ACHIEVE_REG_05_TRACE
     
@@ -66,7 +73,7 @@ FLOW validate_standard_annotations():
     
     8. ACHIEVE "Verify @injectable":
         POSTCONDITION:
-            result IS AnnotationVerification
+            result IS EnvironmentalVerification
             result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-03) AS ACHIEVE_REG_08_TRACE
     
@@ -78,7 +85,7 @@ FLOW validate_standard_annotations():
     
     10. ACHIEVE "Verify @transaction_type(ACID)":
         POSTCONDITION:
-            result IS AnnotationVerification
+            result IS EnvironmentalVerification
             result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-03) AS ACHIEVE_REG_10_TRACE
     
@@ -92,7 +99,7 @@ FLOW validate_standard_annotations():
     
     12. ACHIEVE "Verify @async":
         POSTCONDITION:
-            result IS AnnotationVerification
+            result IS EnvironmentalVerification
             result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-04) AS ACHIEVE_REG_12_TRACE
     
@@ -104,7 +111,7 @@ FLOW validate_standard_annotations():
     
     14. ACHIEVE "Verify @timeout(ms)":
         POSTCONDITION:
-            result IS AnnotationVerification
+            result IS EnvironmentalVerification
             result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-04) AS ACHIEVE_REG_14_TRACE
     
@@ -128,7 +135,7 @@ FLOW validate_standard_annotations():
     
     18. ACHIEVE "Verify @cacheable(ttl)":
         POSTCONDITION:
-            result IS AnnotationVerification
+            result IS EnvironmentalVerification
             result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-04) AS ACHIEVE_REG_18_TRACE
     
@@ -142,17 +149,17 @@ FLOW validate_standard_annotations():
     
     20. ACHIEVE "Verify @sensitive":
         POSTCONDITION:
-            result IS AnnotationVerification
+            result IS EnvironmentalVerification
             result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-05) AS ACHIEVE_REG_20_TRACE
     
     21. ACHIEVE "Verify @authorized(role)":
         POSTCONDITION:
-            result IS AnnotationVerification
+            result IS EnvironmentalVerification
             result.environmental == "ASSUMPTION_STATEMENT"
         @trace(#AC-V2-002-05) AS ACHIEVE_REG_21_TRACE
 
-    22. ACHIEVE "Count distinct standard annotations found in the registry among the 21 names checked above":
+    22. ACHIEVE "Count the verified registry triples, counting ACID and SAGA separately":
         POSTCONDITION: result IS Integer
     23. ENSURE result_of(step 22) == 21
         OTHERWISE THROW "Incomplete Annotation Registry"

@@ -430,3 +430,50 @@ def test_combined_export_resolves_literal_glob_of_validation_directories(tmp_pat
     artifact = json.loads((workdir / "validation-ast.json").read_bytes())
     assert artifact["semantic_validate"]["status"] == "PASSED"
     assert [source["path"] for source in artifact["provenance"]["sources"]] == [f"../{first}", f"../{second}"]
+
+
+@pytest.mark.parametrize("comparison", ["", " == true"])
+def test_boolean_guard_identifies_its_producer(tmp_path, comparison):
+    """RT-BUG22-001. A direct Boolean guard is also a numbered step reference."""
+    write_spec(tmp_path, VERIFIED, "audit", f'''FLOW check():
+    1. ACHIEVE "Inspect evidence"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1){comparison}
+        OTHERWISE THROW "Missing evidence"''', version="1.2")
+    doc, _ = export(tmp_path)
+    guard, = [row for row in doc["source_inventory"] if row["kind"] == "guard"]
+    expr = resolve(doc, guard["pointer"])
+    reference = expr["left"] if comparison else expr
+    producer = doc["namespaces"]["audit"]["flows"]["check"]["pipeline"][0]
+    assert reference["kind"] == "StepReference"
+    assert reference["type"]["baseType"] == "Boolean"
+    assert reference["stepNumber"] == 1 and reference["symbolId"] == producer["id"]
+
+
+def test_boolean_guard_rejects_swapped_producer(tmp_path, monkeypatch, capsysbinary):
+    from Impl import cli
+    from Impl.semantic.SemanticASTExporter import SemanticASTExporter
+
+    write_spec(tmp_path, VERIFIED, "audit", '''FLOW check():
+    1. ACHIEVE "Inspect first item"
+        POSTCONDITION: result IS Boolean
+    2. ACHIEVE "Inspect second item"
+        POSTCONDITION: result IS Boolean
+    3. ENSURE result_of(step 1)
+        OTHERWISE THROW "Missing evidence"''', version="1.2")
+    serialize = SemanticASTExporter.to_json
+
+    def altered(self, *args, **kwargs):
+        data = json.loads(serialize(self, *args, **kwargs))
+        steps = data["namespaces"]["audit"]["flows"]["check"]["pipeline"]
+        steps[2]["targetExpression"]["symbolId"] = steps[1]["id"]
+        return json.dumps(data)
+
+    monkeypatch.setattr(SemanticASTExporter, "to_json", altered)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["gasd_parser", "--json", VERIFIED])
+    with pytest.raises(SystemExit) as stopped:
+        cli.main()
+    out, err = capsysbinary.readouterr()
+    assert stopped.value.code == 1 and not out
+    assert b"CPC-RECONCILIATION" in err

@@ -50,33 +50,45 @@ FLOW relativize_path(path: String, cwd: String) -> String @id("FLOW_RELAVI_LOGIC
         DEFAULT -> ACHIEVE "Compute real relative path" @trace("AC-PARSER-010-01") AS ID_REL_TRACE
             POSTCONDITION: result == true // "Relative path calculated via realpath"
     2. ACHIEVE "Apply normalization" @trace("AC-PARSER-010-03") AS ID_NORM_TRACE
-        POSTCONDITION: result == true // "Output uses forward slashes"
+        POSTCONDITION: result IS String // Relative path with forward slashes
     3. ACHIEVE "Handle parent directory escape" @trace("AC-PARSER-010-04") AS ID_PARENT_TRACE
         POSTCONDITION: result == true // "Output uses ../ notation for parent paths"
-    4. RETURN path
+    4. RETURN result_of(step 2)
 
-FLOW structural_relativization(obj: Any, cwd: String) -> Any @id("FLOW_STRUCT_REL") AS ID_FLOW_STRUCT:
+/// Each node preserves the original JSON value. Only string nodes expose decoded text.
+TYPE JsonPathNode:
+    kind: String
+    encoded: String
+    text: String
+
+STRATEGY rewrite_object_paths:
+    ALGORITHM: "For every entry, apply structural_relativization to the string key and the value with the same cwd. Reassemble a JSON object without dropping entries."
+    INPUT: node: JsonPathNode, cwd: String
+    OUTPUT: JsonPathNode
+
+STRATEGY rewrite_array_paths:
+    ALGORITHM: "Apply structural_relativization to each element with the same cwd. Preserve order, duplicates and the empty array."
+    INPUT: node: JsonPathNode, cwd: String
+    OUTPUT: JsonPathNode
+
+FLOW structural_relativization(obj: JsonPathNode, cwd: String) -> JsonPathNode @id("FLOW_STRUCT_REL") AS ID_FLOW_STRUCT:
     @trace("AC-PARSER-010-06") AS ID_STRUCT_TRACE
-    1. IF obj IS Map:
-        ACHIEVE "Relativize each dictionary key and value recursively, preserving all entries"
-            POSTCONDITION: result IS Map<String, Any>
+    1. IF obj.kind == "object":
+        APPLY STRATEGY rewrite_object_paths(obj, cwd)
         RETURN result
-    2. IF obj IS List:
-        ACHIEVE "Relativize each list item recursively, preserving item order"
-            POSTCONDITION: result IS List<Any>
+    2. IF obj.kind == "array":
+        APPLY STRATEGY rewrite_array_paths(obj, cwd)
         RETURN result
-    3. IF obj IS String:
-        IF PathRelativizer.is_absolute(obj):
-            RETURN relativize_path(obj, cwd)
-        RETURN obj
-    4. IF obj IS Boolean:
-        RETURN obj
-    5. IF obj IS Integer:
-        RETURN obj
-    6. IF obj IS Float:
-        RETURN obj
-    // The only remaining JSON value is null.
-    7. RETURN null
+    3. IF obj.kind == "string" AND PathRelativizer.is_absolute(obj.text):
+        ACHIEVE "Encode the relative path as a JSON string node"
+            POSTCONDITION: result IS JsonPathNode
+            POSTCONDITION: result.kind == "string"
+            POSTCONDITION: result.text == relativize_path(obj.text, cwd)
+        RETURN result
+    // Relative strings, virtual paths, numbers, Booleans and JSON null are unchanged.
+    4. RETURN obj
+
+CONSTRAINT "Path traversal": "PathRelativizer.relativize converts a JSON value to a JsonPathNode, applies structural_relativization and decodes its result. The encoded representation preserves scalar types including null. Only absolute paths change."
 
 // ===================================================================
 // Constraints

@@ -129,3 +129,5 @@ FLOW populate_registry(registry: AnnotationSemanticRegistry) -> AnnotationSemant
 CONSTRAINT: "Registry MUST support lookup by annotation type" @trace("AC-V2-002-01") AS TRACE_REGISTRY_LOOKUP
 CONSTRAINT: "Resolution MUST be deterministic — same annotation always resolves to same triple" @trace("AC-V2-002-03") AS TRACE_DETERMINISTIC_TRIPLE
 CONSTRAINT: "Registry MUST be accessible to all processing modules (parsers, analyzers, linters)" @trace("AC-V2-002-01") AS TRACE_REGISTRY_ACCESS
+
+CONSTRAINT "Registry observations": "A missing verification mode stays absent. Compare a required mode only after establishing its presence, using a concrete string observation. Never manufacture an empty string to stand in for missing evidence." @trace("DT-BUG22-001") AS REGISTRY_OBSERVATION

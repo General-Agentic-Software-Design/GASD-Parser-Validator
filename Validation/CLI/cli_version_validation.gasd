@@ -56,7 +56,7 @@ FLOW validate_cli_versioning():
         @trace(#AT-PARSER-007-01) AS ACHIEVE_P007_01_TRACE
     
     /// Test Case: Default --ast-sem (AT-PARSER-007-02)
-    8. ACHIEVE "Validate: Default execution (no AST flag)":
+    8. ACHIEVE "Check the default semantic AST type on a --json export without --ast-sem":
         POSTCONDITION:
             result IS String
             result == "SemanticAST"
@@ -81,3 +81,7 @@ FLOW check_removed_cli_options():
 
 CONSTRAINT: "CLI MUST NOT accept --ast as a valid argument in v2.0" @trace("AC-PARSER-007-01") AS CONST_AST_REM
 CONSTRAINT: "Default AST output mode MUST be semantic if no mode specified" @trace("AC-PARSER-007-02") AS CONST_DEFAULT_MODE
+
+FLOW check_batch_default_version():
+    1. ACHIEVE "Run declared and unversioned fixtures together without a selector and with selector 1.2. Both files must report LINT-001 for missing postconditions." @trace(#AT-V2-121) AS BATCH_DEFAULT_CHECK
+        POSTCONDITION: result == true

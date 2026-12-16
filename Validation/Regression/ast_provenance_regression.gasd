@@ -23,3 +23,9 @@ FLOW verify_ast_provenance_regressions():
         POSTCONDITION: result == true // "All exports carry the full validation marker and the source inventory. With fixed generated IDs and validation time, the ASTs are byte-identical and both file exports leave stdout empty."
     9. ACHIEVE "Verify the embedded and reported fingerprints against the AST bytes at both destinations" @trace(#RT-AST-PROVENANCE-015-03) AS PROVENANCE_REGRESSION_9
         POSTCONDITION: result == true // "Hashing the AST with its embedded byte digest zeroed reproduces that digest. Hashing the delivered bytes reproduces the report digest. Both markers agree on the content digest and rules version."
+
+FLOW check_regression_proof_handoff():
+    1. ACHIEVE "Verify source hashes for every entry and import. Change an import after export. Require rejection of the stale PASSED artifact. Restore it and verify the correct pair." @trace("#RT-BUG22-001") AS RT_BUG22_HANDOFF
+        POSTCONDITION: result == true
+    2. ACHIEVE "Export a Boolean step result used directly as an ENSURE guard and as an explicit equality to true. Each reference must identify the producing step. Reject a changed producer link." @trace("#AST-AC-002-03") AS RT_BUG22_BOOLEAN_GUARD
+        POSTCONDITION: result == true

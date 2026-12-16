@@ -132,3 +132,5 @@ FLOW validate_lint_rules():
 // ===================================================================
 
 CONSTRAINT: "GEP-6 rules MUST escalate severity to ERROR in VERSION 1.2" @trace("AC-V2-001-02") AS CONST_SEVERITY_ESC
+
+CONSTRAINT: "RT-V2-204 checks one LINT-011 error at the field annotation without an alias. Adding AS VALUE_MIN must clear the error and preserve the identifier in the exported annotation and its corresponding inventory entry."

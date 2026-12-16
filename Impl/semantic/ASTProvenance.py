@@ -179,3 +179,11 @@ def content_fingerprints(artifact):
 
 def report_fingerprints(delivered_bytes, content_fields):
     return {BYTE_HASH_KEY: sha512(delivered_bytes).hexdigest(), **content_fields}
+
+
+def matches_embedded_digest(payload: bytes, digest: str) -> bool:
+    """Hash the original UTF-8 bytes with only the marker's own digest zeroed."""
+    if not isinstance(digest, str) or len(digest) != 128 or not digest.isascii():
+        return False
+    before, separator, after = payload.rpartition(b'"' + digest.encode("ascii") + b'"')
+    return bool(separator) and sha512(before + b'"' + b'0' * 128 + b'"' + after).hexdigest() == digest

@@ -10,6 +10,8 @@ VERSION 1.2
 
 CONTEXT: "Compiler / Language Tooling — Version Directive Design"
 TARGET: "ANTLR4", "Python3"
+NAMESPACE: "design.versioning"
+TRACE: "RT-V2-201", "RT-V2-202", "RT-V2-203", "RT-V2-204", "RT-V2-205"
 TRACE: "US-V2-001", "US-V2-009"
 
 // ===================================================================
@@ -109,8 +111,9 @@ FLOW validate_version_consistency(ast: Any, cliVersion: Optional<String>) -> Lis
     1. ACHIEVE "Read the VERSION directive from the AST, or null if absent":
         POSTCONDITION: result IS Optional<String>
     2. IF cliVersion != null AND result_of(step 1) != null:
-        IF cliVersion != result_of(step 1) AND cliVersion != validation_version(result_of(step 1)):
-            LOG "LINT-013: VERSION_MISMATCH Error" @trace("AC-V2-009-02") AS REC_MISMATCH
+        IF cliVersion != result_of(step 1):
+            IF validation_version(result_of(step 1)) != cliVersion:
+                LOG "LINT-013: VERSION_MISMATCH Error" @trace("AC-V2-009-02") AS REC_MISMATCH
     3. ACHIEVE "Collect version mismatch diagnostics":
         POSTCONDITION: result IS List<String>
     4. RETURN result_of(step 3)
@@ -125,3 +128,5 @@ CONSTRAINT: "CLI --gasd-ver MUST override internal VERSION directive or missing 
 CONSTRAINT: "Mismatch between --gasd-ver and internal VERSION directive MUST trigger LINT-013" @trace("AC-V2-009-02") AS CONST_LINT013
 CONSTRAINT: "New 1.2 constructs in a 1.1 file SHALL produce a lint warning, not a parse error" @trace("AC-V2-001-04") AS CONST_V11_LIMIT
 CONSTRAINT: "Analyzers MUST support all GASD versions >= 1.0" @trace("AC-V2-001-03") AS CONST_VER_SUPPORT
+
+CONSTRAINT: "Default and explicit GASD 1.2 runs enforce postconditions, invariant scopes and AS identifiers. A missing annotation alias produces LINT-011. Retain authored aliases in the AST and occurrence inventory. Export typed operands for valid declarations. Isolate historical compatibility fixtures."

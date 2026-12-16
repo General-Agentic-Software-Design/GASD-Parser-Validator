@@ -8,6 +8,7 @@ VERSION 1.2
 
 CONTEXT: "Compiler / Language Tooling — Semantic Validation Marker"
 TARGET: "Python3"
+NAMESPACE: "design.metadata"
 TRACE: "US-PARSER-008"
 TRACE: "AC-AST-PROVENANCE-015-05", "AC-AST-PROVENANCE-015-06"
 
