@@ -1,41 +1,45 @@
 VERSION 1.2
 /*
-   Validation: Regression & Compatibility (v1.1 Syntax)
+   Validation: GASD 1.2 regression checks
    ====================================================
-   Validation of backward compatibility for GASD 1.1 files.
+   Check the default rules and GASD 1.2 enforcement.
    Traces: RT-V2-201 to RT-V2-205
 */
 
-CONTEXT: "Backward Compatibility Validation"
+CONTEXT: "GASD 1.2 regression validation"
 TARGET: "GASD Agent"
 NAMESPACE: "GASD-Validator.Validation.Regression"
-TRACE: "US-V2-001"
+TRACE: "US-V2-001", "RT-V2-201", "RT-V2-202", "RT-V2-203", "RT-V2-204", "RT-V2-205"
+
+TYPE FieldAliasCheck:
+    missing_code: String
+    exported_alias: String
+    inventory_alias: String
 
 FLOW validate_regression():
-    1. ACHIEVE "Verify RT-V2-201: Missing VERSION defaults to 1.1":
-        POSTCONDITION: result == true // "The file without a VERSION directive is evaluated"
-    2. ENSURE "result.version == '1.1'"
+    1. ACHIEVE "RT-V2-201 Read the effective version of an unversioned fixture without a CLI override":
+        POSTCONDITION: result IS String
+    2. ENSURE result_of(step 1) == "1.2"
         OTHERWISE THROW "Validation Failed"
     
-    3. ACHIEVE "Verify RT-V2-202: Standard 1.1 ACHIEVE (Warning only)":
-        POSTCONDITION: result == true // "The ACHIEVE diagnostic severity is captured"
-    4. ENSURE "result.severity == 'Warning'"
+    3. ACHIEVE "RT-V2-202 Read the error code for a GASD 1.2 ACHIEVE without POSTCONDITION":
+        POSTCONDITION: result IS String
+    4. ENSURE result_of(step 3) == "LINT-001"
         OTHERWISE THROW "Validation Failed"
     
-    5. ACHIEVE "Verify RT-V2-203: Standard 1.1 INVARIANT defaults to LOCAL":
-        POSTCONDITION: result == true // "The invariant scope is recorded"
-    6. ENSURE "result.scope == 'LOCAL'"
+    5. ACHIEVE "RT-V2-203 Read the diagnostic code for an unscoped GASD 1.2 INVARIANT":
+        POSTCONDITION: result IS String
+    6. ENSURE result_of(step 5) == "LINT-003"
         OTHERWISE THROW "Validation Failed"
     
-    7. ACHIEVE "Verify RT-V2-204: 1.1 Auto-ID generation (PO- prefix)":
-        POSTCONDITION: result == true // "The generated obligation identifier is available"
-    8. ENSURE "result.id_prefix == 'PO-'"
-        OTHERWISE THROW "Validation Failed"
-    
-    9. ACHIEVE "Verify RT-V2-205: Verbatim 1.1 EBNF compatibility":
-        POSTCONDITION: result == true // "The grammar compatibility result is captured"
-    10. ENSURE "result.match == TRUE"
-        OTHERWISE THROW "Validation Failed"
+    7. ACHIEVE "RT-V2-204 Validate @min_length(1) with no AS, then export it with AS VALUE_MIN":
+        POSTCONDITION: result IS FieldAliasCheck
+    8. ENSURE result_of(step 7).missing_code == "LINT-011" AND result_of(step 7).exported_alias == "VALUE_MIN" AND result_of(step 7).inventory_alias == "VALUE_MIN"
+        OTHERWISE THROW "Field alias regression"
 
-    11. ENSURE "Regression items are validated against 1.1 targets"
-        OTHERWISE THROW "Validation Failed"
+    9. ACHIEVE "RT-V2-205 Export a 1.2 TYPE and FLOW and check the declared type and typed return operand":
+        POSTCONDITION: result IS Boolean
+    10. ENSURE result_of(step 9) == true
+        OTHERWISE THROW "GASD 1.2 grammar regression"
+
+CONSTRAINT: "Isolated compatibility fixtures COMPAT-V2-202 through COMPAT-V2-206 cover historical postconditions, local scope, identifiers, grammar and annotations independently of the 1.2 checks."

@@ -9,6 +9,7 @@ VERSION 1.2
 
 CONTEXT: "Compiler / Language Tooling — GASD File Versioning"
 TARGET: "Python3"
+NAMESPACE: "design.metadata"
 TRACE: "US-PARSER-009"
 
 IMPORT "semantic_validation_marker_design.gasd"
@@ -66,13 +67,17 @@ FLOW inject_gasd_file_version(marker: ValidationMarker, metadata: SemanticAstMet
     @trace(AC-PARSER-009-01, AC-PARSER-009-04, AC-PARSER-009-05, AC-PARSER-009-06) AS FLOW_VERSION_INJECT
     5. RETURN result_of(step 4)
 
-FLOW export_ast_sem_version_metadata(metadata: SemanticAstMetadata, marker: ValidationMarker) -> JSON:
+FLOW marker_version(marker: ValidationMarker) -> String:
+    1. RETURN marker.gasd_file_version
+
+FLOW export_ast_sem_version_metadata(metadata: SemanticAstMetadata, marker: Optional<ValidationMarker>) -> JSON:
     1. ACHIEVE "Serialize semantic metadata with version":
         POSTCONDITION: result == true // "JSON metadata object contains version"
     2. ACHIEVE "Serialize semantic validation marker with gasd_file_version when marker is present":
         POSTCONDITION: result IS JSON // "JSON semantic_validate object contains gasd_file_version"
-    3. ENSURE "metadata.version equals semantic_validate.gasd_file_version whenever both objects are present"
-        OTHERWISE THROW "Version Metadata Mismatch"
+    3. IF marker != null:
+        ENSURE marker_version(marker) == metadata.version
+            OTHERWISE THROW "Version Metadata Mismatch"
     @trace(AT-PARSER-009-04, AT-PARSER-009-05) AS FLOW_VERSION_EXPORT
     4. RETURN result_of(step 2)
 

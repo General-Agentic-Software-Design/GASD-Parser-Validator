@@ -1,9 +1,8 @@
 import json
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, replace
 from typing import List, Optional
 from antlr4.error.ErrorListener import ErrorListener
 from ..validation.ValidationPipeline import SemanticError
-from ..semantic.SemanticErrorReporter import PROOF_READINESS
 
 @dataclass
 class SyntaxErrorData:
@@ -51,8 +50,11 @@ class ErrorReporter:
     def get_warning_count(self) -> int:
         return sum(1 for e in self.semantic_errors if e.severity == "WARNING")
 
-    def has_conformance_warnings(self) -> bool:
-        return any(e.severity == "WARNING" and e.category != PROOF_READINESS for e in self.semantic_errors)
+    def promote_warnings_to_errors(self) -> None:
+        """Apply export severity to this report without changing the original diagnostics."""
+        for index, diagnostic in enumerate(self.semantic_errors):
+            if diagnostic.severity == "WARNING":
+                self.semantic_errors[index] = replace(diagnostic, severity="ERROR")
 
     def get_info_count(self) -> int:
         return sum(1 for e in self.semantic_errors if e.severity == "INFO")

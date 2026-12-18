@@ -16,30 +16,30 @@ TRACE: "US-SEMAST-013"
 
 FLOW test_semast_directive_resolution():
     @trace("AT-SEMAST-013-01", "AC-SEMAST-013-01", "AC-SEMAST-013-02") AS TRACE_AT_SEMAST_013_01
-    1. ACHIEVE "Parse CONTEXT and TARGET strings"
-        POSTCONDITION: result == true // "System metadata accurately reflects directive values"
-    2. ENSURE "System metadata accurately reflects directive values"
+    1. ACHIEVE "Parse CONTEXT and TARGET strings. Check that the system metadata matches the directive values"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_trace_gathering():
     @trace("AT-SEMAST-013-02", "AC-SEMAST-013-03") AS TRACE_AT_SEMAST_013_02
-    1. ACHIEVE "Parse multiple scattered TRACE directives and inline @trace annotations"
-        POSTCONDITION: result == true // "System-wide traces list aggregates all values accurately"
-    2. ENSURE "System-wide traces list aggregates all values accurately"
+    1. ACHIEVE "Parse multiple scattered TRACE directives and inline @trace annotations. Check that the system trace list includes every trace value"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_global_constraint():
     @trace("AT-SEMAST-013-03", "AC-SEMAST-013-05") AS TRACE_AT_SEMAST_013_03
-    1. ACHIEVE "Place CONTEXT inside a nested FLOW block"
-        POSTCONDITION: result == true // "Parser rejects non-global directive placement"
-    2. ENSURE "Parser rejects non-global directive placement"
+    1. ACHIEVE "Place CONTEXT inside a nested FLOW block. Check that the parser rejects the nested directive"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_trace_format():
     @trace("AT-SEMAST-013-04", "AC-SEMAST-013-06") AS TRACE_AT_SEMAST_013_04
-    1. ACHIEVE "Define @trace with invalid characters '!@#'"
-        POSTCONDITION: result == true // "Resolver rejects non-alphanumeric/hyphenated sequence"
-    2. ENSURE "Resolver rejects non-alphanumeric/hyphenated sequence"
+    1. ACHIEVE "Define @trace with invalid characters '!@#'. Check that the resolver rejects the invalid trace identifier"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -48,7 +48,7 @@ FLOW test_semast_trace_format():
 
 FLOW test_semast_directive_regression_duplicate():
     @trace("RT-SEMAST-013-01") AS TRACE_RT_SEMAST_013_01
-    1. ACHIEVE "Define multiple CONTEXT directives at root level"
-        POSTCONDITION: result == true // "Resolver either merges or warns based on semantic policy"
-    2. ENSURE "Resolver either merges or warns based on semantic policy"
+    1. ACHIEVE "Define multiple CONTEXT directives at root level. Check that the resolver merges the directives or warns according to the semantic policy"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"

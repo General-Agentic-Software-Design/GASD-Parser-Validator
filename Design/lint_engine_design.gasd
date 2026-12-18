@@ -73,7 +73,7 @@ TYPE LintRuleRegistry:
 /// Orchestrates all lint rules against a parsed GASD file.
 COMPONENT LintEngine:
     PATTERN: "Pipeline"
-    DEPENDENCIES: [VersionResolver, AnnotationSemanticRegistry, DependencyGraphBuilder, ObligationResolver]
+    DEPENDENCIES: [design.versioning.VersionResolver, AnnotationSemanticRegistry, DependencyGraphBuilder, ObligationResolver]
     INTERFACE:
         runAllRules(ast: GASDFile, version: String) -> List<LintResult>
         runRule(ruleId: String, ast: GASDFile, version: String) -> List<LintResult>

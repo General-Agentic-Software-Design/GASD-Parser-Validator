@@ -10,36 +10,40 @@ CONTEXT: "Compiler / Language Tooling — Grammar Validation"
 TARGET: "ANTLR4"
 TRACE: "US-PARSER-001"
 
+TYPE GrammarCompatibility:
+    allHistoricalFilesValid: Boolean
+    ambiguityWarnings: Integer
+
 // ===================================================================
 // Acceptance Tests
 // ===================================================================
 
 FLOW test_grammar_valid_file():
     @trace("AT-PARSER-001-01") AS TRACE_AT_PARSER_001_01
-    1. ACHIEVE "Parse a valid .gasd file with all core constructs"
-        POSTCONDITION: result == true // "Grammar produces a parse tree without errors"
-    2. ENSURE "Grammar produces a parse tree without errors"
+    1. ACHIEVE "Parse a valid .gasd file with all core constructs. Check that the grammar produces a parse tree without errors"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_grammar_missing_keyword():
     @trace("AT-PARSER-001-02") AS TRACE_AT_PARSER_001_02
-    1. ACHIEVE "Parse input with missing mandatory keyword (e.g. COMPONENT name:)"
-        POSTCONDITION: result == true // "Grammar rejects with syntax error"
-    2. ENSURE "Grammar rejects with syntax error"
+    1. ACHIEVE "Parse input with missing mandatory keyword (e.g. COMPONENT name:). Check that the parser reports a syntax error"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_grammar_indentation():
     @trace("AT-PARSER-001-03") AS TRACE_AT_PARSER_001_03
-    1. ACHIEVE "Parse input with incorrect indentation"
-        POSTCONDITION: result == true // "Grammar rejects with syntax error"
-    2. ENSURE "Grammar rejects with syntax error"
+    1. ACHIEVE "Parse input with incorrect indentation. Check that the parser reports a syntax error"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_grammar_multiple_components():
     @trace("AT-PARSER-001-04") AS TRACE_AT_PARSER_001_04
-    1. ACHIEVE "Parse file with multiple COMPONENTs"
-        POSTCONDITION: result == true // "Grammar parses all components correctly"
-    2. ENSURE "Grammar parses all components correctly"
+    1. ACHIEVE "Parse file with multiple COMPONENTs. Check that the parser recognizes each component"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -48,16 +52,16 @@ FLOW test_grammar_multiple_components():
 
 FLOW test_validate_missing_binding():
     @trace("AC-PARSER-008-02", "NT-VALIDATE-001") AS TRACE_AC_PARSER_008_02
-    1. ACHIEVE "Parse 'VALIDATE user' WITHOUT 'AS TYPE.User'"
-        POSTCONDITION: result == true // "Grammar rejects the statement"
-    2. ENSURE "Grammar rejects the statement"
+    1. ACHIEVE "Parse 'VALIDATE user' WITHOUT 'AS TYPE.User'. Check that the grammar rejects the incomplete statement"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_validate_complex_path():
     @trace("AC-PARSER-008-01", "AC-PARSER-008-03") AS TRACE_AC_PARSER_008_01
-    1. ACHIEVE "Parse 'VALIDATE address AS TYPE.User.Address'"
-        POSTCONDITION: result == true // "Grammar accepts the complex type path"
-    2. ENSURE "Grammar accepts the complex type path"
+    1. ACHIEVE "Parse 'VALIDATE address AS TYPE.User.Address'. Check that the grammar accepts the nested type path"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -67,10 +71,10 @@ FLOW test_validate_complex_path():
 FLOW test_grammar_regression():
     @trace("RT-PARSER-001-01", "RT-PARSER-001-02", "RT-PARSER-001-03") AS TRACE_RT_PARSER_001_01
     1. ACHIEVE "Parse all historical reference specs"
-        POSTCONDITION: result == true // "All historically valid files remain valid"
-    2. ENSURE "All historically valid files remain valid"
+        POSTCONDITION: result IS GrammarCompatibility
+    2. ENSURE result_of(step 1).allHistoricalFilesValid
         OTHERWISE THROW "Validation Failed"
-    3. ENSURE "Ambiguity warnings = 0"
+    3. ENSURE result_of(step 1).ambiguityWarnings == 0
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================

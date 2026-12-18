@@ -10,17 +10,26 @@ CONTEXT: "Compiler / Language Tooling — CLI Validation"
 TARGET: "Python3"
 TRACE: "US-PARSER-006", "US-PARSER-007"
 
+TYPE BatchProcessing:
+    processedBothInOrder: Boolean
+    successCountMatches: Boolean
+    failureCountMatches: Boolean
+
+TYPE DirectoryTraversal:
+    allGasdFilesParsed: Boolean
+    otherFilesParsed: Integer
+
 // ===================================================================
 // Multiple File Processing
 
 FLOW test_cli_multiple_files():
     @trace("AC-PARSER-006-03") AS TRACE_AC_PARSER_006_03
     @trace("AC-PARSER-006-01", "AT-PARSER-006-01") AS TRACE_AC_PARSER_006_01
-    1. ACHIEVE "Run gasd_parser file1.gasd file2.gasd"
-        POSTCONDITION: result == true // "Both files are processed sequentially"
-    2. ENSURE "Both files are processed sequentially"
+    1. ACHIEVE "Run gasd_parser file1.gasd file2.gasd and compare each file outcome with the summary"
+        POSTCONDITION: result IS BatchProcessing
+    2. ENSURE result_of(step 1).processedBothInOrder
         OTHERWISE THROW "Validation Failed"
-    3. ENSURE "Aggregate summary correctly counts successes/failures"
+    3. ENSURE result_of(step 1).successCountMatches AND result_of(step 1).failureCountMatches
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -30,10 +39,10 @@ FLOW test_cli_recursive_traversal():
     @trace("RT-PARSER-006-01") AS TRACE_RT_PARSER_006_01
     @trace("AC-PARSER-006-02", "AT-PARSER-006-02") AS TRACE_AC_PARSER_006_02
     1. ACHIEVE "Run gasd_parser MyProjectFolder/"
-        POSTCONDITION: result == true // "CLI recursively finds and parses all .gasd files"
-    2. ENSURE "CLI recursively finds and parses all .gasd files"
+        POSTCONDITION: result IS DirectoryTraversal
+    2. ENSURE result_of(step 1).allGasdFilesParsed
         OTHERWISE THROW "Validation Failed"
-    3. ENSURE "Non-.gasd files are ignored"
+    3. ENSURE result_of(step 1).otherFilesParsed == 0
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -42,13 +51,13 @@ FLOW test_cli_recursive_traversal():
 FLOW test_cli_ast_flags():
     @trace("AC-PARSER-007-06") AS TRACE_AC_PARSER_007_06
     @trace("AC-PARSER-007-01", "AT-PARSER-007-02") AS TRACE_AC_PARSER_007_01
-    1. ACHIEVE "Run gasd_parser file.gasd --json"
-        POSTCONDITION: result == true // "The CLI writes a source-checked semantic AST to stdout and a JSON report with the digest to stderr"
-    2. ENSURE "The CLI writes a source-checked semantic AST to stdout and a JSON report with the digest to stderr"
+    1. ACHIEVE "Run gasd_parser file.gasd --json. Check that the CLI writes a source-checked semantic AST to stdout and a JSON report with the digest to stderr"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
-    3. ACHIEVE "Run gasd_parser file1.gasd file2.gasd --ast-combine --ast-output combined.json"
-        POSTCONDITION: result == true // "The file contains one semantic AST with a verified source inventory and stdout stays empty"
-    4. ENSURE "The file contains one semantic AST with a verified source inventory and stdout stays empty"
+    3. ACHIEVE "Run gasd_parser file1.gasd file2.gasd --ast-combine --ast-output combined.json. Check that the file contains one semantic AST with a verified source inventory and stdout stays empty"
+        POSTCONDITION: result IS Boolean
+    4. ENSURE result_of(step 3) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -56,13 +65,13 @@ FLOW test_cli_ast_flags():
 
 FLOW test_cli_exit_codes():
     @trace("AC-PARSER-006-03") AS TRACE_AC_PARSER_006_03_2
-    1. ACHIEVE "Run CLI on directory with one invalid file"
-        POSTCONDITION: result == true // "CLI exits with code 1"
-    2. ENSURE "CLI exits with code 1"
+    1. ACHIEVE "Run CLI on directory with one invalid file. Check that CLI exits with code 1"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
-    3. ACHIEVE "Run CLI on valid files only"
-        POSTCONDITION: result == true // "CLI exits with code 0"
-    4. ENSURE "CLI exits with code 0"
+    3. ACHIEVE "Run CLI on valid files only. Check that CLI exits with code 0"
+        POSTCONDITION: result IS Boolean
+    4. ENSURE result_of(step 3) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================

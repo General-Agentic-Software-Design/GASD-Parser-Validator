@@ -48,8 +48,10 @@ MODEL "Sensor Fusion Safety Model":
 
 FLOW merge_sensors() -> Result<List<DetectedObject>>:
     1. ACHIEVE "LidarProcessor.get_point_cloud"
+        POSTCONDITION: result IS List<Any>
         POSTCONDITION: result.length > 0
     2. ACHIEVE "CameraProcessor.detect_entities"
+        POSTCONDITION: result IS List<DetectedObject>
         POSTCONDITION: result.length >= 0
     3. ACHIEVE "Perform Kalman Filter Fusion"
         DEPENDS_ON: [step 1, step 2]

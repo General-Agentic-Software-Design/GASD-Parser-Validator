@@ -32,10 +32,10 @@ When version 1.2 is active (via flag or directive), the following GEP-6 requirem
 
 | Test ID | Category | Scenario | Expected Outcome |
 | :--- | :--- | :--- | :--- |
-| **AT-V2-118** | CLI Override | `--gasd-ver 1.1` where file has `VERSION 1.2` | **Error (LINT-013)**: Version Mismatch |
+| **AT-V2-118** | CLI Override | Isolated resolver check with an incompatible selector and a 1.2 declaration | **Error (LINT-013)**: Version Mismatch |
 | **AT-V2-119** | CLI Override | `--gasd-ver 1.2` where file has `VERSION 1.1` | **Error (LINT-013)**: Version Mismatch |
 | **AT-V2-120** | Defaulting | No flag, file has no `VERSION` | Evaluates as **1.2** (Strict GEP-6 rules applied) |
-| **AT-V2-121** | Batch | `--gasd-ver 1.1` on multiple files | All processed with **1.1** legacy semantics |
+| **AT-V2-121** | Batch | Default or explicit 1.2 on declared and unversioned inputs | Apply 1.2 rules to every input |
 | **AT-V2-122** | GEP-6 (AC-05) | `--gasd-ver 1.2` on file with `ACHIEVE` (no post) | **Error (LINT-001)**: Missing POSTCONDITION |
 | **AT-V2-123** | GEP-6 (AC-06) | `--gasd-ver 1.2` on file with `IMPORT` (no contract) | **Error (LINT-002)**: Missing CONTRACT |
 | **AT-V2-124** | GEP-6 (AC-08) | `--gasd-ver 1.2` on file with `@retry` (no AS ID) | **Error (LINT-011)**: Missing AS identifier |

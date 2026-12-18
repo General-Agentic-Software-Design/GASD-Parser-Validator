@@ -10,6 +10,16 @@ CONTEXT: "Compiler / Language Tooling — Error Reporting Validation"
 TARGET: "TypeScript", "Python3"
 TRACE: "US-PARSER-005"
 
+TYPE ConsoleDiagnostic:
+    hasFileLineAndColumn: Boolean
+    hasSourceSnippet: Boolean
+    hasCaret: Boolean
+
+TYPE JsonDiagnostic:
+    validReport: Boolean
+    success: Boolean
+    errorCount: Integer
+
 // ===================================================================
 // Syntax Error Formatting
 
@@ -18,10 +28,10 @@ FLOW test_syntax_error_format():
     1. ACHIEVE "Trigger a syntax error via GASDErrorListener"
         POSTCONDITION: result == true // "ErrorReporter has captured the syntax diagnostic"
     2. ACHIEVE "Invoke ErrorReporter.toConsole()"
-        POSTCONDITION: result == true // "Output contains file path, line, and column"
-    3. ENSURE "Output contains file path, line, and column"
+        POSTCONDITION: result IS ConsoleDiagnostic
+    3. ENSURE result_of(step 2).hasFileLineAndColumn
         OTHERWISE THROW "Validation Failed"
-    4. ENSURE "Output contains source snippet with caret indicator"
+    4. ENSURE result_of(step 2).hasSourceSnippet AND result_of(step 2).hasCaret
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -31,9 +41,9 @@ FLOW test_semantic_error_format():
     @trace("AC-PARSER-005-02") AS TRACE_AC_PARSER_005_02
     1. ACHIEVE "Trigger a semantic error via ValidationPipeline"
         POSTCONDITION: result == true // "ErrorReporter has captured the semantic diagnostic"
-    2. ACHIEVE "Invoke ErrorReporter.toConsole()"
-        POSTCONDITION: result == true // "Output contains error code and context (e.g. within FLOW name)"
-    3. ENSURE "Output contains error code and context (e.g. within FLOW name)"
+    2. ACHIEVE "Invoke ErrorReporter.toConsole(). Check that the output includes the error code and its FLOW context"
+        POSTCONDITION: result IS Boolean
+    3. ENSURE result_of(step 2) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -44,10 +54,10 @@ FLOW test_error_json_output():
     1. ACHIEVE "Collect multiple errors in ErrorReporter"
         POSTCONDITION: result == true // "ErrorReporter contains the diagnostics to serialize"
     2. ACHIEVE "Invoke ErrorReporter.toJSON()"
-        POSTCONDITION: result == true // "Result is valid ErrorReport JSON"
-    3. ENSURE "Result is valid ErrorReport JSON"
+        POSTCONDITION: result IS JsonDiagnostic
+    3. ENSURE result_of(step 2).validReport
         OTHERWISE THROW "Validation Failed"
-    4. ENSURE "JSON contains 'success': false and 'errorCount' > 0"
+    4. ENSURE result_of(step 2).success == false AND result_of(step 2).errorCount > 0
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -55,9 +65,9 @@ FLOW test_error_json_output():
 
 FLOW test_error_format_stability():
     @trace("RT-PARSER-005-01") AS TRACE_RT_PARSER_005_01
-    1. ACHIEVE "Compare current JSON output against historical baseline"
-        POSTCONDITION: result == true // "JSON schema remains consistent"
-    2. ENSURE "JSON schema remains consistent"
+    1. ACHIEVE "Compare current JSON output against historical baseline. Check that JSON schema remains consistent"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================

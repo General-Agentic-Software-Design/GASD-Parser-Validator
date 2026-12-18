@@ -3,14 +3,13 @@
 from collections import Counter, defaultdict
 from copy import deepcopy
 from dataclasses import asdict, dataclass
-from hashlib import sha512
 import json
 import os
 from types import SimpleNamespace
 
 from ..ast.ASTNodes import MatchNode
 from .AnnotationResolver import AnnotationResolver
-from .ASTProvenance import BYTE_HASH_KEY, content_fingerprints
+from .ASTProvenance import BYTE_HASH_KEY, content_fingerprints, matches_embedded_digest
 from .SemanticNodes import ScopeEnum
 from .SymbolTable import BuiltinTypeRegistry
 from .VersionResolver import VersionResolver
@@ -644,7 +643,9 @@ class CPCInventory:
             if occurrence.address[2:3] == ("flows",):
                 flow = occurrence.address[:4]
                 number = fields.get("stepNumber")
-                if number is not None:
+                # A bare guard such as result_of(step 1) also carries stepNumber.
+                # It consumes the numbered step and must never register a second producer.
+                if occurrence.kind == "step" and number is not None:
                     step_ids[flow, number].append(value.get("id"))
                 if implicit:
                     step_references.append((occurrence, (flow, actual_operand.get("stepNumber")), actual_operand, True))
@@ -718,7 +719,5 @@ class CPCInventory:
         digest = semantic_validate.get(BYTE_HASH_KEY)
         if not isinstance(digest, str) or len(digest) != 128:
             raise CPCReconciliationError(self.first, "embedded byte fingerprint is missing")
-        before, separator, after = serialized.rpartition(f'"{digest}"')
-        zeroed = f'{before}"{"0" * 128}"{after}'.encode("utf-8")
-        if not separator or sha512(zeroed).hexdigest() != digest:
+        if not matches_embedded_digest(serialized.encode("utf-8"), digest):
             raise CPCReconciliationError(self.first, "embedded byte fingerprint differs from the delivered AST")

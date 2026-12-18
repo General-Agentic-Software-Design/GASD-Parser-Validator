@@ -2,12 +2,14 @@ VERSION 1.2
 CONTEXT: "Regression validation for completed semantic and syntax-only runs"
 TARGET: "Python3"
 NAMESPACE: "validation.design_directory.regression"
-TRACE: "BUG-9", "AC-PARSER-007-04", "AC-PARSER-007-05", "AT-V2-102", "RT-V2-202"
+TRACE: "BUG-9", "BUG-21", "AC-PARSER-007-04", "AC-PARSER-007-05", "AT-V2-102", "RT-V2-202"
 
 // Scenarios derive from Design/semantic_validation_output_parity_design.gasd.
 FLOW preserve_completed_lint_results():
-    1. ACHIEVE "Validate separate GASD 1.1 and 1.2 files with distinct flows and an ACHIEVE step lacking a postcondition"
+    1. ACHIEVE "Run ordinary validation without export on isolated GASD 1.1 and 1.2 fixtures with distinct flows and an ACHIEVE step lacking a postcondition"
         POSTCONDITION: result == true // "The GASD 1.1 file passes with a LINT-001 warning. The GASD 1.2 file fails with a LINT-001 error. The shared semantic pass completes and the report has one pass, one failure and no incomplete file."
+    2. ACHIEVE "Request validated semantic export of the same directory"
+        POSTCONDITION: result == true // "Both files fail with one LINT-001 error each. There are no warnings, incomplete files or published AST bytes."
 
 FLOW preserve_syntax_only_directory_results():
     1. ACHIEVE "Run --no-validate on syntactically valid files with a duplicate global symbol"

@@ -1,3 +1,4 @@
+VERSION 1.2
 CONTEXT: "Payment Microservice"
 TARGET: "Java Spring Boot"
 NAMESPACE: "com.acme.payment"
@@ -7,7 +8,14 @@ NAMESPACE: "com.acme.payment"
     Note the usage of `IMPORT` and referencing types via Alias or direct matching.
 */
 
-IMPORT "../multi_doc_system/shared_types.gasd" AS Common
+IMPORT "shared_types.gasd" AS Common
+
+CONTRACT Common.CurrencyService.is_supported:
+    INPUT: currency: String
+    OUTPUT: Boolean
+    BEHAVIORS:
+        CASE checked:
+            POSTCONDITION: result IS Boolean
 
 // Usage of imported types
 TYPE PaymentRequest:
@@ -23,8 +31,11 @@ COMPONENT PaymentService:
 FLOW execute_system_payment(request: PaymentRequest) -> Result<String>:
     1. VALIDATE request AS TYPE.PaymentRequest
     2. LOG "Processing payment for user " + request.user.email
-    3. MATCH request.amount.currency:
+    3. ENSURE Common.CurrencyService.is_supported(request.amount.currency) OTHERWISE THROW "Unsupported Currency"
+    4. MATCH request.amount.currency:
         "USD" -> ACHIEVE "Process Stripe Charge"
+            POSTCONDITION: result == true
         "EUR" -> ACHIEVE "Process SEPA Transfer"
+            POSTCONDITION: result == true
         DEFAULT -> THROW "Unsupported Currency"
-    4. RETURN "TransactionID-123"
+    5. RETURN "TransactionID-123"

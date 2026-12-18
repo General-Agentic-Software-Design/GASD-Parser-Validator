@@ -42,11 +42,11 @@ FLOW capture_checked_inputs(request: Any) -> CheckedInputs:
 FLOW export_cpc_artifact(inputs: CheckedInputs, request: Any):
     1. ENSURE inputs.errors.length == 0
         OTHERWISE THROW SourceCaptureError
-    2. ACHIEVE "Resolve the existing semantic model and validate it with the normal semantic pipeline"
-        POSTCONDITION: result == true // "The semantic AST preserves the needed authored constructs and successful semantic validation is established"
-    3. ACHIEVE "Extract and reconcile actual occurrences against the syntax inventory. Confirm their values and owners in the serialized AST"
-        POSTCONDITION: result == true // "Every expected occurrence maps to the corresponding semantic construct and the verified inventory has no omissions or changed items"
-    4. ENSURE "Semantic validation and reconciliation succeeded and a complete source-checked AST was prepared"
+    2. ACHIEVE "Resolve the semantic model and report whether it passes semantic validation"
+        POSTCONDITION: result IS Boolean
+    3. ACHIEVE "Report whether the prepared AST matches the complete syntax inventory, including each occurrence's value and owner"
+        POSTCONDITION: result IS Boolean
+    4. ENSURE result_of(step 2) AND result_of(step 3)
         OTHERWISE THROW SourceReconciliationError
     5. ACHIEVE "Serialize one semantic AST with the full marker, source provenance and verified inventory, and deliver the same UTF-8 bytes to the requested destination"
         POSTCONDITION: result == true // "The successful export includes PASSED, parser and GASD versions, provenance.sources, source_inventory and its supported revision"

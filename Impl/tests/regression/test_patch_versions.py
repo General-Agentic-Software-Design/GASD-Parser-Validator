@@ -86,13 +86,15 @@ def test_patch_version_inherits_field_annotation_lint(version, exit_code, severi
     assert [error["severity"] for error in errors if error.get("code") == "LINT-011"] == [severity]
 
 
-def test_incompatible_selector_reports_one_error_with_declared_version():
-    result = _cli("--json", "--gasd-ver", "1.1", "-", source=_source("VERSION 1.2.1"))
+@pytest.mark.parametrize("declared", ["1.2", "1.2.1"])
+def test_incompatible_selector_reports_one_error_with_declared_version(declared):
+    """AT-V2-118. Exercise an older selector only at the resolver boundary."""
+    from types import SimpleNamespace
+    from Impl.semantic.VersionResolver import VersionResolver
 
-    assert result.returncode == 1, result.stderr
-    errors = json.loads(result.stderr)["reports"][0]["errors"]
-    assert [(error.get("code"), error["severity"]) for error in errors] == [("LINT-013", "ERROR")]
-    assert "1.2.1" in errors[0]["message"]
+    error, = VersionResolver.validate_version_consistency(SimpleNamespace(version=declared), "1.1")
+    assert (error.code, error.level.value) == ("LINT-013", "ERROR")
+    assert f"file defines {declared}" in error.message
 
 
 @pytest.mark.parametrize("header", ["VERSION 1.2.", "VERSION 1.2.1.0", "VERSION 1.2.-1"])

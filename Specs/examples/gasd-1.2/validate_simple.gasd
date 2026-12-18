@@ -1,3 +1,4 @@
+VERSION 1.2
 CONTEXT: "User Profile Service"
 TARGET: "TypeScript"
 TRACE: "SRS-201"
@@ -17,12 +18,12 @@ NAMESPACE: "examples.validation"
 
 
 TYPE Email:
-    value: String @format("email") @min_length(5) @max_length(254)
+    value: String @format("email") AS VALUE_FORMAT @min_length(5) AS VALUE_MIN_LENGTH @max_length(254) AS VALUE_MAX_LENGTH
 
 TYPE UserProfile:
-    name: String @min_length(1) @max_length(100)
+    name: String @min_length(1) AS NAME_MIN_LENGTH @max_length(100) AS NAME_MAX_LENGTH
     email: Email
-    age: Integer @range(13, 150)
+    age: Integer @range(13, 150) AS AGE_RANGE
 
 // --- Component ---
 

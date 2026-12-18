@@ -1,9 +1,10 @@
-CONTEXT: "Reproduction for missing warnings in --ast"
+VERSION 1.2
+CONTEXT: "Reproduce an unknown type during validated AST export"
 TARGET: "Any"
 NAMESPACE: "repro_ast"
 
 TYPE MyType:
-    field: UnknownType // Should trigger a warning in Phase 3
+    field: UnknownType // Expect V008 at this reference.
 
 COMPONENT TestComponent:
     INTERFACE:

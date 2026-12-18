@@ -39,6 +39,10 @@ TYPE ContractCase:
     throws: Optional<String>
     after: Optional<Any>
 
+TYPE CaseSelection:
+    eligible: List<ContractCase>
+    guard_error: Optional<String>
+
 TYPE BehaviorContract:
     target: String
     inputs: List<ContractParameter>
@@ -96,13 +100,12 @@ FLOW validate_contract(contract: BehaviorContract, symbol_scope: Any) -> List<St
 
 FLOW select_eligible_cases(contract: BehaviorContract, arguments: Map<String, Any>) -> List<ContractCase>:
     1. ACHIEVE "Evaluate each case against the supplied arguments before validation or invocation":
-        POSTCONDITION: result == true // "Evaluate guards in source order. Stop evaluating a case at the first false guard. Include each case whose guards are all true, including an unguarded case."
-    2. ENSURE "Every reached guard can be evaluated"
+        POSTCONDITION: result IS CaseSelection
+        // Evaluate guards in order, stopping each case at its first false guard. Include unguarded cases and those with all guards true.
+        // Record the case and guard if a reached guard cannot be evaluated.
+    2. ENSURE result_of(step 1).guard_error == null
         OTHERWISE THROW "Verification error identifying the case and guard"
-    3. ACHIEVE "Produce the result for this flow":
-        POSTCONDITION: result IS List<ContractCase>
-        // "All eligible cases"
-    4. RETURN result_of(step 3)
+    3. RETURN result_of(step 1).eligible
 
 FLOW verify_outcome(cases: List<ContractCase>, arguments: Map<String, Any>, observation: CallObservation) -> VerificationReport:
     1. ACHIEVE "Check completion mode and expose its outcome bindings":

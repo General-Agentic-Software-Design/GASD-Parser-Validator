@@ -1,3 +1,4 @@
+VERSION 1.2
 CONTEXT: "Embedded Flight Control"
 TARGET: "C++ 20"
 NAMESPACE: "example.drone_navigation"
@@ -6,10 +7,10 @@ TRACE: "SRS-501 (Safety Critical)", "SRS-505 (Human Override)"
 /*
    --- Step-by-Step Breakdown ---
    1. Scan: The drone looks for hazards.
-   2. Safe Case: If hazards.is_empty(), land immediately.
+   2. Safe Case: If the scan finds no hazards, land immediately.
    3. Unsure Case: The IF condition checks for `confidence < 0.8`. If the AI isn't sure:
-      - QUESTION: It pauses execution and sends a request to the operator console.
-      - MATCH human_response: It waits for the human to click "YES" or "NO" and acts accordingly.
+      - It pauses execution and sends a request to the operator console.
+      - MATCH on the response: It waits for the human to click "YES" or "NO" and acts accordingly.
    4. Danger Case: If high-confidence hazard, aborts landing automatically.
 */
 
@@ -32,13 +33,13 @@ COMPONENT CommLink:
 
 // --- Types ---
 TYPE Waypoint:
-    lat: Float @range(-90.0, 90.0)
-    lon: Float @range(-180.0, 180.0)
-    alt: Float @range(0.0, 400.0) // Max 400ft compliance
+    lat: Float @range(-90.0, 90.0) AS LAT_RANGE
+    lon: Float @range(-180.0, 180.0) AS LON_RANGE
+    alt: Float @range(0.0, 400.0) AS ALT_RANGE // Max 400ft compliance
 
 TYPE Hazard:
     type: Enum(BIRD, WIRE, TREE, UNKNOWN)
-    confidence: Float @range(0.0, 1.0)
+    confidence: Float @range(0.0, 1.0) AS CONFIDENCE_RANGE
     distance: Float
 
 // --- Components ---
@@ -51,37 +52,35 @@ COMPONENT FlightController:
 // --- Human-in-the-Loop Flow ---
 // This flow demonstrates how GASD handles critical decision points
 // where AI confidence is low.
-FLOW autonomous_landing(current_loc: Waypoint):
-    1. ACHIEVE "Scan Landing Zone":
-        output: hazards
-    
-    2. IF hazards.is_empty():
-        // Case A: Safe automated landing
-        ACHIEVE "Perform Vertical Descent"
-        RETURN
+TYPE LandingScan:
+    hazards: List<Hazard>
+    needs_review: Boolean
 
-    /* 
-       Case B: Uncertainty
-       If we are unsure, we MUST ask the human operator.
-       This generates a blocking UI/API call in the implementation.
-    */
-    3. IF hazards.contains(h -> h.confidence < 0.8 OR h.type == UNKNOWN):
-        ACHIEVE "Ask operator: Landing zone has unidentified obstacles. Proceed?"
-            BLOCKING: TRUE
-            CONTEXT: Image(current_loc.camera_feed)
-        
-        MATCH human_response:
-            "YES" -> ACHIEVE "Perform Vertical Descent"
-            "NO"  -> ACHIEVE "Hover and Wait"
-    
-    // Case C: High confidence hazard
-    4. ELSE:
-        ACHIEVE "Abort Landing"
-        ACHIEVE "Return to Loiter Alt"
+FLOW autonomous_landing(current_loc: Waypoint):
+    1. ACHIEVE "Scan the landing zone at current_loc and flag unknown obstacles or confidence below 0.8"
+        POSTCONDITION: result IS LandingScan
+    2. IF result_of(step 1).hazards.length == 0:
+        ACHIEVE "Perform Vertical Descent"
+            POSTCONDITION: result == true
+    ELSE:
+        IF result_of(step 1).needs_review:
+            3. ACHIEVE "Block until the operator reviews the landing zone image and confirms whether to proceed"
+                POSTCONDITION: result IS String
+            MATCH result_of(step 3):
+                "YES" -> ACHIEVE "Perform Vertical Descent"
+                    POSTCONDITION: result == true
+                "NO" -> ACHIEVE "Hover and Wait"
+                    POSTCONDITION: result == true
+                DEFAULT -> THROW "Unknown operator response"
+        ELSE:
+            ACHIEVE "Abort Landing"
+                POSTCONDITION: result == true
+            ACHIEVE "Return to Loiter Alt"
+                POSTCONDITION: result == true
 
 // --- Global Constraints ---
 CONSTRAINT: "Motor cutoff must trigger within 50ms of tilt > 90 degrees"
-INVARIANT: "Battery level must never drop below 10% in flight"
+INVARIANT LOCAL: "Battery level must never drop below 10% in flight"
 
 // --- Decisions ---
 DECISION "Computer Vision Model":

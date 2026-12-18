@@ -9,3 +9,7 @@ FLOW verify_ast_provenance_failures():
         POSTCONDITION: result == true // "The diagnostic identifies the affected path, the exit status is nonzero and the run has no successful semantic AST export."
     2. ACHIEVE "Emit reports for validation failure, syntax-only output and failed semantic file output" @trace(#AT-AST-PROVENANCE-015-02) AS PROVENANCE_NEGATIVE_2
         POSTCONDITION: result == true // "Both fingerprints and the content rules version are absent in all reports, including when an old AST already exists. A validation failure leaves the earlier destination untouched."
+
+FLOW check_negative_proof_handoff():
+    1. ACHIEVE "Submit an unsupported dynamic proof observation. Reject extraction with a source diagnostic and preserve any previously verified pair. Reject an incomplete or mismatched source inventory." @trace("#NT-BUG22-001") AS NT_BUG22_HANDOFF
+        POSTCONDITION: result == true

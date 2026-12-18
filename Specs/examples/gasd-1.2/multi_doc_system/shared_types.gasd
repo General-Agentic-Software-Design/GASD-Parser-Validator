@@ -1,3 +1,4 @@
+VERSION 1.2
 CONTEXT: "Shared Library"
 TARGET: "Any"
 NAMESPACE: "com.acme.common"
@@ -9,18 +10,22 @@ NAMESPACE: "com.acme.common"
 */
 
 TYPE Money:
-    amount: Decimal @range(0, 1000000)
-    currency: String @format("ISO-4217")
+    amount: Decimal @range(0, 1000000) AS AMOUNT_RANGE
+    currency: String @format("ISO-4217") AS CURRENCY_FORMAT
 
 TYPE Address:
     street: String
     city: String
     country: String
-    zip: String @format("\d{5}(-\d{4})?")
+    zip: String @format("\d{5}(-\d{4})?") AS ZIP_FORMAT
 
 TYPE UserInfo:
     user_id: UUID
-    email: String @format("email")
+    email: String @format("email") AS EMAIL_FORMAT
     role: Enum(ADMIN, USER, GUEST)
 
 
+
+COMPONENT CurrencyService:
+    INTERFACE:
+        is_supported(currency: String) -> Boolean

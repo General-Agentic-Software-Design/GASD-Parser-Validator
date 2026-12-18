@@ -33,19 +33,36 @@ COMPONENT ProctorHub:
 /// localized check: biometric template must never leave the secure boundary in plaintext
 INVARIANT LOCAL: "Plaintext(biometric_template) IS NOT NULL -> IN_SECURE_TRUST_ZONE"
 
+TYPE IdentityReview:
+    review_requested: Boolean
+
+TYPE EnvironmentScan:
+    unauthorized_objects: Integer
+
+TYPE BrowserLock:
+    exam_endpoint_locked: Boolean
+
+TYPE ExamLog:
+    log_signature: String
+
 FLOW monitor_exam_start(session: StudentSession, frame: Blob) -> Result<Void>:
     1. ACHIEVE "IdentityService.verify_face"
+        POSTCONDITION: result IS Float
         POSTCONDITION: result > 0.95 // High confidence match
         ON_ERROR: 
             ACHIEVE "Flag Identity Mismatch" AS IDENTITY_VIOLATION_AUDIT
+                POSTCONDITION: result IS IdentityReview
                 POSTCONDITION: result.review_requested == true
             THROW AuthError("Biometric mismatch")
     2. ACHIEVE "Environment Scan"
+        POSTCONDITION: result IS EnvironmentScan
         POSTCONDITION: result.unauthorized_objects == 0
     3. ACHIEVE "Initialize Secure Browser"
         DEPENDS_ON: [step 1, step 2]
+        POSTCONDITION: result IS BrowserLock
         POSTCONDITION: result.exam_endpoint_locked == true
     4. ACHIEVE "ProctorHub.log_event"
+        POSTCONDITION: result IS ExamLog
         POSTCONDITION: result.log_signature != ""
         @compliance("SOC2-CONTROL-AC-5") AS SESSION_START_AUDIT
     5. RETURN Void

@@ -18,6 +18,14 @@ TYPE GameFrame:
     player_inputs: List<{id: Integer, buttons: Int32}>
     state_checksum: String
 
+TYPE BufferedInputs:
+    inputs_buffered: Boolean
+    past_frame_mismatch: Boolean
+
+TYPE ChecksumComparison:
+    local_checksum: String
+    remote_checksum: String
+
 COMPONENT StateMachine:
     INTERFACE:
         apply_inputs(frame: Integer, inputs: List<Any>) -> Result<GameFrame>
@@ -36,14 +44,21 @@ MODEL "Rollback Safety Model":
         "Input arrival may be delayed by up to 100ms"
         "UDP packets may be dropped or reordered"
 
+TYPE RollbackResult:
+    previous_frame_restored: Boolean
+
 FLOW process_network_tick() -> Result<Void>:
     1. ACHIEVE "Receive Remote Inputs"
+        POSTCONDITION: result IS BufferedInputs
         POSTCONDITION: result.inputs_buffered == true
-    2. IF "Input mismatch detected for past frame F":
+    2. IF result_of(step 1).past_frame_mismatch:
         ACHIEVE "StateMachine.rollback_to(F)"
+            POSTCONDITION: result IS RollbackResult
             POSTCONDITION: result.previous_frame_restored == true
         ACHIEVE "Resimulate from F to Current"
+            POSTCONDITION: result IS ChecksumComparison
             POSTCONDITION: result.local_checksum == result.remote_checksum
     3. ACHIEVE "StateMachine.apply_inputs(Current)"
-        POSTCONDITION: result.checksum != ""
+        POSTCONDITION: result IS GameFrame
+        POSTCONDITION: result.state_checksum != ""
     4. RETURN Void

@@ -60,7 +60,7 @@ FLOW validate_duplicate_names() -> List<SemanticError>:
     11. ACHIEVE "Collect the diagnostics for this pass":
         POSTCONDITION: result IS List<SemanticError>
         // "List of SemanticError for each duplicate"
-    12. ENSURE "All names are unique within their construct kind"
+    12. ENSURE result_of(step 11).length == 0
         OTHERWISE RETURN result_of(step 11)
     13. RETURN result_of(step 11)
 
@@ -84,7 +84,7 @@ FLOW validate_required_sections() -> List<SemanticError>:
     7. ACHIEVE "Collect the diagnostics for this pass":
         POSTCONDITION: result IS List<SemanticError>
         // "List of SemanticError for missing sections"
-    8. ENSURE "All required sections are present"
+    8. ENSURE result_of(step 7).length == 0
         OTHERWISE RETURN result_of(step 7)
     9. RETURN result_of(step 7)
 
@@ -109,11 +109,13 @@ FLOW validate_references() -> List<SemanticError>:
         @trace("AC-PARSER-008-05", "AT-VALIDATE-001") AS TRACE_VALIDATE_TYPE_BINDING
     10. ACHIEVE "Verify IMPORT targets exist":
         POSTCONDITION: result == true // "Each missing IMPORT target is recorded against its source reference."
-    11. ENSURE "All references resolve (though unresolved names are reported as WARNINGS to support external symbols)"
-        OTHERWISE THROW "Unresolved references found"
-    12. ACHIEVE "Collect reference diagnostics for this pass":
+    11. ACHIEVE "Collect unresolved local references, keeping external symbol warnings separate":
         POSTCONDITION: result IS List<SemanticError>
-    13. RETURN result_of(step 12)
+    12. ENSURE result_of(step 11).length == 0
+        OTHERWISE THROW "Unresolved references found"
+    13. ACHIEVE "Collect reference diagnostics for this pass":
+        POSTCONDITION: result IS List<SemanticError>
+    14. RETURN result_of(step 13)
 
 /// Pass 4: Location Metadata Enrichment
 /// Verifies that all reported errors carry correct location data.

@@ -67,9 +67,9 @@ FLOW validate_global_invariant_enforcement(ast: GASDFile) -> List<SemanticError>
     @trace("AC-V2-006-04") AS TRACE_AC_V2_006_04
     1. ACHIEVE "Collect all GLOBAL INVARIANT nodes":
         POSTCONDITION: result == true // "The collection contains every invariant with GLOBAL scope."
-    2. ACHIEVE "For each GLOBAL INVARIANT, check for corresponding MODEL or DB constraint":
-        POSTCONDITION: result == true // "Each GLOBAL invariant is linked to a corresponding MODEL or DB constraint, or recorded as lacking either."
-    3. ENSURE "Every GLOBAL INVARIANT has MODEL or DB-level enforcement"
+    2. ACHIEVE "Collect GLOBAL invariants with neither a corresponding MODEL nor a DB constraint":
+        POSTCONDITION: result IS List<String>
+    3. ENSURE result_of(step 2).length == 0
         OTHERWISE THROW "LINT-006: GLOBAL INVARIANT lacks DB or MODEL enforcement"
     4. ACHIEVE "Produce the result for this flow":
         POSTCONDITION: result IS List<SemanticError>

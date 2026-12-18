@@ -2,7 +2,7 @@ VERSION 1.2
 /*
    Design: Context & Directive Resolution
    ======================================
-   Handles CONTEXT, TARGET, and TRACE directives (§1.1.0) and
+   Handles CONTEXT, TARGET, and TRACE directives (GASD 1.2 §3) and
    resolves them into system-level metadata.
 
    Output: Impl/semantic/directives/
@@ -36,5 +36,5 @@ COMPONENT DirectiveResolver @trace("AC-SEMAST-013-04") AS TRACE_AC_SEMAST_013_04
 // Constraints
 // ===================================================================
 
-CONSTRAINT: "CONTEXT and TARGET MUST be defined at the global level (§1.1.0)." @trace("AC-SEMAST-013-05") AS TRACE_AC_SEMAST_013_05
+CONSTRAINT: "CONTEXT and TARGET MUST be defined at the global level (GASD 1.2 §3)." @trace("AC-SEMAST-013-05") AS TRACE_AC_SEMAST_013_05
 CONSTRAINT: "TRACE values MUST be alphanumeric strings." @trace("AC-SEMAST-013-06") AS TRACE_AC_SEMAST_013_06

@@ -10,6 +10,8 @@ VERSION 1.2
 
 CONTEXT: "Compiler / Language Tooling — Version Directive Design"
 TARGET: "ANTLR4", "Python3"
+NAMESPACE: "design.versioning"
+TRACE: "RT-V2-201", "RT-V2-202", "RT-V2-203", "RT-V2-204", "RT-V2-205"
 TRACE: "US-V2-001", "US-V2-009"
 
 // ===================================================================
@@ -74,16 +76,19 @@ COMPONENT VersionResolver @trace("AC-V2-001-02", "AC-V2-009-02", "AC-V2-009-03",
         validateVersionConsistency(ast: Any, cliVersion: Optional<String>) -> List<String>
 
 FLOW resolve_version(ast: Any, cliVersion: Optional<String>) -> String:
-    1. ACHIEVE "If cliVersion is provided, return it immediately":
-        POSTCONDITION: result == cliVersion
-        @trace("AC-V2-009-03") AS ACHIEVE_CLI_OVR
-    2. ACHIEVE "Check if V-directive exists in AST":
-        POSTCONDITION: result IS Boolean
+    1. IF cliVersion != null:
+        RETURN cliVersion @trace("AC-V2-009-03") AS ACHIEVE_CLI_OVR
+    2. ACHIEVE "Read the VERSION directive from the AST, or null if absent":
+        POSTCONDITION: result IS Optional<String>
         @trace("AC-V2-001-02") AS ACHIEVE_V_DIR_CHECK
-    3. ACHIEVE "If V-directive exists, validate and return value":
-        POSTCONDITION: result IS String
-        @trace("AC-V2-001-02") AS ACHIEVE_V_DIR_VAL
+    3. IF result_of(step 2) != null:
+        RETURN validation_version(result_of(step 2)) @trace("AC-V2-001-02") AS ACHIEVE_V_DIR_VAL
     4. RETURN "1.2"
+
+STRATEGY validation_version:
+    ALGORITHM: "Use the 1.2 rules for 1.2.0 and 1.2.1. Preserve all other versions."
+    INPUT: declared: String
+    OUTPUT: String
 
 /// When 1.2 constructs appear in a 1.1 file, emit migration warning.
 FLOW check_version_compatibility(ast: Any, version: String) -> List<String>:
@@ -103,13 +108,15 @@ FLOW check_version_compatibility(ast: Any, version: String) -> List<String>:
 
 /// LINT-013: VERSION_MISMATCH check.
 FLOW validate_version_consistency(ast: Any, cliVersion: Optional<String>) -> List<String>:
-    1. IF "cliVersion is provided AND VERSION directive exists in AST":
-        IF "cliVersion != VERSION directive value":
-            LOG "LINT-013: VERSION_MISMATCH Error" @trace("AC-V2-009-02") AS REC_MISMATCH
-    2. ACHIEVE "Produce the result for this flow":
+    1. ACHIEVE "Read the VERSION directive from the AST, or null if absent":
+        POSTCONDITION: result IS Optional<String>
+    2. IF cliVersion != null AND result_of(step 1) != null:
+        IF cliVersion != result_of(step 1):
+            IF validation_version(result_of(step 1)) != cliVersion:
+                LOG "LINT-013: VERSION_MISMATCH Error" @trace("AC-V2-009-02") AS REC_MISMATCH
+    3. ACHIEVE "Collect version mismatch diagnostics":
         POSTCONDITION: result IS List<String>
-        // "List of SemanticErrors"
-    3. RETURN result_of(step 2)
+    4. RETURN result_of(step 3)
 
 // ===================================================================
 // Constraints
@@ -121,3 +128,5 @@ CONSTRAINT: "CLI --gasd-ver MUST override internal VERSION directive or missing 
 CONSTRAINT: "Mismatch between --gasd-ver and internal VERSION directive MUST trigger LINT-013" @trace("AC-V2-009-02") AS CONST_LINT013
 CONSTRAINT: "New 1.2 constructs in a 1.1 file SHALL produce a lint warning, not a parse error" @trace("AC-V2-001-04") AS CONST_V11_LIMIT
 CONSTRAINT: "Analyzers MUST support all GASD versions >= 1.0" @trace("AC-V2-001-03") AS CONST_VER_SUPPORT
+
+CONSTRAINT: "Default and explicit GASD 1.2 runs enforce postconditions, invariant scopes and AS identifiers. A missing annotation alias produces LINT-011. Retain authored aliases in the AST and occurrence inventory. Export typed operands for valid declarations. Isolate historical compatibility fixtures."

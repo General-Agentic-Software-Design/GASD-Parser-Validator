@@ -16,6 +16,10 @@ TYPE SourceCapture:
     data: Bytes
     sha512: String
 
+TYPE ParsedSource:
+    tree: Any
+    valid: Boolean
+
 TYPE SourceEntry:
     path: String
     sha512: String
@@ -40,7 +44,7 @@ COMPONENT ParseSource:
     PATTERN: "Adapter"
     INTERFACE:
         read_capture(path: String) -> SourceCapture
-        parse_capture(capture: SourceCapture, source_path: String) -> Any
+        parse_capture(capture: SourceCapture, source_path: String) -> ParsedSource
 
 COMPONENT SemanticArtifact:
     PATTERN: "Adapter"
@@ -52,7 +56,7 @@ COMPONENT ASTProvenance:
     PATTERN: "Strategy"
     INTERFACE:
         sha512_hex(data: Bytes) -> String
-        parse_json(serialized: String) -> Any
+        read_content_marker(serialized: String) -> Optional<ContentFingerprints>
         canonical_content(artifact: Map<String, Any>) -> Bytes
         content_fingerprints(artifact: Map<String, Any>) -> ContentFingerprints
         report_fingerprints(delivered_bytes: Bytes, content: ContentFingerprints) -> ProvenanceFingerprints
@@ -92,7 +96,7 @@ CONTRACT ASTProvenance.canonical_content:
 TYPE CapturedInputs:
     pending: List<String>
     seen: List<String>
-    trees: List<Any>
+    trees: List<ParsedSource>
     digests: Map<String, String>
     failures: Integer
 
@@ -117,8 +121,8 @@ COMPONENT SourceQueue:
         dequeue(state: CapturedInputs) -> SourceVisit
         mark_seen(state: CapturedInputs, path: String) -> CapturedInputs
         record_failure(state: CapturedInputs, path: String) -> CapturedInputs
-        append_tree(state: CapturedInputs, tree: Any, entry: SourceEntry) -> CapturedInputs
-        schedule_imports(state: CapturedInputs, tree: Any, importer: String, strict: Boolean) -> CapturedInputs
+        append_tree(state: CapturedInputs, source: ParsedSource, entry: SourceEntry) -> CapturedInputs
+        schedule_imports(state: CapturedInputs, source: ParsedSource, importer: String, strict: Boolean) -> CapturedInputs
 
 COMPONENT ArtifactDelivery:
     PATTERN: "Adapter"
@@ -142,7 +146,7 @@ STRATEGY normalize_source_path @trace("AC-AST-PROVENANCE-014-01", "AC-AST-PROVEN
 
 STRATEGY resolve_file_imports @trace("AC-AST-PROVENANCE-014-01", "AC-AST-PROVENANCE-014-04") AS AST_FILE_IMPORT_PATHS:
     ALGORITHM: "For validated semantic exports, resolve each import against captured namespaces or the importer directory, using the current directory for stdin. Queue file imports regardless of suffix and report unresolved imports before semantic publication."
-    INPUT: tree: Any, importer: String, strict: Boolean
+    INPUT: source: ParsedSource, importer: String, strict: Boolean
     OUTPUT: List<String>
 
 FLOW capture_source(input_path: String) -> SourceCapture:
@@ -174,7 +178,7 @@ FLOW capture_source_queue(state: CapturedInputs, strict: Boolean) -> CapturedInp
     6. APPLY STRATEGY normalize_source_path(result_of(step 2).path)
         ON_ERROR: RETURN capture_source_queue(SourceQueue.record_failure(result_of(step 4), result_of(step 2).path), strict)
     7. ACHIEVE "Call ParseSource.parse_capture(result_of(step 5), result_of(step 2).path)"
-        POSTCONDITION: result IS Any
+        POSTCONDITION: result IS ParsedSource
         ON_ERROR: RETURN capture_source_queue(SourceQueue.record_failure(result_of(step 4), result_of(step 2).path), strict)
     8. IF result_of(step 7).valid == false:
         RETURN capture_source_queue(SourceQueue.record_failure(result_of(step 4), result_of(step 2).path), strict)
@@ -200,14 +204,20 @@ FLOW deliver_artifact(request: ExportRequest, payload: Bytes) -> DeliveryOutcome
     2. RETURN ArtifactDelivery.write_file(request.file_path, payload)
 
 FLOW prepare_report_content(serialized: String) -> Optional<ContentFingerprints>:
-    1. ACHIEVE "Call ASTProvenance.parse_json(serialized)"
-        POSTCONDITION: result IS Any
-    2. IF result_of(step 1).semantic_validate != null:
-        CREATE ContentFingerprints:
-            semantic_ast_content_sha512 = result_of(step 1).semantic_validate.semantic_ast_content_sha512
-            semantic_ast_content_version = result_of(step 1).semantic_validate.semantic_ast_content_version
-        RETURN result
-    3. RETURN null
+    1. RETURN ASTProvenance.read_content_marker(serialized)
+
+CONTRACT ASTProvenance.read_content_marker:
+    INPUT: serialized: String
+    OUTPUT: Optional<ContentFingerprints>
+    BEHAVIORS:
+        CASE absent:
+            POSTCONDITION: result == null
+            POSTCONDITION: "The serialized root has no semantic_validate marker"
+        CASE present:
+            POSTCONDITION: result != null
+            POSTCONDITION: "Copy semantic_ast_content_sha512 and semantic_ast_content_version exactly from the serialized semantic_validate marker"
+        CASE malformed:
+            THROWS: ValueError
 
 FLOW export_semantic_artifact(request: ExportRequest, inputs: CapturedInputs, model: Any, marker: Optional<Map<String, Any>>) -> SemanticArtifactResult:
     1. ENSURE request.validated == true AND inputs.failures == 0
@@ -269,14 +279,18 @@ STRATEGY encode_content_v1:
     INPUT: model: Map<String, Any>
     OUTPUT: Bytes
 
+STRATEGY attach_import_edges:
+    ALGORITHM: "Copy the projected root. Add the imports key only when the deduplicated, sorted edge list is nonempty. Preserve every other field."
+    INPUT: root: Map<String, Any>, edges: List<Map<String, Any>>
+    OUTPUT: Map<String, Any>
+
 FLOW canonical_content(artifact: Map<String, Any>) -> Bytes:
     1. APPLY STRATEGY project_semantic_root(artifact) @trace("AC-AST-PROVENANCE-017-01", "AC-AST-PROVENANCE-017-02") AS AST_PROJECT_ROOT
     2. APPLY STRATEGY project_import_edges(artifact)
-    3. IF result_of(step 2).length > 0:
-        UPDATE result_of(step 1).imports = result_of(step 2)
-    4. APPLY STRATEGY collect_generated_ids(result_of(step 1))
-    5. APPLY STRATEGY index_reference_paths(result_of(step 1), result_of(step 4)) @trace("AC-AST-PROVENANCE-017-04") AS AST_PROJECT_REFERENCES
-    6. APPLY STRATEGY normalize_semantic_nodes(result_of(step 1), result_of(step 5))
+    3. APPLY STRATEGY attach_import_edges(result_of(step 1), result_of(step 2))
+    4. APPLY STRATEGY collect_generated_ids(result_of(step 3))
+    5. APPLY STRATEGY index_reference_paths(result_of(step 3), result_of(step 4)) @trace("AC-AST-PROVENANCE-017-04") AS AST_PROJECT_REFERENCES
+    6. APPLY STRATEGY normalize_semantic_nodes(result_of(step 3), result_of(step 5))
     7. APPLY STRATEGY encode_content_v1(result_of(step 6)) @trace("AC-AST-PROVENANCE-017-03") AS AST_ENCODE_SEMANTICS
         POSTCONDITION: result IS Bytes
     8. RETURN result_of(step 7)
@@ -287,3 +301,6 @@ CONSTRAINT "Handoff bytes": "The complete delivered UTF-8 byte sequence, includi
 CONSTRAINT "Provenance destination parity": "Construct the complete artifact before routing its bytes. The AST carries the same provenance fields in stdout and file modes, including file export without a JSON report. With fixed run metadata the destinations deliver identical bytes." @trace("AC-AST-PROVENANCE-015-05") AS AST_PROVENANCE_FORMAT_PARITY
 CONSTRAINT "Embedded digest verification": "Only the embedded byte digest value is zeroed when hashing the AST for its own marker. The report hashes the delivered bytes including the final embedded digest. Both markers carry the same content digest and rules version." @trace("AC-AST-PROVENANCE-015-06") AS AST_EMBEDDED_DIGEST
 CONSTRAINT "Unordered collections": "Sort root globalConstraints, contracts, models and assumptions, metadata target and trace, SemanticFlowStep dependsOn, resolved expression dependencies, ResolvedComponent dependencies, resources, provides and requires, ResolvedDecision affectedComponents, ResolvedAssumption affected, and ResolvedResource permissions. Preserve multiplicity and all other array order." @trace("AC-AST-PROVENANCE-017-02", "AC-AST-PROVENANCE-017-04") AS AST_CONTENT_ORDER
+
+CONSTRAINT "Proof handoff": "During project verification, check the validated combined AST against the current source tree. Resolve every provenance path relative to the export working directory, include imports, require all directory inputs and compare raw SHA-512 digests. Reject stale inputs before extraction. Keep export fingerprints tied to the original captured bytes." @trace("BUG-22", "RT-BUG22-001") AS CURRENT_SOURCE_CHECK
+CONSTRAINT "Pair publication": "Run POX in isolation on the verified bytes and verify the nonempty POT and Lean outputs with the same AST before publishing. Failed checks must leave earlier outputs intact. Report missing prerequisites separately. Standard exports need no extra flags or proof tools." @trace("AT-BUG22-001", "NT-BUG22-001") AS PROOF_PAIR_CHECK

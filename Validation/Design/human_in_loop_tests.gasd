@@ -16,30 +16,30 @@ TRACE: "US-SEMAST-014"
 
 FLOW test_semast_question_node():
     @trace("AT-SEMAST-014-01", "AC-SEMAST-014-01", "AC-SEMAST-014-03") AS TRACE_AT_SEMAST_014_01
-    1. ACHIEVE "Parse QUESTION block with blocking status"
-        POSTCONDITION: result == true // "Produces complete ResolvedQuestionNode"
-    2. ENSURE "Produces complete ResolvedQuestionNode"
+    1. ACHIEVE "Parse QUESTION block with blocking status. Check that the parser produces a complete ResolvedQuestionNode"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_approval_node():
     @trace("AT-SEMAST-014-02", "AC-SEMAST-014-02", "AC-SEMAST-014-03") AS TRACE_AT_SEMAST_014_02
-    1. ACHIEVE "Parse APPROVE block pointing to specific COMPONENT"
-        POSTCONDITION: result == true // "Component SymbolLink is verified and timestamps extracted"
-    2. ENSURE "Component SymbolLink is verified and timestamps extracted"
+    1. ACHIEVE "Parse APPROVE block pointing to specific COMPONENT. Check that the resolver verifies the component SymbolLink and extracts the timestamps"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_blocking_question():
     @trace("AT-SEMAST-014-03", "AC-SEMAST-014-05") AS TRACE_AT_SEMAST_014_03
-    1. ACHIEVE "Analyze system with unresolved blockingQUESTION"
-        POSTCONDITION: result == true // "System flags deployment constraint violation"
-    2. ENSURE "System flags deployment constraint violation"
+    1. ACHIEVE "Analyze system with unresolved blockingQUESTION. Check that the deployment constraint is violated"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_approval_linkage():
     @trace("AT-SEMAST-014-04", "AC-SEMAST-014-06") AS TRACE_AT_SEMAST_014_04
-    1. ACHIEVE "Link APPROVE target to undefined component 'X'"
-        POSTCONDITION: result == true // "Symbol resolver fails to hook approval, causing semantic error"
-    2. ENSURE "Symbol resolver fails to hook approval, causing semantic error"
+    1. ACHIEVE "Link APPROVE target to undefined component 'X'. Check that the unresolved approval target produces a semantic error"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -48,7 +48,7 @@ FLOW test_semast_approval_linkage():
 
 FLOW test_semast_human_regression_review():
     @trace("RT-SEMAST-014-01") AS TRACE_RT_SEMAST_014_01
-    1. ACHIEVE "Parse REVIEW node attached to inline block"
-        POSTCONDITION: result == true // "Node preserves exact text without semantic failure"
-    2. ENSURE "Node preserves exact text without semantic failure"
+    1. ACHIEVE "Parse REVIEW node attached to inline block. Check that the node preserves the exact text without semantic errors"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"

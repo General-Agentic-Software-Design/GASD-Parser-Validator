@@ -2,7 +2,16 @@
 
 The official, canonical parser and validator for the **General Agentic Software Design (GASD)** specification language (Version **1.2**).
 
-Version **2.2.17** reports proof-readiness advisories in validated AST exports, resolves more flow operands, and collects independent semantic errors across the input sources. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.17.md)
+Version **2.2.19** preserves Boolean step references during semantic export and verifies the project’s Design and Validation exports with POX. Validated exports continue to treat every warning as an error. [Release notes](Build/ver-2.2/RELEASE_NOTES_2.2.19.md)
+
+Project sources and [bundled examples](Specs/examples/gasd-1.2/) use GASD 1.2. The parser keeps older inputs covered by isolated compatibility tests. Run these checks from the project root.
+
+```sh
+gasd_parser --gasd-ver 1.2 Specs/examples/gasd-1.2
+gasd_parser --gasd-ver 1.2 --ast-combine Specs/examples/gasd-1.2 --ast-output examples_ast.json
+gasd_parser --ast-sem --ast-combine Design --ast-output ast.json
+gasd_parser --ast-sem --ast-combine Validation --ast-output val_ast.json
+```
 
 ## Project Structure
 
@@ -41,7 +50,7 @@ By enforcing strict, language-level compliance through standard compiler design,
 The easiest way to use the parser is to install it as a standalone tool:
 
 ```bash
-python3 -m pip install Build/Installation/dist/gasd_parser-2.2.17-py3-none-any.whl
+python3 -m pip install Build/Installation/dist/gasd_parser-2.2.19-py3-none-any.whl
 ```
 
 To uninstall the standalone CLI:
@@ -97,6 +106,8 @@ gasd_parser --ast-combine spec1.gasd spec2.gasd > combined.json
 
 `--json` selects a JSON validation report on stderr and sends the AST to stdout unless `--ast-output` selects a file. File export without `--json` prints a human-readable report on stderr. Validated exports have a top-level `SemanticSystem`. Separate invocations can have different generated node IDs and validation timestamps.
 
+Use `--ast-output` to preserve an existing AST on failure. Shell redirection with `>` truncates the destination before the parser starts.
+
 ### Validate step postconditions
 
 GASD 1.2 semantic validation resolves names, fields, and call signatures in step postconditions and in machine-readable `IF` and `ENSURE` guards. Validated ASTs include the operator and typed operands in `conditionNodes`. Calls in `RETURN` and `APPLY` are checked against their declarations. A resolved call includes its qualified callee, ordered arguments, and return type in `targetExpression`. A null guard refines an `Optional<T>` to `T` on paths where the value is present.
@@ -137,7 +148,9 @@ Validated exports carry those fingerprint fields in the AST's `semantic_validate
 
 Every validated semantic export resolves the entry sources and their imports and verifies the AST against occurrences captured before semantic conversion. A failed reconciliation reports the affected source occurrence and blocks publication. Use the standard `--json --ast-output` command above to capture both files. The report's root `semantic_ast_sha512` is the lowercase SHA-512 digest of the exact delivered AST bytes, including all whitespace. With `--ast-output` alone, the human-readable report includes the same digest under `semantic_ast_sha512`. `--no-validate` produces a syntax-only export without the verified inventory or digest. [CPC AST requirements](Requirements/ver-2.x/ver-2.1/GASD_Parser_AST_Requirements.md)
 
-Validated exports report `proof-readiness` advisories for quoted `IF` and `ENSURE` guards and operands that lack a concrete observation type. Both report formats show the authored range. Advisory-only exports exit successfully and carry a `PASSED` validation marker. Semantic errors prevent AST delivery and preserve any existing destination.
+With validation enabled, any of `--json`, `--ast-output` or `--ast-combine` requests a semantic export. The parser reports every warning as an error, including legacy lint warnings. Both report formats preserve diagnostic codes and source ranges. An error causes exit code 1, an empty AST stdout stream and no publication digest. The JSON report shows `FAILED`. Informational diagnostics retain `INFO` severity.
+
+For a `ProseGuard` error, replace the quoted `IF` or `ENSURE` guard with a Boolean expression. For `MissingObservationType`, give the observed value a concrete type. For example, `POSTCONDITION: result IS Receipt` can establish a declared record's field types. A check for `result != null` establishes presence alone. Quoted `CONTRACT CASE` outcomes remain valid.
 
 The AST identifies inventory revision 1 in `source_inventory_version`. Each `source_inventory` record has a `kind`, logical source `path`, one-based `line`, zero-based Unicode-character `column`, qualified `owner`, stable `identity`, and RFC 6901 JSON `pointer` to the semantic construct. The location identifies the first authored token. Annotation records also have an `alias` containing the source `AS` value or `null`. The identity encodes a compact JSON array of kind, path, line, column, and owner, with the alias appended for annotations.
 

@@ -8,6 +8,7 @@ VERSION 1.2
 
 CONTEXT: "Compiler / Language Tooling — Semantic Validation Marker"
 TARGET: "Python3"
+NAMESPACE: "design.metadata"
 TRACE: "US-PARSER-008"
 TRACE: "AC-AST-PROVENANCE-015-05", "AC-AST-PROVENANCE-015-06"
 
@@ -44,6 +45,7 @@ DECISION "Time Format" @trace("AC-PARSER-008-04", "AC-PARSER-008-05") AS MARKER_
 TYPE ValidationMarker @trace("AC-PARSER-008-02", "AC-PARSER-008-03", "AC-PARSER-008-04", "AC-PARSER-008-05") AS TRACE_SEMANTIC_VALIDATION_MARKER_DESIGN_36:
     status: Enum("PASSED", "FAILED", "NOT_PERFORMED")
     parser_version: String
+    gasd_file_version: String
     build_time: String // ISO-8601
     validation_time: String // ISO-8601
 

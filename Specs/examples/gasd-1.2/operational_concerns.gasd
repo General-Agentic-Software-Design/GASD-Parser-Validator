@@ -1,0 +1,106 @@
+VERSION 1.2
+/*
+   --- GASD Operational Concerns Example ---
+   This file demonstrates how to use GASD to design for "Production Readiness".
+
+   It addresses 6 key operational concerns:
+   1. Infrastructure Design: Using CONTEXT and DECISION.
+   2. Security Boundaries: Using @authorized, @sensitive, and @mask.
+   3. Deployment Strategy: Using DECISION to lock down rollout logic.
+   4. Error Handling: Using @retry, @circuit_breaker, and ON_ERROR.
+   5. Logging: Using the LOG primitive with @trace_id.
+   6. Monitoring: Recording counters for order outcomes and service health.
+*/
+
+CONTEXT: "Cloud-Native Microservice Architecture (AWS/Kubernetes)"
+TARGET: "Go 1.21"
+NAMESPACE: "example.operational_concerns"
+TRACE: "SRS-OBJ-001 (Production Readiness)"
+
+// --- 1. Infrastructure Design & 3. Deployment Strategy ---
+DECISION "Infrastructure Provider" @status("APPROVED") AS STATUS:
+    CHOSEN: "AWS EKS (Elastic Kubernetes Service)"
+    RATIONALE: "Requirement for high availability and auto-scaling"
+    ALTERNATIVES: ["GCP GKE", "Azure AKS"]
+    AFFECTS: []
+
+DECISION "Deployment Rollout":
+    CHOSEN: "Canary Release"
+    RATIONALE: "Minimize blast radius for new feature deployments"
+    ALTERNATIVES: ["Blue-Green", "Rolling Update"]
+    AFFECTS: [OrderProcessingService]
+
+// --- 2. Security Boundaries ---
+TYPE UserCredentials @sensitive AS USERCREDENTIALS_SENSITIVE:
+    username: String
+    password_hash: String @mask AS PASSWORD_HASH_MASK
+    totp_secret: String @mask AS TOTP_SECRET_MASK @encrypted AS TOTP_SECRET_ENCRYPTED
+
+TYPE SystemStatus:
+    code: String
+
+// --- 4. Error Handling, 5. Logging, & 6. Monitoring ---
+ASSUMPTION "Access controls protect user credentials":
+    AFFECTS: [UserCredentials]
+    CONSEQUENCE: "Credential data may be disclosed"
+
+ASSUMPTION "The identity service supplies the authenticated role":
+    AFFECTS: [process_order]
+    CONSEQUENCE: "User authorization cannot be verified"
+
+COMPONENT OrderProcessingService:
+    INTERFACE:
+        process_order(order_id: UUID, user_id: UUID) -> Result<Boolean>
+
+FLOW process_order(order_id: UUID, user_id: UUID) -> Result<Boolean>:
+    @authorized("ROLE_USER") AS AUTHORIZED
+    @trace_id(order_id) AS TRACE_ID
+
+    1. LOG "Initiating order processing" @severity("INFO") AS SEVERITY
+
+    2. VALIDATE order_id AS TYPE.UUID
+    3. VALIDATE user_id AS TYPE.UUID
+    4. ACHIEVE "Validate Inventory"
+        POSTCONDITION: result == true
+        ON_ERROR:
+            LOG "Inventory validation failed" @severity("ERROR") AS LOG_SEVERITY
+            ACHIEVE "Increment order_failures for inventory errors"
+                POSTCONDITION: result == true
+            THROW "Inventory validation failed"
+
+    5. ACHIEVE "Execute Payment"
+        POSTCONDITION: result == true
+        @retry(3) AS RETRY
+        @circuit_breaker AS CIRCUIT_BREAKER
+        @timeout(2000) AS TIMEOUT // 2 seconds
+        ON_ERROR @type("GatewayTimeout") AS ON_ERROR_TYPE:
+            LOG "Payment gateway timed out after retries" @severity("CRITICAL") AS LOG_SEVERITY_2
+            ACHIEVE "Increment order_failures for payment timeouts"
+                POSTCONDITION: result == true
+            ACHIEVE "Notify Operations"
+                POSTCONDITION: result == true
+            THROW "Payment gateway timed out"
+
+    6. ACHIEVE "Update Order Status"
+        POSTCONDITION: result == true
+
+    7. LOG "Order processed successfully" @severity("INFO") AS SEVERITY_2
+    8. ACHIEVE "Increment orders_completed"
+        POSTCONDITION: result == true
+    9. RETURN true
+
+COMPONENT HealthMonitor:
+    INTERFACE:
+        check_system_health() -> String
+
+FLOW check_system_health() -> String:
+    1. ACHIEVE "Check DB Connectivity"
+        POSTCONDITION: result IS Boolean
+    2. ACHIEVE "Check Cache Connectivity"
+        POSTCONDITION: result IS Boolean
+    3. IF result_of(step 1) AND result_of(step 2):
+        RETURN "HEALTHY"
+    4. LOG "System unhealthy" @severity("CRITICAL") AS SEVERITY_3
+    5. ACHIEVE "Set system_health to zero"
+        POSTCONDITION: result == true
+    6. RETURN "UNHEALTHY"

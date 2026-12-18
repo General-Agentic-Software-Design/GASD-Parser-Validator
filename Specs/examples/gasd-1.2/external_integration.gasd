@@ -36,8 +36,12 @@ COMPONENT AuthService:
     INTERFACE:
         sign_token(payload: String) -> Result<String>
 
+TYPE AuthenticationResult:
+    is_authenticated: Boolean
+
 FLOW process_external_request(data: String) -> Result<String>:
     1. ACHIEVE "Verify Authentication"
+        POSTCONDITION: result IS AuthenticationResult
         POSTCONDITION: result.is_authenticated == true
     2. ACHIEVE "Process with Pay"
         POSTCONDITION: result IS Result<String>

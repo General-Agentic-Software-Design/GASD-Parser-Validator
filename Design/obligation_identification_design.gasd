@@ -70,13 +70,13 @@ FLOW validate_identifier_format_and_uniqueness(ast: GASDFile) -> List<SemanticEr
     @trace("AC-V2-007-02", "AC-V2-007-05") AS TRACE_AC_V2_007_02
     1. ACHIEVE "Collect all AS identifiers from AST":
         POSTCONDITION: result == true // "The collection contains every authored AS identifier in the input syntax tree."
-    2. ACHIEVE "For each identifier, validate against regex [A-Z][A-Z0-9_]*":
-        POSTCONDITION: result == true // "Every identifier outside the required identifier pattern is recorded as invalid."
-    3. ENSURE "All identifiers match the required pattern"
+    2. ACHIEVE "Collect identifiers that do not match [A-Z][A-Z0-9_]*":
+        POSTCONDITION: result IS List<String>
+    3. ENSURE result_of(step 2).length == 0
         OTHERWISE THROW "Invalid identifier format: must match [A-Z][A-Z0-9_]*"
-    4. ACHIEVE "Check for identifier collisions within file scope":
-        POSTCONDITION: result == true // "Every repeated obligation identifier is detected within its file scope."
-    5. ENSURE "All identifiers are unique within file scope"
+    4. ACHIEVE "Collect identifiers repeated within the same file":
+        POSTCONDITION: result IS List<String>
+    5. ENSURE result_of(step 4).length == 0
         OTHERWISE THROW "LINT-010: Identifier collision detected"
     6. ACHIEVE "Produce the result for this flow":
         POSTCONDITION: result IS List<SemanticError>

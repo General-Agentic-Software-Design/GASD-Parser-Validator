@@ -35,16 +35,28 @@ COMPONENT Database:
     INTERFACE:
         query(sql: String) -> Result<Any>
 
+TYPE QueryResult:
+    schema_valid: Boolean
+
+TYPE MaskedSummary:
+    text: String @sensitive AS MASK_OUTPUT
+
+COMPONENT OutputFilter:
+    INTERFACE:
+        mask(summary: String) -> MaskedSummary
+
 FLOW route_and_execute(user_query: String) -> Result<Any>:
     1. ACHIEVE "LLMPlanner.decide_tool"
-        POSTCONDITION: result.tool_name IS String
+        POSTCONDITION: result IS ToolCall
         @reasoning("Selecting tool based on query intent") AS TOOL_SELECTION_AUDIT
         TIMEOUT: 5000ms
     2. MATCH result_of(step 1).tool_name:
         "search" -> ACHIEVE "WebSearch.search"
+            POSTCONDITION: result IS List<String>
             POSTCONDITION: result.length >= 0
             TIMEOUT: 10s
         "db_query" -> ACHIEVE "Database.query"
+            POSTCONDITION: result IS QueryResult
             POSTCONDITION: result.schema_valid == true
             TIMEOUT: 2s
         DEFAULT -> ACHIEVE "Generate Direct LLM Response"
@@ -52,5 +64,6 @@ FLOW route_and_execute(user_query: String) -> Result<Any>:
             TIMEOUT: 30s
     3. ACHIEVE "Summarize Result"
         DEPENDS_ON: [step 2]
+        POSTCONDITION: result IS String
         POSTCONDITION: result.length > 0
-    4. RETURN TRANSFORM(result_of(step 3), @sensitive AS MASK_OUTPUT)
+    4. RETURN OutputFilter.mask(result_of(step 3)).text

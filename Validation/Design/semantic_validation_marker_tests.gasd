@@ -14,45 +14,58 @@ TRACE: "US-PARSER-008"
 
 IMPORT "../../Design/semantic_validation_marker_design.gasd"
 
+TYPE ParserVersionCheck:
+    parserVersion: String
+    projectVersion: String
+
+TYPE MarkerTimestamps:
+    buildTimeIsIso8601: Boolean
+    validationTimeIsIso8601: Boolean
+
+TYPE FailedValidation:
+    exitCode: Integer
+    markerPresent: Boolean
+    status: String
+
 // ===================================================================
 // Design Validation Flows
 // ===================================================================
 
 FLOW test_marker_root_presence():
     @trace("AT-PARSER-008-01", "AC-PARSER-008-01") AS TRACE_TEST_MARKER_ROOT_PRESENCE
-    1. ACHIEVE "Run gasd_parser with --json and --ast-sem on a valid file":
-        POSTCONDITION: result == true // "The parser produces a JSON document for a valid file"
-    2. ENSURE "The resulting JSON root contains the key 'semantic_validate'"
+    1. ACHIEVE "Run gasd_parser with --json --ast-sem on a valid file and check the JSON root for semantic_validate":
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed: Marker missing at root level"
 
 FLOW test_marker_passed_status():
     @trace("AT-PARSER-008-01", "AC-PARSER-008-02") AS TRACE_TEST_MARKER_PASSED_STATUS
-    1. ACHIEVE "Successfully validate a GASD specification":
-        POSTCONDITION: result == true // "The semantic validation succeeds"
-    2. ENSURE "semantic_validate.status is exactly 'PASSED'"
+    1. ACHIEVE "Validate a valid specification and read semantic_validate.status":
+        POSTCONDITION: result IS String
+    2. ENSURE result_of(step 1) == "PASSED"
         OTHERWISE THROW "Validation Failed: Expected status 'PASSED'"
 
 FLOW test_marker_version_metadata():
     @trace("AT-PARSER-008-02", "AC-PARSER-008-03") AS TRACE_TEST_MARKER_VERSION_METADATA
-    1. ACHIEVE "Extract semantic_validate from JSON output":
-        POSTCONDITION: result == true // "The validation marker is read from the JSON root"
-    2. ENSURE "parser_version is a non-empty string matching the current project version"
+    1. ACHIEVE "Read semantic_validate.parser_version and the current project version":
+        POSTCONDITION: result IS ParserVersionCheck
+    2. ENSURE result_of(step 1).parserVersion != "" AND result_of(step 1).parserVersion == result_of(step 1).projectVersion
         OTHERWISE THROW "Validation Failed: parser_version mismatch"
 
 FLOW test_marker_timestamps():
     @trace("AT-PARSER-008-03", "AC-PARSER-008-04", "AC-PARSER-008-05") AS TRACE_TEST_MARKER_TIMESTAMPS
-    1. ACHIEVE "Extract build_time and validation_time from semantic_validate":
-        POSTCONDITION: result == true // "The two timestamp fields are available for comparison"
-    2. ENSURE "build_time is a valid ISO-8601 timestamp"
+    1. ACHIEVE "Check build_time and validation_time from semantic_validate separately for ISO-8601 compliance":
+        POSTCONDITION: result IS MarkerTimestamps
+    2. ENSURE result_of(step 1).buildTimeIsIso8601
         OTHERWISE THROW "Validation Failed: Invalid build_time format"
-    3. ENSURE "validation_time is a valid ISO-8601 timestamp"
+    3. ENSURE result_of(step 1).validationTimeIsIso8601
         OTHERWISE THROW "Validation Failed: Invalid validation_time format"
 
 FLOW test_marker_integrity_on_failure():
     @trace("AT-PARSER-008-04", "AC-PARSER-008-06") AS TRACE_TEST_MARKER_INTEGRITY_ON_FAILURE
     1. ACHIEVE "Run gasd_parser on a semantically invalid file":
-        POSTCONDITION: result == true // "The parser reports a semantic validation failure"
-    2. ENSURE "The 'semantic_validate' marker is either absent or status is NOT 'PASSED'"
+        POSTCONDITION: result IS FailedValidation
+    2. ENSURE result_of(step 1).exitCode != 0 AND (result_of(step 1).markerPresent == false OR result_of(step 1).status != "PASSED")
         OTHERWISE THROW "Validation Failed: Marker incorrectly indicates 'PASSED' on failure"
 
 // ===================================================================

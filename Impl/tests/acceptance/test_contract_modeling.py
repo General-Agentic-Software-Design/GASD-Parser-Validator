@@ -205,21 +205,16 @@ def test_missing_and_disproved_quoted_evidence(tmp_path):
 def test_gasd_12_examples_individually_and_together():
     """RT-GEP7-001."""
     paths = sorted(EXAMPLES.rglob("*.gasd"))
-    assert len(paths) >= 31
+    assert len(paths) >= 49
     for path in [*paths, EXAMPLES]:
-        completed = run_cli(path, "--json")
+        completed = run_cli(path)
         assert completed.returncode == 0, completed.stdout + completed.stderr
-        report = json.loads(completed.stderr)
-        assert report["success"] and report["failureCount"] == 0
-        assert all(file["success"] and file["errorCount"] == 0 for file in report["reports"])
-        assert all(
-            issue.get("category") == "proof-readiness"
-            for file in report["reports"] for issue in file["errors"]
-        )
+        summary = completed.stdout + completed.stderr
+        assert "Warnings:        0" in summary and "Failed:          0" in summary
         if path == EXAMPLES:
-            assert report["successCount"] == len(paths)
+            assert f"Pass:            {len(paths)}" in summary
         else:
-            assert any(file["sourceFile"] == str(path.relative_to(ROOT)) for file in report["reports"])
+            assert str(path.relative_to(ROOT)) in summary
 
 
 def test_inventory_release_has_independent_state_evidence(tmp_path):

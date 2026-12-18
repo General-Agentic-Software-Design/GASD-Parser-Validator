@@ -13,17 +13,17 @@ TRACE: "US-PARSER-012"
 FLOW test_negative_repeated_keywords():
     1. ACHIEVE "Run gasd_parser on 'INVARIANT GLOBAL GLOBAL:'"
         POSTCONDITION: result == true // "Parser rejects repeated scope"
-    2. ENSURE "The parser rejects the duplicated scope qualifier"
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Negative Failure: Repeated scope qualifier accepted"
 
 FLOW test_negative_middle_keyword():
     1. ACHIEVE "Run gasd_parser on 'GLOBAL INVARIANT LOCAL:'"
         POSTCONDITION: result == true // "Parser rejects conflicting scopes"
-    2. ENSURE "The parser rejects the misordered and conflicting scopes"
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Negative Failure: Conflicting scopes accepted"
 
 FLOW test_negative_case_sensitivity():
     1. ACHIEVE "Run gasd_parser on 'invariant global:'"
         POSTCONDITION: result == true // "Parser rejects lowercase keywords"
-    2. ENSURE "The parser rejects lowercase keywords regardless of order"
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Negative Failure: Lowercase keywords accepted"

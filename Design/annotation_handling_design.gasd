@@ -2,7 +2,7 @@ VERSION 1.2
 /*
    Design: Annotation Handling & Resolution
    ========================================
-   GASD 1.1.0 §14 specifies rich metadata via annotations.
+   GASD 1.2 §14 specifies the standard annotation library.
    This design covers the resolution, validation, and inheritance
    of annotations across semantic boundaries.
 

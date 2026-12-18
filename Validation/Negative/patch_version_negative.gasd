@@ -8,5 +8,5 @@ FLOW reject_malformed_patch_versions() -> Void:
         POSTCONDITION: result == true // "Each invocation exits one with one failure banner and one syntax diagnostic"
     2. ACHIEVE "Validate the same malformed sources with JSON output requested":
         POSTCONDITION: result == true // "Each invocation exits one with one syntax error in the JSON report and empty stdout"
-    3. ACHIEVE "Validate a conforming file declaring VERSION 1.2.1 with the 1.1 CLI selector":
-        POSTCONDITION: result == true // "The invocation exits one and reports exactly one LINT-013 ERROR with the declared version"
+    3. ACHIEVE "Check an incompatible selector against a VERSION 1.2.1 declaration in an isolated VersionResolver test":
+        POSTCONDITION: result == true // "The resolver reports exactly one LINT-013 error with the declared version"

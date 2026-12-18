@@ -194,9 +194,12 @@ def test_malformed_multiline_guard_range(tmp_path):
 
     description = '"The decision affects \\"first\\" and \\"second\\""'
     control = write_source(tmp_path, TYPED_GUARD.replace("input == true", description), "control")
-    expression = validated_flow(control)["pipeline"][0]["targetExpression"]
-    assert expression["kind"] == "String"
-    assert expression["sourceMap"]["endCol"] == 14 + len(description)
+    assert cli(control).returncode == 0
+    run, report = export(control, tmp_path / "escaped.json")
+    assert run.returncode == 1 and not (tmp_path / "escaped.json").exists()
+    error, = report["reports"][0]["errors"]
+    assert (error["code"], error["severity"]) == ("ProseGuard", "ERROR")
+    assert error["location"] == {"line": 7, "column": 14, "endLine": 7, "endColumn": 14 + len(description)}
 
 
 # NT-BUG19-003

@@ -34,7 +34,7 @@ DECISION "Error Severity Model":
 
 /// Syntax error: produced by the ANTLR parser when input violates grammar rules.
 TYPE SyntaxError @trace("AC-PARSER-005-01") AS TRACE_SYNTAX_ERROR_TYPE:
-    type: "SYNTAX"
+    type: String // Always SYNTAX, enforced before recording the error.
     message: String
     line: Integer
     column: Integer
@@ -156,7 +156,9 @@ FLOW handle_syntax_error(line: Integer, column: Integer, msg: String, offendingS
         column: column
         sourceFile: sourceFile
         offendingToken: offendingSymbol
-    2. PERSIST SyntaxError via ErrorReporter @trace("AT-PARSER-005-01") AS TRACE_RECORD_SYNTAX_ERROR
+    2. ENSURE result_of(step 1).type == "SYNTAX"
+        OTHERWISE THROW "Invalid syntax error discriminator"
+    3. PERSIST result_of(step 1) via ErrorReporter @trace("AT-PARSER-005-01") AS TRACE_RECORD_SYNTAX_ERROR
 
 // ===================================================================
 // Constraints

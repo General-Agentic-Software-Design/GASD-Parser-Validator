@@ -55,9 +55,9 @@ def create_gasd(path, content):
     
     # LINT-013: VERSION_MISMATCH (requires --gasd-ver to trigger)
     ("LINT-013", 
-     "VERSION 1.1\nCONTEXT: 'T'\nTARGET: 'P'\nNAMESPACE: 'T'\n", 
-     "VERSION 1.2\nCONTEXT: 'T'\nTARGET: 'P'\nNAMESPACE: 'T'\n", 
-     1, 1), # Fails if CLI version is overridden to mismatched version
+     "VERSION 1.1\nCONTEXT: 'T'\nTARGET: 'P'\nNAMESPACE: 'T'\nTYPE Item: value: String\n",
+     "VERSION 1.2\nCONTEXT: 'T'\nTARGET: 'P'\nNAMESPACE: 'T'\nTYPE Item: value: String\n",
+     1, 0), # Only the isolated legacy fixture conflicts with the project version.
 ])
 def test_lint_rules_severity_v11_vs_v12(run_cli, rule_id, v11_content, v12_content, expected_v11_exit, expected_v12_exit):
     """
@@ -81,8 +81,9 @@ def test_lint_rules_severity_v11_vs_v12(run_cli, rule_id, v11_content, v12_conte
         f12 = os.path.join(tmpdir, "v12.gasd")
         create_gasd(f12, v12_content)
         if rule_id == "LINT-013":
-            # LINT-013 needs --gasd-ver to trigger: v1.2 file with --gasd-ver 1.1
-            exit12, out12, err12 = run_cli([f12, "--ast-sem", "--gasd-ver", "1.1"])
+            exit12, out12, err12 = run_cli([f12, "--ast-sem", "--gasd-ver", "1.2"])
+            assert "LINT-013" not in err12
+            assert err11.count("error[SEMANTIC LINT-013]") == 1
         else:
             exit12, out12, err12 = run_cli([f12, "--ast-sem"])
         assert exit12 == expected_v12_exit, f"Rule {rule_id} failed v12 check"

@@ -48,6 +48,6 @@ COMPONENT SemanticErrorReporter @trace("AC-SEMAST-012-03", "AC-X-SEMAST-010-03")
 // ===================================================================
 
 CONSTRAINT: "Errors MUST include precise line/column mapping back to origin." @trace("AC-SEMAST-012-02") AS TRACE_AC_SEMAST_012_02_2
-CONSTRAINT: "Error codes MUST correspond to GASD 1.1.0 Spec sections." @trace("AC-SEMAST-012-01") AS TRACE_AC_SEMAST_012_01_2
+CONSTRAINT: "Error codes MUST correspond to the applicable sections of the GASD 1.2 specification." @trace("AC-SEMAST-012-01") AS TRACE_AC_SEMAST_012_01_2
 CONSTRAINT: "Semantic error reporting MUST be deterministic, sorted by file path then location." @trace("AC-X-SEMAST-010-05") AS TRACE_AC_X_SEMAST_010_05_2
 CONSTRAINT: "Severity levels (ERROR vs WARNING) MUST be enforced; analysis fails on any error." @trace("AC-X-SEMAST-010-04") AS TRACE_AC_X_SEMAST_010_04

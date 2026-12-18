@@ -54,6 +54,7 @@ FLOW generate_top_n(user_id: UUID, n: Integer) -> Result<List<RecItem>>:
         POSTCONDITION: result != null
     2. ACHIEVE "Model Inference"
         DEPENDS_ON: [step 1]
+        POSTCONDITION: result IS List<RecItem>
         POSTCONDITION: result.length >= n
     3. ACHIEVE "Diversity Filter"
         POSTCONDITION: result IS List<RecItem>

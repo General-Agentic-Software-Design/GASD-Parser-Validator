@@ -19,3 +19,7 @@ FLOW verify_ast_provenance_acceptance():
         POSTCONDITION: result == true // "The versioned projection retains authored values, stable links and ordered semantics and excludes source and export metadata. Its SHA-512 matches the content fingerprint."
     7. ACHIEVE "Edit the type of a resolved field and re-export" @trace(#AT-AST-PROVENANCE-017-02) AS PROVENANCE_ACCEPTANCE_7
         POSTCONDITION: result == true // "Both report fingerprints change and each matches its own defined input."
+
+FLOW check_acceptance_proof_handoff():
+    1. ACHIEVE "Export Design and Validation separately with default options. Check zero warnings, complete coverage, nonempty POT and Lean files and successful POX pair verification against each exact AST. Report missing tools separately." @trace("#AT-BUG22-001") AS AT_BUG22_HANDOFF
+        POSTCONDITION: result == true

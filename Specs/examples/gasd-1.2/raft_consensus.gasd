@@ -1,0 +1,92 @@
+VERSION 1.2
+CONTEXT: "Distributed Systems Core"
+TARGET: "C"
+NAMESPACE: "example.raft_consensus"
+TRACE: "SRS-300 (Data Consistency)", "SRS-301 (Availability)"
+
+/*
+   --- Step-by-Step Breakdown ---
+   1. Enum State: TYPE NodeState defines the valid states: FOLLOWER, CANDIDATE, LEADER.
+   2. Strategies: STRATEGY leader_election defines the complex math/logic of voting without writing the code.
+   3. Message Handling: FLOW handle_message uses MATCH to react to different network messages (RequestVote, Heartbeat).
+   4. Term Logic: CHECK msg.term > node.current_term enforces the rule that nodes always yield to a higher term (newer leader).
+*/
+
+// --- Types ---
+/// Represents the current state of a Raft node.
+TYPE NodeState: Enum(FOLLOWER, CANDIDATE, LEADER)
+
+/// A single entry in the replicated log.
+/// @invariant index must be unique and monotonic.
+TYPE LogEntry:
+    term: Integer
+    command: String
+    index: Integer @unique AS INDEX_UNIQUE
+
+/// RPC messages exchanged between nodes.
+TYPE Message:
+    type: Enum(RequestVote, AppendEntries, Heartbeat)
+    term: Integer
+    sender_id: UUID
+
+// --- Strategies ---
+STRATEGY leader_election:
+    ALGORITHM: "Raft Leader Election"
+    PRECONDITION: node.state == CANDIDATE
+    INVARIANT: "Only one leader per term"
+    INPUT: votes_received: Integer, cluster_size: Integer
+    OUTPUT: Boolean // True if elected
+
+// --- Flow with Pattern Matching ---
+TYPE ConsensusNode:
+    state: NodeState
+    current_term: Integer
+
+FLOW handle_message(node: ConsensusNode, msg: Message) -> Boolean:
+    1. IF msg.term > node.current_term:
+        UPDATE node.current_term = msg.term
+        UPDATE node.state = "FOLLOWER"
+
+    2. MATCH msg.type:
+        "RequestVote" -> RETURN request_vote(node, msg)
+        "AppendEntries" -> RETURN append_entries(node, msg)
+        "Heartbeat" -> RETURN receive_heartbeat(node, msg)
+        DEFAULT -> RETURN false
+
+FLOW request_vote(node: ConsensusNode, msg: Message) -> Boolean:
+    1. ACHIEVE "Grant the vote only for the current term if the node has not voted"
+        POSTCONDITION: result IS Boolean
+    2. RETURN result_of(step 1)
+
+FLOW append_entries(node: ConsensusNode, msg: Message) -> Boolean:
+    1. ENSURE msg.term >= node.current_term OTHERWISE RETURN false
+    2. ACHIEVE "Replicate Log"
+        POSTCONDITION: result == true
+    3. UPDATE node.state = "FOLLOWER"
+    4. RETURN true
+
+FLOW receive_heartbeat(node: ConsensusNode, msg: Message) -> Boolean:
+    1. ENSURE msg.term >= node.current_term OTHERWISE RETURN false
+    2. ACHIEVE "Reset Election Timer"
+        POSTCONDITION: result == true
+    3. UPDATE node.state = "FOLLOWER"
+    4. RETURN true
+
+FLOW start_election(node: ConsensusNode):
+    1. ENSURE node.state == "FOLLOWER"
+        OTHERWISE THROW "Node must be in FOLLOWER state to start election"
+    2. UPDATE node.current_term = node.current_term + 1
+    3. UPDATE node.state = "CANDIDATE"
+    4. ACHIEVE "Vote for Self"
+        POSTCONDITION: result == true
+    5. ACHIEVE "Broadcast RequestVote"
+        POSTCONDITION: result == true
+    6. ACHIEVE "Wait for quorum and report whether a majority voted before timeout"
+        POSTCONDITION: result IS Boolean
+    7. IF result_of(step 6) == true:
+        UPDATE node.state = "LEADER"
+        ACHIEVE "Start Heartbeat"
+            POSTCONDITION: result == true
+    ELSE:
+        ACHIEVE "Retry Election"
+            POSTCONDITION: result == true

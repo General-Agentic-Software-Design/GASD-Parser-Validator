@@ -36,9 +36,9 @@ FLOW negative_metadata_version_malformed() -> Void:
     @trace(AC-PARSER-009-03, AC-PARSER-009-05, AC-PARSER-009-06, AT-PARSER-009-03) AS FLOW_NEG_METADATA_MALFORMED
 
 FLOW negative_version_projection_mismatch() -> Void:
-    1. ACHIEVE "Inject a Semantic AST fixture where metadata.version differs from semantic_validate.gasd_file_version" @trace #AC-PARSER-009-06 AS TRACE_AC_PARSER_009_06
-        POSTCONDITION: result == true // "Fixture contains divergent version projections"
-    2. ENSURE "Exporter validation rejects or flags divergent version projections"
+    1. ACHIEVE "Inject mismatched metadata.version and semantic_validate.gasd_file_version values and verify the exporter detects the mismatch" @trace #AC-PARSER-009-06 AS TRACE_AC_PARSER_009_06
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Version Metadata Mismatch Not Detected"
     @trace(AC-PARSER-009-06) AS FLOW_NEG_VERSION_MISMATCH
 

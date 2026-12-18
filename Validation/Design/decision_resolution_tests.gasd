@@ -16,37 +16,37 @@ TRACE: "US-SEMAST-008"
 
 FLOW test_semast_decision_node():
     @trace("AT-SEMAST-008-01", "AC-SEMAST-008-01") AS TRACE_AT_SEMAST_008_01
-    1. ACHIEVE "Parse DECISION definition block"
-        POSTCONDITION: result == true // "Produces complete ResolvedDecisionNode"
-    2. ENSURE "Produces complete ResolvedDecisionNode"
+    1. ACHIEVE "Parse DECISION definition block. Check that the parser produces a complete ResolvedDecisionNode"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_decision_trace():
     @trace("AT-SEMAST-008-02", "AC-SEMAST-008-02") AS TRACE_AT_SEMAST_008_02
-    1. ACHIEVE "Analyze DECISION affecting COMPONENT 'X'"
-        POSTCONDITION: result == true // "Impact matrix correctly hooks DECISION to SymbolLink of 'X'"
-    2. ENSURE "Impact matrix correctly hooks DECISION to SymbolLink of 'X'"
+    1. ACHIEVE "Analyze DECISION affecting COMPONENT 'X'. Check that the impact matrix links the DECISION to the SymbolLink for 'X'"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_decision_verify_choice():
     @trace("AT-SEMAST-008-03", "AC-SEMAST-008-03") AS TRACE_AT_SEMAST_008_03
-    1. ACHIEVE "Create DECISION where CHOSEN is not in ALTERNATIVES"
-        POSTCONDITION: result == true // "DecisionResolver flags mismatch error"
-    2. ENSURE "DecisionResolver flags mismatch error"
+    1. ACHIEVE "Create DECISION where CHOSEN is not in ALTERNATIVES. Check that DecisionResolver reports the mismatch"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_decision_affected_components():
     @trace("AT-SEMAST-008-04", "AC-SEMAST-008-07") AS TRACE_AT_SEMAST_008_04
-    1. ACHIEVE "Create DECISION with empty AFFECTS block"
-        POSTCONDITION: result == true // "Constraint failure raised for missing target"
-    2. ENSURE "Constraint failure raised for missing target"
+    1. ACHIEVE "Create DECISION with empty AFFECTS block. Check that the missing target violates the constraint"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 FLOW test_semast_decision_rationale_requirement():
     @trace("AT-SEMAST-008-05", "AC-SEMAST-008-08") AS TRACE_AT_SEMAST_008_05
-    1. ACHIEVE "Create DECISION with 3 alternatives but no RATIONALE"
-        POSTCONDITION: result == true // "Constraint failure raised requiring rationale"
-    2. ENSURE "Constraint failure raised requiring rationale"
+    1. ACHIEVE "Create DECISION with 3 alternatives but no RATIONALE. Check that the diagnostic requires a rationale"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"
 
 // ===================================================================
@@ -55,7 +55,7 @@ FLOW test_semast_decision_rationale_requirement():
 
 FLOW test_semast_decision_regression_duplicate_names():
     @trace("RT-SEMAST-008-01") AS TRACE_RT_SEMAST_008_01
-    1. ACHIEVE "Create two DECISIONS with identical names globally"
-        POSTCONDITION: result == true // "CollisionDetector identifies and rejects duplication"
-    2. ENSURE "CollisionDetector identifies and rejects duplication"
+    1. ACHIEVE "Create two DECISIONS with identical names globally. Check that CollisionDetector identifies and rejects duplication"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1) == true
         OTHERWISE THROW "Validation Failed"

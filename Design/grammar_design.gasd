@@ -2,8 +2,7 @@ VERSION 1.2
 /*
    Design: GASD Grammar — ANTLR4 Grammar Specification
    ====================================================
-   Defines the complete ANTLR4 grammar for parsing GASD 1.1.0 files.
-   The official, canonical parser and validator for the **General Agentic Software Design (GASD)** specification language (Version **1.1.1**).
+   Defines the ANTLR4 grammar for parsing GASD 1.2 files.
 
    Output: Impl/grammar/gasd.g4
 */
@@ -242,6 +241,6 @@ CONSTRAINT: "Grammar MUST compile successfully using ANTLR4 tooling without erro
 CONSTRAINT: "Grammar MUST be unambiguous — zero ANTLR warnings in production" @trace("AC-PARSER-001-05") AS TRACE_AC_PARSER_001_05
 CONSTRAINT: "All GASD keywords are case-sensitive and MUST be UPPERCASE" @trace("AC-PARSER-001-03") AS TRACE_AC_PARSER_001_03
 CONSTRAINT: "Grammar MUST reject syntactically invalid files with clear error tokens" @trace("AC-PARSER-001-04") AS TRACE_AC_PARSER_001_04
-CONSTRAINT: "Grammar MUST support all GASD 1.1.0 constructs including Literal Types and expert natural language patterns" @trace("AC-PARSER-001-03") AS TRACE_AC_PARSER_001_03_2
+CONSTRAINT: "Grammar MUST support GASD 1.2 constructs including Literal Types and expert natural language patterns" @trace("AC-PARSER-001-03") AS TRACE_AC_PARSER_001_03_2
 CONSTRAINT: "Grammar MUST reject VALIDATE statements without explicit AS TYPE binding" @trace("AC-PARSER-008-02") AS TRACE_AC_PARSER_008_02
 CONSTRAINT: "INLINE_TRACE (@trace) MUST NOT consume colons ':' to prevent swallowing structural delimiters"

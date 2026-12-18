@@ -339,9 +339,21 @@ def test_default_file_export_is_source_checked(tmp_path, checked_spec):
 
 
 def test_default_export_preserves_legacy_decision_and_flow_annotations(tmp_path):
-    example = ROOT / "Specs/examples/gasd-1.1/operational_concerns.gasd"
-    source = tmp_path / example.name
-    source.write_bytes(b"VERSION 1.1\n" + example.read_bytes())
+    source = write_spec(tmp_path, VERIFIED, "example.operational_concerns", '''\
+DECISION "Infrastructure Provider" @status("APPROVED"):
+    CHOSEN: "AWS EKS"
+    RATIONALE: "High availability"
+    ALTERNATIVES: ["GCP GKE"]
+    AFFECTS: [process_order]
+
+ASSUMPTION "The identity provider verifies roles":
+    AFFECTS: [process_order]
+    CONSEQUENCE: "Orders cannot be authorized"
+
+FLOW process_order() -> Boolean:
+    @authorized("ROLE_USER")
+    1. RETURN true
+''')
     artifact, _ = export(tmp_path, source)
     namespace = artifact["namespaces"]["example.operational_concerns"]
     decision = namespace["decisions"]["Infrastructure Provider"]
@@ -373,18 +385,18 @@ def test_default_export_verifies_legacy_inline_otherwise(tmp_path):
 
 @pytest.mark.parametrize("inline_recovery", [False, True])
 def test_legacy_ensure_keeps_trailing_trace_at_authored_step(tmp_path, inline_recovery):
-    guard = '    1. ENSURE "Check the input" @trace #REQ-GUARD'
+    guard = '    1. ENSURE valid @trace #REQ-GUARD'
     recovery = 'OTHERWISE THROW "Invalid input"'
     if inline_recovery:
         guard += f" {recovery} @trace #REQ-RECOVERY"
     else:
         guard += f"\n        {recovery}"
-    source = write_spec(tmp_path, VERIFIED, "checks", f"FLOW verify():\n{guard}")
+    source = write_spec(tmp_path, VERIFIED, "checks", f"FLOW verify(valid: Boolean):\n{guard}")
 
     artifact, _ = export(tmp_path, source, destination="ast.json")
     step = artifact["namespaces"]["checks"]["flows"]["verify"]["pipeline"][0]
     branch = step["otherwisePath"]
-    assert step["targetExpression"]["value"] == '"Check the input"'
+    assert step["targetExpression"]["value"] == 'valid'
     assert branch["targetExpression"]["value"] == '"Invalid input"'
     expected = [(step, "REQ-GUARD")]
     if inline_recovery:
@@ -418,3 +430,50 @@ def test_combined_export_resolves_literal_glob_of_validation_directories(tmp_pat
     artifact = json.loads((workdir / "validation-ast.json").read_bytes())
     assert artifact["semantic_validate"]["status"] == "PASSED"
     assert [source["path"] for source in artifact["provenance"]["sources"]] == [f"../{first}", f"../{second}"]
+
+
+@pytest.mark.parametrize("comparison", ["", " == true"])
+def test_boolean_guard_identifies_its_producer(tmp_path, comparison):
+    """RT-BUG22-001. A direct Boolean guard is also a numbered step reference."""
+    write_spec(tmp_path, VERIFIED, "audit", f'''FLOW check():
+    1. ACHIEVE "Inspect evidence"
+        POSTCONDITION: result IS Boolean
+    2. ENSURE result_of(step 1){comparison}
+        OTHERWISE THROW "Missing evidence"''', version="1.2")
+    doc, _ = export(tmp_path)
+    guard, = [row for row in doc["source_inventory"] if row["kind"] == "guard"]
+    expr = resolve(doc, guard["pointer"])
+    reference = expr["left"] if comparison else expr
+    producer = doc["namespaces"]["audit"]["flows"]["check"]["pipeline"][0]
+    assert reference["kind"] == "StepReference"
+    assert reference["type"]["baseType"] == "Boolean"
+    assert reference["stepNumber"] == 1 and reference["symbolId"] == producer["id"]
+
+
+def test_boolean_guard_rejects_swapped_producer(tmp_path, monkeypatch, capsysbinary):
+    from Impl import cli
+    from Impl.semantic.SemanticASTExporter import SemanticASTExporter
+
+    write_spec(tmp_path, VERIFIED, "audit", '''FLOW check():
+    1. ACHIEVE "Inspect first item"
+        POSTCONDITION: result IS Boolean
+    2. ACHIEVE "Inspect second item"
+        POSTCONDITION: result IS Boolean
+    3. ENSURE result_of(step 1)
+        OTHERWISE THROW "Missing evidence"''', version="1.2")
+    serialize = SemanticASTExporter.to_json
+
+    def altered(self, *args, **kwargs):
+        data = json.loads(serialize(self, *args, **kwargs))
+        steps = data["namespaces"]["audit"]["flows"]["check"]["pipeline"]
+        steps[2]["targetExpression"]["symbolId"] = steps[1]["id"]
+        return json.dumps(data)
+
+    monkeypatch.setattr(SemanticASTExporter, "to_json", altered)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["gasd_parser", "--json", VERIFIED])
+    with pytest.raises(SystemExit) as stopped:
+        cli.main()
+    out, err = capsysbinary.readouterr()
+    assert stopped.value.code == 1 and not out
+    assert b"CPC-RECONCILIATION" in err
